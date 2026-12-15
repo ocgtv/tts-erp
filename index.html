@@ -2160,11 +2160,18 @@ function attachPo(fl){
  N.poBusy=fl.name;newJob();
  var path='manual/'+Date.now()+'-po-'+safeName(fl.name)+'.pdf',mime=fl.type||'application/pdf';
  SB.storage.from('drawings').upload(path,fl,{contentType:mime}).then(function(r){if(r.error)throw r.error;return aiB64(fl)})
- .then(function(b64){return aiCall('po_read',{file:{data:b64,mime:mime}})}).then(function(res){
+ .then(function(b64){return aiCall('po_read',{file:{data:b64,mime:mime},context:'รายชื่อลูกค้าที่มีอยู่ในระบบ (ใช้กับช่อง customer_match เท่านั้น):\n'+CU.slice(0,300).join('\n')})}).then(function(res){
   if(!N)return;var its=poToItems(res);
   if(!its.length)throw new Error('AI ไม่พบรายการสินค้าในไฟล์ PO นี้');
   N.poBusy=null;N.poFile={name:fl.name,path:path,po_no:res.po_no||'',n:its.length,total:res.total!=null?res.total:null};
   if(res.po_no&&!N.po)N.po=String(res.po_no);
+  /* ชื่อบริษัทลูกค้า (ผู้สั่งซื้อ) จาก PO — ไม่เขียนทับถ้าพิมพ์ไว้แล้ว, จับคู่กับลูกค้าที่มีอยู่ก่อน */
+  var cn=String(res.customer||'').trim();N.poCust=null;
+  if(cn&&!/ไทย\s*ทีเอส|thai\s*ts|tts\s*eng/i.test(cn)){
+   var nk=function(x){return String(x).toLowerCase().replace(/บริษัท|บจก\.?|หจก\.?|จำกัด|\(มหาชน\)|มหาชน|co\.?,?\s*ltd\.?|company|limited|[\s.,()\-]+/g,'')};
+   var hit=(res.customer_match&&CU.indexOf(String(res.customer_match).trim())>-1)?String(res.customer_match).trim():CU.filter(function(c){var a=nk(c),b=nk(cn);return a&&b&&(a===b||a.indexOf(b)>-1||b.indexOf(a)>-1)})[0];
+   N.poCust={read:cn,used:hit||cn,existing:!!hit};
+   if(!(N.cust||'').trim())N.cust=hit||cn}
   if(res.due&&/^\d{4}-\d{2}-\d{2}$/.test(res.due)&&!N.due)N.due=res.due;
   /* รวมกับแบบที่นำเข้าไว้แล้ว (ยังไม่กดใช้) หรือรายการที่มีอยู่ */
   var base=N.items.filter(function(i){return i.n.trim()}),imp=N.imp&&!N.imp.busy?N.imp.rows:[];
@@ -2183,7 +2190,7 @@ var _nj27=newJob;newJob=function(){_nj27();if(!N)return;
   var c=document.createElement('div');c.id='poc';c.style.cssText='margin-top:16px;padding:14px;border:1px dashed var(--pri);border-radius:10px;background:var(--pri-bg)';
   c.innerHTML='<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label class="btn p" style="cursor:pointer;margin:0">แนบใบสั่งซื้อ (PO) · AI อ่านรายการ<input type="file" id="pof" accept="application/pdf,image/*" style="display:none"></label><span class="mute">PO อ่านจำนวน ราคา และส่วนลดต่อบรรทัด · ไฟล์แบบ (ปุ่มด้านบน) จะถูกจับคู่กับรายการใน PO ตามชื่อแบบ · แนบอย่างใดก่อนก็ได้</span></div>'
    +(N.poBusy?'<div style="margin-top:10px">AI กำลังอ่าน '+esc(N.poBusy)+' … (10-30 วินาที)</div>':'')
-   +(N.poFile?'<div class="note" style="margin-top:10px">แนบ PO แล้ว: <b>'+esc(N.poFile.name)+'</b> · AI อ่านได้ '+N.poFile.n+' รายการ'+(N.poFile.po_no?' · เลข PO '+esc(N.poFile.po_no):'')+(N.poFile.total!=null?' · ยอดรวมใน PO '+fmt(N.poFile.total):'')+' · ตรวจกับ PO จริงก่อนบันทึก <button class="btn" id="pox" style="padding:2px 10px">เอาออก</button></div>':'')
+   +(N.poFile?'<div class="note" style="margin-top:10px">แนบ PO แล้ว: <b>'+esc(N.poFile.name)+'</b> · AI อ่านได้ '+N.poFile.n+' รายการ'+(N.poFile.po_no?' · เลข PO '+esc(N.poFile.po_no):'')+(N.poCust?' · ลูกค้า '+esc(N.poCust.read)+(N.poCust.existing&&N.poCust.used!==N.poCust.read?' → ตรงกับ '+esc(N.poCust.used):(N.poCust.existing?' (มีอยู่แล้ว)':' (ลูกค้าใหม่)')):'')+(N.poFile.total!=null?' · ยอดรวมใน PO '+fmt(N.poFile.total):'')+' · ตรวจกับ PO จริงก่อนบันทึก <button class="btn" id="pox" style="padding:2px 10px">เอาออก</button></div>':'')
    +'<div style="margin-top:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label class="mute" style="margin:0">ส่วนลดรวมทั้งใบ PO (%)</label><input class="in" id="dsp" style="width:90px" inputmode="decimal" placeholder="0" value="'+(N.discp||'')+'"><span class="mute">ใช้กับยอดรวมทั้งใบ · ส่วนลดรายแบบใส่ในตารางด้านล่าง (คอลัมน์ ส่วนลด %)</span></div>';
   lab.parentNode.insertBefore(c,lab);
   c.querySelector('#pof').onchange=function(){if(this.files[0])attachPo(this.files[0]);this.value=''};
