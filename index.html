@@ -1819,6 +1819,7 @@ function libSync(){var ch=false,idx={},live={};LIB.forEach(function(d){idx[libKe
   em.items.forEach(function(it){var d=ent(it.n,em.cust);if(!d)return;d.files=d.files||[];
    (em.files||[]).forEach(function(p){if(d.files.indexOf(p)<0){d.files.push(p);ch=true}});if(em.cust&&!d.cu){d.cu=em.cust;ch=true}})});
  J.forEach(function(j){if(j.st==='lost')return;j.items.forEach(function(it){var d=ent(it.n,j.cust);if(!d)return;if(j.cust&&!d.cu){d.cu=j.cust;ch=true}
+  d.files=d.files||[];(it.files||[]).forEach(function(p){if(d.files.indexOf(p)<0){d.files.push(p);ch=true}});
   if(it.r&&it.r.length&&(!d.rt||!d.rt.length)){d.rt=it.r.slice();ch=true}if(it.pf&&!d.pf){d.pf=it.pf;d.pg=it.pg;ch=true}})});
  for(var i=LIB.length-1;i>=0;i--){var d0=LIB[i];if(!d0.man&&!live[libKey(d0.no)]&&!(d0.h&&d0.h.length)){LIB.splice(i,1);ch=true}}
  return ch}
