@@ -1855,10 +1855,10 @@ lib=lib2;
 /* --- ไฟล์แบบของรายการ + ตัวแสดงแทนรูปจำลองเดิม --- */
 function jobEm(j){return EM.filter(function(e){return e.jid===j.id})[0]||EM.filter(function(e){return e.po&&e.po===j.po&&e.cust===j.cust})[0]||null}
 function filesFor(j,it){var o=(it.files||[]).slice(),em=jobEm(j);(j.pofiles||[]).forEach(function(p){if(o.indexOf(p)<0)o.push(p)});if(em&&em.files)em.files.forEach(function(p){if(o.indexOf(p)<0)o.push(p)});
- var d=LIBf(it.n);if(d&&d.files)d.files.forEach(function(p){if(o.indexOf(p)<0)o.push(p)});return o}
+ var d=LIBf(it.n);if(d&&d.files)d.files.forEach(function(p){if(o.indexOf(p)<0)o.push(p)});return o.filter(function(p){return (it.xf||[]).indexOf(p)<0})}
 function ctxFor(j,it){var d=LIBf(it.n);
  var sib=j.items.filter(function(x){return x.fn&&x.fn===it.fn}),seq=it.fn?{base:String(it.fn).replace(/\.pdf$/i,''),idx:sib.indexOf(it),count:sib.length}:null;
- return{name:it.n,seq:seq,pm:!!(it.pm||(d&&d.pm)),files:filesFor(j,it),pf:it.pf||(d&&d.pf)||null,pg:it.pg||(d&&d.pg)||null,
+ return{it:it,j:j,name:it.n,seq:seq,pm:!!(it.pm||(d&&d.pm)),files:filesFor(j,it),pf:it.pf||(d&&d.pf)||null,pg:it.pg||(d&&d.pg)||null,
   save:function(p,g,auto){it.pf=p;it.pg=g;if(!auto)it.pm=1;var d2=LIBf(it.n);if(d2){d2.pf=p;d2.pg=g;if(!auto)d2.pm=1}stSave()},
   upload:function(f){if(!SB||!SBU)return Promise.reject(new Error('ต้องเข้าสู่ระบบออนไลน์ก่อน'));
    var path='manual/'+Date.now()+'-draw-'+String(f.name).replace(/[^A-Za-z0-9._-]+/g,'_');
@@ -2378,6 +2378,31 @@ function poApprove(j){
   if(j.poBased&&!document.getElementById('pobn')){var n=document.createElement('div');n.id='pobn';n.className='note noprint';n.style.margin='8px 0';n.textContent='งานนี้ปรับตาม PO ลูกค้าแล้ว (ราคาที่เสนอไว้เดิมดูได้ในประวัติการแก้ไข)';ap.closest('.panel,.bar').before(n)}}
  var _jb=job;job=function(){_jb();addPo()};
  var _d=draw;draw=function(){_d();addPo()};
+})();
+
+/* ===== add26j: แก้/ลบไฟล์แบบของแต่ละรายการแยกชิ้น (ไม่กระทบรายการอื่นในงานเดียวกัน) ===== */
+(function(){
+ var _mv=mountViewer;
+ mountViewer=function(el,ctx,big){var r=_mv.apply(this,arguments);
+  if(!ctx||!ctx.it||!ctx.j||big)return r;
+  var it=ctx.it,j=ctx.j;if(el.querySelector('.fstrip'))return r;
+  var fl=ctx.files||[],s=document.createElement('div');s.className='fstrip noprint';s.style.cssText='display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px;font-size:13px';
+  s.innerHTML='<span class="mute">ไฟล์ของ <b>'+esc(it.n)+'</b>:</span>'+(fl.length?fl.map(function(p,k){return '<span style="display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:16px;padding:2px 4px 2px 10px;background:var(--card)">'+esc(fileLabel(p))+'<button class="btn" data-rm="'+k+'" title="เอาไฟล์นี้ออกจากรายการนี้" style="padding:0 8px;min-height:28px">🗑</button></span>'}).join(''):'<span class="mute">ยังไม่มีไฟล์</span>')
+   +'<label class="btn" style="cursor:pointer;margin:0;padding:2px 10px;min-height:30px">＋ แนบไฟล์แบบให้รายการนี้<input type="file" accept="application/pdf,.pdf" style="display:none"></label>'
+   +((it.pf||it.pg)?'<button class="btn" data-unpin style="padding:2px 10px;min-height:30px">ล้างหน้าที่ล็อกไว้</button>':'');
+  el.insertBefore(s,el.firstChild);
+  function again(){stSave();mountViewer(el,ctxFor(j,it),big)}
+  s.querySelectorAll('[data-rm]').forEach(function(b){b.onclick=function(e){e.stopPropagation();var p=fl[+b.dataset.rm];
+   if(!confirm('เอาไฟล์ "'+fileLabel(p)+'" ออกจากรายการ '+it.n+' เท่านั้น?\n(รายการอื่นในงานเดียวกันยังมีไฟล์นี้อยู่ · ไฟล์ในระบบไม่ถูกลบ)'))return;
+   it.files=(it.files||[]).filter(function(x){return x!==p});it.xf=(it.xf||[]).concat([p]);
+   if(it.pf===p){it.pf=null;it.pg=null;it.pm=0}
+   var d=LIBf(it.n);if(d&&d.pf===p){d.pf=null;d.pg=null;d.pm=0}
+   again()}});
+  var u=s.querySelector('input[type=file]');u.onchange=function(){var f=this.files[0];if(!f)return;
+   if(!ctx.upload)return;s.querySelector('label').firstChild.textContent='กำลังอัปโหลด… ';
+   ctx.upload(f).then(function(p){if(p)it.xf=(it.xf||[]).filter(function(x){return x!==p});it.pf=null;it.pg=null;it.pm=0;again()}).catch(function(e){alert('อัปโหลดไม่สำเร็จ: '+(e&&e.message||e));again()})};
+  var up=s.querySelector('[data-unpin]');if(up)up.onclick=function(){it.pf=null;it.pg=null;it.pm=0;var d=LIBf(it.n);if(d){d.pf=null;d.pg=null;d.pm=0}again()};
+  return r};
 })();
 
 var h0=location.hash.slice(1);if(VALID.indexOf(h0)>-1)page=h0;
