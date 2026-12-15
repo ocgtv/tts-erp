@@ -2153,7 +2153,7 @@ impStart=function(fl){
   N.imp.busy=false;if(page==='new')newJob()}).catch(function(e){if(N)N.imp=null;if(page==='new')newJob();alert('AI อ่านแบบไม่สำเร็จ: '+(e&&e.message||e))})};
 
 /* ===== add26f: สร้างงานใหม่ — แนบ PO + แนบแบบ + ส่วนลดรายแบบ/รวมทั้งใบ ===== */
-function dwgOf(desc){var m=String(desc||'').match(/[A-Za-z]{1,4}\d{3,}[A-Za-z0-9]*(?:[-.][A-Za-z0-9.]+)+/g);if(m){var c=m.filter(function(x){return !/^(sus|s45c|sch)/i.test(x)});if(c.length)return c[0].replace(/\.$/,'')}return String(desc||'').trim()}
+function dwgOf(desc){var mk=String(desc||'').match(/DWG\.?\s*(?:No\.?|NO\.?)?\s*[:.]?\s*([A-Za-z0-9][A-Za-z0-9._\-\/]*[A-Za-z0-9])/i);if(mk&&/\d/.test(mk[1]))return mk[1];var m=String(desc||'').match(/[A-Za-z]{1,4}\d{3,}[A-Za-z0-9]*(?:[-.][A-Za-z0-9.]+)+/g);if(m){var c=m.filter(function(x){return !/^(sus|s45c|sch)/i.test(x)});if(c.length)return c[0].replace(/\.$/,'')}return String(desc||'').trim()}
 function poToItems(res){var out=[];((res&&res.lines)||[]).forEach(function(l){if(!l||!l.desc)return;out.push({n:dwgOf(l.desc),sz:'',q:(l.qty>0?l.qty:1),p:l.unit_price!=null?String(l.unit_price):'',ds:l.discount_pct!=null?+l.discount_pct:0,f:'',_d:String(l.desc)})});return out}
 function attachPo(fl){
  if(!SB||!SBU){alert('ต้องเข้าสู่ระบบออนไลน์ก่อน AI จึงจะอ่าน PO ได้');return}
@@ -2317,6 +2317,66 @@ function editJob(j){
   var last=top.lastElementChild;if(last&&last.tagName==='BUTTON')top.insertBefore(b,last);else top.appendChild(b);
   if(j.edits&&j.edits.length&&!document.getElementById('jehist')){var d=document.createElement('details');d.id='jehist';d.className='noprint';d.style.cssText='margin:6px 0 10px;font-size:13px;color:var(--mute)';d.innerHTML='<summary>ประวัติการแก้ไข ('+j.edits.length+' ครั้ง)</summary>'+j.edits.slice().reverse().map(function(e){return '<div style="margin:4px 0"><b>'+esc(e.at)+'</b> · '+e.log.map(esc).join(' · ')+'</div>'}).join('');top.parentNode.insertBefore(d,top.nextSibling)}}
  var _d=draw;draw=function(){_d();addBtn()};var _jb=job;job=function(){_jb();addBtn()};
+})();
+
+/* ===== add26i: ลูกค้าเปิด PO มาแล้ว -> ให้ยึดตาม PO (จำนวน/ราคา/ส่วนลด/กำหนดส่ง/เลข PO) แทนราคาที่เสนอไว้ ===== */
+function poMatch(j,lines){var used={},mp=j.items.map(function(it){var f=-1;
+  lines.forEach(function(l,i){if(f<0&&!used[i]&&(nameEq(it.n,dwgOf(l.desc))||nameEq(it.n,l.desc)))f=i});if(f>-1)used[f]=1;return f});
+ if(mp.every(function(x){return x<0})&&lines.length===j.items.length){mp=j.items.map(function(_,i){return i});mp.forEach(function(i){used[i]=1})}
+ return{mp:mp,used:used}}
+function poApprove(j){
+ var em=jobEm(j),files=((em&&em.files)||[]).filter(function(p){return !isDrawFile(p)||true});
+ var m=openModal('แนบ PO ลูกค้า · ยึดตาม PO','<p class="mute">ลูกค้าเปิด PO มาแล้ว: เลือกไฟล์ PO ให้ AI อ่าน แล้วระบบจะเทียบกับที่เราเสนอราคาไว้ ช่องไหนต่างกัน (จำนวน ราคา ส่วนลด) จะขึ้นสีแดง ตรวจแล้วกด "ใช้ตาม PO" งานจะยึดตาม PO ส่วนราคาที่เสนอไว้เดิมเก็บไว้ในประวัติการแก้ไข</p>'
+  +(files.length?'<div style="margin:8px 0"><label class="mute">ไฟล์ในอีเมล</label><select class="tx" id="pa-f"><option value="">— เลือกไฟล์ —</option>'+files.map(function(p){return '<option value="'+esc(p)+'">'+esc(fileLabel(p))+'</option>'}).join('')+'</select></div>':'')
+  +'<div style="margin:8px 0"><label class="mute">หรืออัปโหลดไฟล์ PO จากเครื่อง</label><br><input type="file" id="pa-u" accept="application/pdf,image/*"></div><div id="pa-r"></div>');
+ var out=m.querySelector('#pa-r');
+ function run(getBlob,path){out.innerHTML='<p class="mute">AI กำลังอ่าน PO… (ประมาณ 10-30 วินาที)</p>';
+  getBlob().then(function(bl){var np='manual/'+Date.now()+'-po-'+safeName(bl.name||'po')+'.pdf',up=path?Promise.resolve(path):((SB&&SBU)?SB.storage.from('drawings').upload(np,bl,{contentType:bl.type||'application/pdf'}).then(function(r){return r.error?null:np}).catch(function(){return null}):Promise.resolve(null));
+   return up.then(function(pth){return aiB64(bl).then(function(b64){return aiCall('po_read',{file:{data:b64,mime:bl.type||'application/pdf'}})}).then(function(res){show(res,pth)})})
+  }).catch(function(e){out.innerHTML='<div class="note">อ่านไม่สำเร็จ: '+esc(e&&e.message||String(e))+'</div>'})}
+ function show(res,pth){var lines=(res&&res.lines)||[];
+  if(!lines.length){out.innerHTML='<div class="note">AI ไม่พบรายการสินค้าในไฟล์นี้</div>';return}
+  var M=poMatch(j,lines),h='<div class="note" style="background:var(--amber-bg);color:var(--amber)">AI อ่านจากไฟล์ ตรวจเทียบกับ PO จริงก่อนกดใช้ ช่องที่ AI อ่านไม่ออกจะไม่ถูกเปลี่ยน</div>'
+   +'<div class="mute" style="margin:8px 0">เลข PO: <b>'+esc(res.po_no||'อ่านไม่ได้')+'</b> · กำหนดส่ง: <b>'+esc(res.due||'อ่านไม่ได้')+'</b>'+(res.customer?' · ลูกค้าใน PO: <b>'+esc(res.customer)+'</b>':'')+'</div>'
+   +'<div class="tw"><table><thead><tr><th></th><th>รายการในงาน (ที่เสนอไว้)</th><th>ใน PO</th><th class="r">จำนวน</th><th class="r">ราคา/หน่วย</th><th class="r">ลด %</th></tr></thead><tbody>';
+  j.items.forEach(function(it,k){var l=M.mp[k]>-1?lines[M.mp[k]]:null,qd=l&&l.qty!=null&&l.qty!==it.q,pd=l&&l.unit_price!=null&&+l.unit_price!==+it.p,dd=l&&l.discount_pct!=null&&+l.discount_pct!==(+it.ds||0);
+   h+='<tr><td><input type="checkbox" data-c="'+k+'" '+(l?'checked':'disabled')+'></td><td>'+esc(it.n)+'</td><td>'+(l?esc(l.desc):'<span class="mute">ไม่มีใน PO</span> <label style="white-space:nowrap"><input type="checkbox" data-rm="'+k+'"> ลบออกจากงาน</label>')+'</td>'
+    +'<td class="r">'+it.q+(l&&l.qty!=null?' → <input class="in" style="width:60px;'+(qd?'border-color:var(--red)':'')+'" data-q="'+k+'" value="'+l.qty+'">':'')+'</td>'
+    +'<td class="r">'+(it.p==null?'–':fmt(it.p))+(l&&l.unit_price!=null?' → <input class="in" style="width:90px;'+(pd?'border-color:var(--red)':'')+'" data-p="'+k+'" value="'+l.unit_price+'">':'')+'</td>'
+    +'<td class="r">'+(+it.ds||0)+(l&&l.discount_pct!=null?' → <input class="in" style="width:56px;'+(dd?'border-color:var(--red)':'')+'" data-d="'+k+'" value="'+l.discount_pct+'">':'')+'</td></tr>'});
+  var extra=lines.map(function(l,i){return M.used[i]?'':'<tr><td><input type="checkbox" data-add="'+i+'" checked></td><td colspan="2"><b>เพิ่มเป็นรายการใหม่:</b> '+esc(l.desc)+'</td><td class="r">'+(l.qty!=null?l.qty:1)+'</td><td class="r">'+(l.unit_price!=null?fmt(l.unit_price):'–')+'</td><td class="r">'+(l.discount_pct!=null?l.discount_pct:0)+'</td></tr>'}).join('');
+  h+=extra+'</tbody></table></div><div style="margin-top:10px"><button class="btn p" id="pa-go">ใช้ตาม PO</button></div>';
+  out.innerHTML=h;
+  out.querySelector('#pa-go').onclick=function(){var log=[],num=function(v){var x=parseFloat(String(v).replace(/,/g,''));return isNaN(x)?null:x};
+   if(!j.quoted)j.quoted=j.items.map(function(i){return{n:i.n,q:i.q,p:i.p,ds:+i.ds||0}});
+   var rm=[];
+   j.items.forEach(function(it,k){var c=out.querySelector('[data-c="'+k+'"]');
+    if(c&&c.checked){var q=out.querySelector('[data-q="'+k+'"]'),p=out.querySelector('[data-p="'+k+'"]'),d=out.querySelector('[data-d="'+k+'"]');
+     if(q&&num(q.value)>0&&parseInt(q.value)!==it.q){log.push(it.n+' จำนวน '+it.q+' → '+parseInt(q.value));it.q=parseInt(q.value)}
+     if(p&&num(p.value)!=null&&+it.p!==num(p.value)){log.push(it.n+' ราคา '+(it.p==null?'–':it.p)+' → '+num(p.value));it.p=num(p.value)}
+     if(d&&num(d.value)!=null&&(+it.ds||0)!==num(d.value)){log.push(it.n+' ส่วนลด '+(+it.ds||0)+'% → '+num(d.value)+'%');it.ds=Math.max(0,Math.min(100,num(d.value)))}}
+    var r=out.querySelector('[data-rm="'+k+'"]');if(r&&r.checked)rm.push(it)});
+   out.querySelectorAll('[data-add]').forEach(function(c){if(!c.checked)return;var l=lines[+c.dataset.add];if(!l)return;var n=dwgOf(l.desc);
+    j.items.push({n:n,sz:'',q:l.qty>0?l.qty:1,p:l.unit_price!=null?l.unit_price:null,ds:l.discount_pct!=null?+l.discount_pct:0,s:0,f:'',r:ROUTE_DEF.slice()});log.push('เพิ่มรายการตาม PO: '+n)});
+   if(rm.length&&rm.length<j.items.length){rm.forEach(function(o){j.items.splice(j.items.indexOf(o),1);log.push('ตัดออก (ไม่มีใน PO): '+o.n)})}
+   if(res.po_no){log.push('เลข PO → '+res.po_no);j.po=String(res.po_no)}
+   if(res.due&&/^\d{4}-\d{2}-\d{2}$/.test(res.due)){log.push('กำหนดส่ง → '+res.due);j.due=res.due}
+   if(pth){j.pofiles=(j.pofiles||[]).filter(function(x){return x!==pth}).concat([pth])}
+   j.poBased=true;j.edits=(j.edits||[]).concat([{at:new Date().toISOString().slice(0,16).replace('T',' '),log:['ปรับตาม PO ลูกค้า'].concat(log)}]);
+   if(sel>=j.items.length)sel=0;stSave();var mm=document.getElementById('pvmod');if(mm)mm.remove();toast('ปรับงานตาม PO แล้ว ('+log.length+' จุด) ตรวจในตาราง แล้วกด Approve');draw()}}
+ var sf=m.querySelector('#pa-f');if(sf)sf.onchange=function(){if(!sf.value)return;var p=sf.value;run(function(){return pdfBuf(p).then(function(buf){var b=new Blob([buf],{type:'application/pdf'});return b})},p)};
+ m.querySelector('#pa-u').onchange=function(){var f=this.files[0];if(f)run(function(){return Promise.resolve(f)},null)}}
+(function(){
+ function addPo(){var j=J[cur];if(!j||page!=='job'||j.st!=='waitpo')return;
+  var ap=document.getElementById('ap');if(!ap)return;
+  if(!document.getElementById('poap')){var b=document.createElement('button');b.className='btn';b.id='poap';b.textContent='📄 แนบ PO ลูกค้า · AI อ่านแล้วยึดตาม PO';b.onclick=function(){poApprove(j)};ap.parentNode.insertBefore(b,ap)}
+  var po=document.getElementById('po'),du=document.getElementById('du');
+  if(po&&!po.value&&j.po)po.value=j.po;
+  if(du&&!j.due&&du.value==='2026-12-20'){var dd=new Date(ZT+'T00:00:00');dd.setDate(dd.getDate()+14);du.value=dd.toISOString().slice(0,10);du.dispatchEvent(new Event('change',{bubbles:true}))}
+  if(du&&j.due&&/^\d{4}/.test(j.due)){du.value=j.due;du.dispatchEvent(new Event('change',{bubbles:true}))}
+  if(j.poBased&&!document.getElementById('pobn')){var n=document.createElement('div');n.id='pobn';n.className='note noprint';n.style.margin='8px 0';n.textContent='งานนี้ปรับตาม PO ลูกค้าแล้ว (ราคาที่เสนอไว้เดิมดูได้ในประวัติการแก้ไข)';ap.closest('.panel,.bar').before(n)}}
+ var _jb=job;job=function(){_jb();addPo()};
+ var _d=draw;draw=function(){_d();addPo()};
 })();
 
 var h0=location.hash.slice(1);if(VALID.indexOf(h0)>-1)page=h0;
