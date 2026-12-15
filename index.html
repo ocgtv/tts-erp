@@ -622,10 +622,10 @@ function flList(){
  var im=function(it){return !!q&&it.n.toLowerCase().indexOf(q)>-1};
  var base=all.filter(function(j){return m(j)||j.items.some(im)});
  var act=function(j){return j.st==='active'},urg=function(j){var d=dayLeft(j);return act(j)&&d!=null&&d<=3};
- var C={open:base.filter(act).length,urgent:base.filter(urg).length,done:base.filter(function(j){return j.st==='done'}).length,all:base.length};
- var rows=base.filter(FS==='open'?act:FS==='urgent'?urg:FS==='done'?function(j){return j.st==='done'}:function(){return true});
+ var C={open:base.filter(act).length,urgent:base.filter(urg).length,done:base.filter(function(j){return j.st==='done'&&!ivSep(j)}).length,inv:base.filter(function(j){return j.st==='done'&&ivSep(j)}).length,all:base.length};
+ var rows=base.filter(FS==='open'?act:FS==='urgent'?urg:FS==='done'?function(j){return j.st==='done'&&!ivSep(j)}:FS==='inv'?function(j){return j.st==='done'&&ivSep(j)}:function(){return true});
  rows.sort(function(a,b){if((a.st==='done')!==(b.st==='done'))return a.st==='done'?1:-1;return new Date(a.due||'2999-01-01')-new Date(b.due||'2999-01-01')});
- var h='<div class="chips">'+[['open','กำลังทำ'],['urgent','ด่วน (เลย/ใกล้กำหนด)'],['done','เสร็จแล้ว'],['all','ทั้งหมด']].map(function(c){return '<button class="chip '+(FS===c[0]?'on':'')+'" data-a="fs" data-v="'+c[0]+'" data-j="0">'+c[1]+'<b>'+C[c[0]]+'</b></button>'}).join('')+'</div>';
+ var h='<div class="chips">'+[['open','กำลังทำ'],['urgent','ด่วน (เลย/ใกล้กำหนด)'],['done','เสร็จแล้ว (รอใบกำกับ)'],['inv','ออกใบกำกับแล้ว'],['all','ทั้งหมด']].map(function(c){return '<button class="chip '+(FS===c[0]?'on':'')+'" data-a="fs" data-v="'+c[0]+'" data-j="0">'+c[1]+'<b>'+C[c[0]]+'</b></button>'}).join('')+'</div>';
  if(!rows.length)h+='<div class="card" style="padding:18px"><span class="mute">'+(q?'ไม่พบ PO หรือชื่อแบบที่ตรงกับ "'+esc(FQ)+'" ในกลุ่มนี้ ลองกด "ทั้งหมด"':'ยังไม่มีงานในกลุ่มนี้')+'</span></div>';
  else h+='<div class="pos">'+rows.map(function(j){return poCard(j,q,im,m)}).join('')+'</div>';
  $('#fl').innerHTML=h}
@@ -2426,6 +2426,47 @@ document.addEventListener('change',function(e){var s=e.target;if(!s||!s.classLis
  learnAlias(s.value,em.cust);em.custRaw=em.custRaw||em.cust;em.cust=s.value;stSave();draw()});
 (function(){var _mp=mailPage;mailPage=function(){emResolveAll();return _mp.apply(this,arguments)};
  var _pp=pricePage;pricePage=function(){emResolveAll();return _pp.apply(this,arguments)}})();
+
+/* ===== add26l: ติ๊ก "ส่งของแล้ว" · ยืนยันใบกำกับภาษี → แยกออกจากงานเสร็จ → เข้าหน้าใบวางบิล ===== */
+function ivSep(j){return !!(j.billNo||j.ivOk||(j.ivno&&j.ivOk!==false))}
+billable=function(){return J.filter(function(j){return j.st==='done'&&(j.doc||'tax')!=='none'&&!j.billNo&&ivSep(j)})};
+function setDelivered(j,on){j.delivered=!!on;j.deliveredAt=on?(j.deliveredAt||ZT):'';
+ if(on){j.dsent=j.dsent||[];j.items.forEach(function(it,k){j.dsent[k]=Math.max(j.dsent[k]||0,+it.q||0)});j.dn=null}
+ stSave()}
+function confirmIv(j){
+ if(!j.delivered&&!confirm('ยังไม่ได้ติ๊ก "ส่งของแล้ว"\nยืนยันออกใบกำกับภาษีเลยไหม?'))return false;
+ if(!j.ivno){j.ivno='69-'+NEXTIV;NEXTIV++;j.ivAuto=true}
+ j.ivdate=j.ivdate||ZT;j.ivOk=true;j.ivAt=ZT;stSave();return true}
+function undoIv(j){
+ if(j.billNo)return false;
+ if(j.ivAuto&&j.ivno==='69-'+(NEXTIV-1)){NEXTIV--;j.ivno='';j.ivdate=''}
+ j.ivOk=false;j.ivAuto=false;stSave();return true}
+function dvPanel(j){
+ var inv=(j.doc||'tax')!=='none',h='<div class="card noprint" id="dvp" style="padding:14px;margin-top:14px;display:flex;gap:14px;flex-wrap:wrap;align-items:center">';
+ h+='<label style="display:flex;gap:8px;align-items:center;font-weight:600"><input type="checkbox" id="dv-ck" '+(j.delivered?'checked':'')+'> ส่งของแล้ว</label>';
+ h+='<span class="mute">'+(j.delivered?'ส่งเมื่อ '+zdm(j.deliveredAt||ZT):'ติ๊กเมื่อส่งแบบ/ชิ้นงานให้ลูกค้าครบแล้ว')+'</span><span style="flex:1"></span>';
+ if(inv){
+  if(ivSep(j)){
+   h+='<span class="pill green">ออกใบกำกับ '+esc(j.ivno||'')+(j.ivdate?' · '+zdm(j.ivdate):'')+'</span>';
+   h+=j.billNo?'<span class="pill">วางบิลแล้ว '+esc(j.billNo)+'</span><button class="btn" id="dv-bl">ดูใบวางบิล</button>':'<button class="btn" id="dv-un">ยกเลิกการยืนยัน</button><button class="btn p" id="dv-bl">ไปหน้าใบวางบิล →</button>'}
+  else h+='<button class="btn" id="dv-pr">ดู/พิมพ์ใบกำกับ</button><button class="btn p" id="dv-ok">ยืนยันออกใบกำกับภาษี</button>'}
+ return h+'</div>'}
+var _jb26l=job;job=function(){_jb26l();var j=J[cur];if(!j||j.st!=='done')return;
+ var v=document.getElementById('v');if(!v||document.getElementById('dvp'))return;
+ var bar=[].slice.call(v.querySelectorAll('.bar.noprint')).filter(function(b){return /ออกใบกำกับภาษี/.test(b.textContent)})[0];
+ var w=document.createElement('div');w.innerHTML=dvPanel(j);
+ if(bar){bar.parentNode.insertBefore(w.firstChild,bar);bar.style.display='none'}else v.appendChild(w.firstChild);
+ var ck=document.getElementById('dv-ck');if(ck)ck.onchange=function(){setDelivered(j,ck.checked);job()};
+ var ok=document.getElementById('dv-ok');if(ok)ok.onclick=function(){if(confirmIv(j)){toast('ยืนยันใบกำกับ '+j.ivno+' แล้ว · งานนี้ย้ายไปอยู่ "ออกใบกำกับแล้ว" และพร้อมสร้างใบวางบิล');job()}};
+ var un=document.getElementById('dv-un');if(un)un.onclick=function(){if(confirm('ยกเลิกการยืนยันใบกำกับของงานนี้?')){undoIv(j);job()}};
+ var pr=document.getElementById('dv-pr');if(pr)pr.onclick=function(){doc='i';DVL=false;go('docs')};
+ var bl=document.getElementById('dv-bl');if(bl)bl.onclick=function(){if(j.billNo){BL.view=j.billNo}BL.cust=j.cust;go('bill')}};
+/* หน้าใบวางบิล: บอกว่ามีงานเสร็จที่ยังไม่ยืนยันใบกำกับ */
+var _bp26l=billPage;billPage=function(){_bp26l();var v=document.getElementById('v');if(!v||BL.view)return;
+ var w=J.filter(function(j){return j.st==='done'&&(j.doc||'tax')!=='none'&&!j.billNo&&!ivSep(j)});
+ if(w.length){var n=document.createElement('div');n.className='note';n.style.marginTop='12px';
+  n.innerHTML='มีงานเสร็จ '+w.length+' งานที่ยังไม่ได้กด "ยืนยันออกใบกำกับภาษี" จึงยังไม่ขึ้นที่นี่: '+w.slice(0,6).map(function(j){return '<a href="#" data-gj="'+J.indexOf(j)+'">'+esc(j.po&&j.po!=='สั่งหน้าโรงงาน'?j.po:j.id)+'</a>'}).join(' · ')+(w.length>6?' …':'');
+  v.appendChild(n);n.querySelectorAll('[data-gj]').forEach(function(a){a.onclick=function(e){e.preventDefault();cur=+a.dataset.gj;go('job')}})}};
 
 var h0=location.hash.slice(1);if(VALID.indexOf(h0)>-1)page=h0;
 draw();
