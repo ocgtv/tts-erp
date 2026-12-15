@@ -1408,14 +1408,14 @@ function a4Html(j,kind){var c=custOf(j),T=tots(j),cash=j.doc==='cash',price=kind
  var cols,rows=[];
  j.items.forEach(function(it,k){
   if(kind==='d'&&!(dn.q[k]>0))return;
-  var txt=kind==='p'?it.n:descOf(it),ls=wrapTxt(txt+sizeTxt(it),kind==='d'&&price?40:kind==='p'?44:46);if(!ls.length)ls=[''];
-  var rt=kind==='p'?IR(j,it).join(' → '):'',rl=kind==='p'?wrapTxt(rt,26).length:1,n=Math.max(ls.length,rl)+((+it.ds&&(kind==='q'||kind==='i'))?1:0),
-   d='<td class="c">'+(k+1)+'</td><td>'+ls.map(esc).join('<br>')+((+it.ds&&(kind==='q'||kind==='i'))?'<br><span style="font-size:.85em">ส่วนลด '+it.ds+'%</span>':'')+'</td>',u=esc(it.u||'ชิ้น');
-  if(kind==='q'||kind==='i')d+='<td class="c">'+it.q+'</td><td class="c">'+u+'</td><td class="r">'+(it.p==null?'':fmt(it.p))+'</td><td class="r">'+(it.p==null?'':fmt(lnAmt(it)))+'</td>';
+  var txt=kind==='p'?it.n:descOf(it),ls=wrapTxt(txt+sizeTxt(it),kind==='d'&&price?40:kind==='p'?44:(kind==='q'||kind==='i')?38:46);if(!ls.length)ls=[''];
+  var rt=kind==='p'?IR(j,it).join(' → '):'',rl=kind==='p'?wrapTxt(rt,26).length:1,n=Math.max(ls.length,rl),
+   d='<td class="c">'+(k+1)+'</td><td>'+ls.map(esc).join('<br>')+'</td>',u=esc(it.u||'ชิ้น');
+  if(kind==='q'||kind==='i')d+='<td class="c">'+it.q+'</td><td class="c">'+u+'</td><td class="r">'+(it.p==null?'':fmtN(it.p))+'</td><td class="c">'+(+it.ds?String(+(+it.ds).toFixed(2))+'%':'–')+'</td><td class="r">'+(it.p==null?'':fmtN(lnAmt(it)))+'</td>';
   else if(kind==='p')d+='<td class="c">'+it.q+'</td><td>'+esc(rt)+'</td><td></td>';
   else{var now=dn.q[k],rem=it.q-(j.dsent[k]||0)-now;d+='<td class="c">'+it.q+'</td><td class="c"><b>'+now+'</b></td><td class="c">'+u+'</td><td class="c">'+(rem>0?rem:'–')+'</td>'+(price?'<td class="r">'+(it.p==null?'':fmt(it.p))+'</td><td class="r">'+(it.p==null?'':fmt(it.p*now))+'</td>':'')}
   rows.push({lines:n,cells:[d]})});
- if(kind==='q'||kind==='i')cols=[['ลำดับ','11mm'],['รายการ','auto'],['จำนวน','17mm'],['หน่วย','15mm'],['ราคา/หน่วย','27mm'],['จำนวนเงิน','30mm']];
+ if(kind==='q'||kind==='i')cols=[['ลำดับ','11mm'],['รายการ','auto'],['จำนวน','17mm'],['หน่วย','15mm'],['ราคา/หน่วย','25mm'],['ส่วนลด','18mm'],['จำนวนเงิน','28mm']];
  else if(kind==='p')cols=[['ลำดับ','11mm'],['รายการ (DWG)','auto'],['จำนวน','17mm'],['ขั้นตอนผลิต','52mm'],['หมายเหตุ / ตรวจ','32mm']];
  else cols=price?[['ลำดับ','10mm'],['รายการ','auto'],['สั่ง','13mm'],['ส่งครั้งนี้','17mm'],['หน่วย','12mm'],['ค้างส่ง','14mm'],['ราคา/หน่วย','23mm'],['จำนวนเงิน','26mm']]:[['ลำดับ','11mm'],['รายการ','auto'],['จำนวนสั่ง','22mm'],['ส่งครั้งนี้','22mm'],['หน่วย','17mm'],['ค้างส่ง','22mm']];
  /* แถวเซลล์: แปลง cells[0] (สตริง td) ให้ตรงกับ a4Table */
@@ -1823,6 +1823,7 @@ function libSync(){var ch=false,idx={},live={};LIB.forEach(function(d){idx[libKe
   if(it.r&&it.r.length&&(!d.rt||!d.rt.length)){d.rt=it.r.slice();ch=true}if(it.pf&&!d.pf){d.pf=it.pf;d.pg=it.pg;ch=true}})});
  for(var i=LIB.length-1;i>=0;i--){var d0=LIB[i];if(!d0.man&&!live[libKey(d0.no)]&&!(d0.h&&d0.h.length)){LIB.splice(i,1);ch=true}}
  return ch}
+function fmtN(v){var x=Math.round((+v||0)*100)/100;return Number.isInteger(x)?fmt(x).replace(/\.00$/,''):fmt(x)}
 function lnAmt(i){return Math.round((i.p||0)*(+i.q||0)*(1-(+i.ds||0)/100)*100)/100}
 function libHist(d){var o=[],k=libKey(d.no);J.forEach(function(j){if(j.st==='pricing'||j.st==='lost')return;j.items.forEach(function(it){if(libKey(it.n)===k&&it.p!=null)o.push([j.ivdate||j.qdate||j.recv||'',j.ivno||j.qno||j.id,j.po||'',it.q,Math.round(it.p*(1-(+it.ds||0)/100)*100)/100])})});
  (d.h||[]).forEach(function(e,hi){if(e&&e.length>=5)o.push([e[0],e[1],e[2],e[3],e[4],hi])});
