@@ -2467,6 +2467,17 @@ var _bp26l=billPage;billPage=function(){_bp26l();var v=document.getElementById('
  if(w.length){var n=document.createElement('div');n.className='note';n.style.marginTop='12px';
   n.innerHTML='มีงานเสร็จ '+w.length+' งานที่ยังไม่ได้กด "ยืนยันออกใบกำกับภาษี" จึงยังไม่ขึ้นที่นี่: '+w.slice(0,6).map(function(j){return '<a href="#" data-gj="'+J.indexOf(j)+'">'+esc(j.po&&j.po!=='สั่งหน้าโรงงาน'?j.po:j.id)+'</a>'}).join(' · ')+(w.length>6?' …':'');
   v.appendChild(n);n.querySelectorAll('[data-gj]').forEach(function(a){a.onclick=function(e){e.preventDefault();cur=+a.dataset.gj;go('job')}})}};
+/* ปุ่มยืนยันใบกำกับในหน้าเอกสาร (ปริ้นเสร็จแล้วกดยืนยันได้เลย) */
+var _d2_26l=docs2;docs2=function(){_d2_26l();
+ var j=J[cur];if(!j||doc!=='i'||(j.doc||'tax')==='none'||(j.st!=='done'&&j.st!=='active'))return;
+ var pb=[].slice.call(document.querySelectorAll('#v .top .btn.p')).filter(function(b){return /พิมพ์/.test(b.textContent)})[0];
+ if(!pb||document.getElementById('iv-ok2')||document.getElementById('iv-go2'))return;
+ var b=document.createElement('button');
+ if(ivSep(j)){b.id='iv-go2';b.className='btn';b.textContent=j.billNo?'✓ ยืนยันแล้ว · วางบิลแล้ว':'✓ ยืนยันแล้ว '+(j.ivno||'')+' · ไปใบวางบิล →';
+  b.onclick=function(){if(j.billNo)BL.view=j.billNo;BL.cust=j.cust;go('bill')}}
+ else{b.id='iv-ok2';b.className='btn p';b.style.background='var(--ok,#1a7f4b)';b.textContent='ยืนยันออกใบกำกับภาษี';
+  b.onclick=function(){if(confirmIv(j)){toast('ยืนยันใบกำกับ '+j.ivno+' แล้ว'+(j.st==='done'?' · ไปที่หน้าใบวางบิลได้เลย':' · จะเข้าหน้าใบวางบิลเมื่องานเสร็จ'));docs2()}}}
+ pb.parentNode.insertBefore(b,pb)};
 
 var h0=location.hash.slice(1);if(VALID.indexOf(h0)>-1)page=h0;
 draw();
