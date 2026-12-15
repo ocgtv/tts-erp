@@ -2478,6 +2478,11 @@ var _d2_26l=docs2;docs2=function(){_d2_26l();
  else{b.id='iv-ok2';b.className='btn p';b.style.background='var(--ok,#1a7f4b)';b.textContent='ยืนยันออกใบกำกับภาษี';
   b.onclick=function(){if(confirmIv(j)){toast('ยืนยันใบกำกับ '+j.ivno+' แล้ว'+(j.st==='done'?' · ไปที่หน้าใบวางบิลได้เลย':' · จะเข้าหน้าใบวางบิลเมื่องานเสร็จ'));docs2()}}}
  pb.parentNode.insertBefore(b,pb)};
+/* พิมพ์: ซ่อนแถบเมนูบนสุดเสมอ (กฎเมนูแอปทับกฎพิมพ์เดิม) + กันหน้าเปล่าท้ายเอกสาร */
+(function(){var s=document.createElement('style');s.id='prnfix';s.textContent='@media print{html body nav,html body nav[data-app],html body nav button,html body .bkb,html body .dlh{display:none!important}html body main{margin-top:0!important}html body .fp{margin:0!important;box-shadow:none!important}html body .fpw{margin:0!important;padding:0!important}}';document.head.appendChild(s);
+ var h=document.createElement('style');h.id='prnh';document.head.appendChild(h);
+ function fit(){var n=document.querySelectorAll('.fp,.ap').length;h.textContent=n?'@media print{html,body{height:calc(296mm * '+n+')!important;overflow:hidden!important}}':''}
+ window.addEventListener('beforeprint',fit);window.addEventListener('afterprint',function(){h.textContent=''})})();
 
 var h0=location.hash.slice(1);if(VALID.indexOf(h0)>-1)page=h0;
 draw();
