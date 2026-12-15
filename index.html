@@ -298,7 +298,7 @@ function newJob(){
   if(CU.indexOf(N.cust.trim())<0)CU.push(N.cust.trim());
   var d=N.direct,no=String(J.length+1).padStart(3,'0');
   var j={id:(d?'JO':'QT')+'-'+ZT.slice(2,4)+ZT.slice(5,7)+'-'+no,cust:N.cust.trim(),ref:SRC[N.src]+' – '+(N.ref.trim()||'ไม่ระบุ'),src:N.src,route:(N.route||ROUTE_DEF).slice(),doc:N.fin,recv:ZT,st:d?'active':'pricing',due:d?N.due:'',po:d?(N.po.trim()||'สั่งหน้าโรงงาน'):'',items:its.map(function(i){var p=parseFloat(i.p);if(i.r)RMEM[i.n.trim().toLowerCase()]=i.r.slice();return{n:i.n.trim(),sz:'',q:parseInt(i.q)||1,p:isNaN(p)?null:p,ds:Math.max(0,Math.min(100,parseFloat(i.ds)||0)),s:0,f:i.f,r:i.r?i.r.slice():null,pf:i.pf||null,pg:i.pg||null,files:i.files||null}})};
-  j.disc=Math.max(0,Math.min(100,parseFloat(N.discp)||0));if(N.poFile&&N.poFile.path){j.pofiles=[N.poFile.path];j.pono=N.poFile.po_no||''}J.unshift(j);cur=0;sel=0;resetN();go(d?'floor':'job')};
+  j.disc=Math.max(0,Math.min(100,parseFloat(N.discp)||0));if(N.poFile&&N.poFile.path){j.pofiles=[N.poFile.path];j.pono=N.poFile.po_no||''}var df=(N.dfiles||[]);j.items.forEach(function(it){it.files=(it.files||[]).filter(function(p){return !(N.poFile&&p===N.poFile.path)});df.forEach(function(p){if(it.files.indexOf(p)<0)it.files.push(p)})});J.unshift(j);cur=0;sel=0;resetN();go(d?'floor':'job')};
 }
 
 function bar(l,v,mx,t){return '<div class="br"><div class="l"><span>'+l+'</span><b>'+t+'</b></div><div class="tr"><div class="fl" style="width:'+(mx?Math.round(v*100/mx):0)+'%"></div></div></div>'}
@@ -1860,8 +1860,8 @@ function ctxFor(j,it){var d=LIBf(it.n);
  return{name:it.n,seq:seq,pm:!!(it.pm||(d&&d.pm)),files:filesFor(j,it),pf:it.pf||(d&&d.pf)||null,pg:it.pg||(d&&d.pg)||null,
   save:function(p,g,auto){it.pf=p;it.pg=g;if(!auto)it.pm=1;var d2=LIBf(it.n);if(d2){d2.pf=p;d2.pg=g;if(!auto)d2.pm=1}stSave()},
   upload:function(f){if(!SB||!SBU)return Promise.reject(new Error('ต้องเข้าสู่ระบบออนไลน์ก่อน'));
-   var path='manual/'+Date.now()+'-'+String(f.name).replace(/[^A-Za-z0-9._-]+/g,'_');
-   return SB.storage.from('drawings').upload(path,f,{contentType:'application/pdf'}).then(function(r){if(r.error)throw r.error;it.files=(it.files||[]).concat([path]);var d2=LIBf(it.n);if(d2){d2.files=d2.files||[];d2.files.push(path)}stSave()})}}}
+   var path='manual/'+Date.now()+'-draw-'+String(f.name).replace(/[^A-Za-z0-9._-]+/g,'_');
+   return SB.storage.from('drawings').upload(path,f,{contentType:'application/pdf'}).then(function(r){if(r.error)throw r.error;it.files=(it.files||[]).concat([path]);var d2=LIBf(it.n);if(d2){d2.files=d2.files||[];d2.files.push(path)}stSave();return path})}}}
 drawing=function(it){var j=J[cur],k=j?j.items.indexOf(it):-1;return '<div class="pdfv" data-vj="'+(j?esc(j.id):'')+'" data-vk="'+k+'"><div class="mute" style="padding:10px">กำลังโหลดแบบ…</div></div>'};
 function hydrateViewers(){document.querySelectorAll('.pdfv:not([data-h])').forEach(function(el){var j=J.filter(function(x){return x.id===el.dataset.vj})[0],it=j&&j.items[+el.dataset.vk];
  if(!it){el.dataset.h='1';el.innerHTML='<div class="mute">ไม่มีรายการ</div>';return}mountViewer(el,ctxFor(j,it))})}
@@ -2144,6 +2144,7 @@ impStart=function(fl){
  if(!/\.pdf$/i.test(fl.name)){alert('รองรับเฉพาะไฟล์ PDF');return}
  N.imp={file:fl.name,busy:true,pages:0,rows:[]};newJob();
  var path='manual/'+Date.now()+'-draw-'+safeName(fl.name)+'.pdf';
+ N.dfiles=(N.dfiles||[]).concat([path]);
  SB.storage.from('drawings').upload(path,fl,{contentType:'application/pdf'}).then(function(r){if(r.error)throw r.error;return aiMapFile(path)}).then(function(m){
   if(!N||!N.imp)return;m=m.slice().sort(function(a,b){return a.page-b.page});
   N.imp.pages=m.length;N.imp.rows=m.map(function(x){var d=LIBf(x.name),lp=null;if(d){var l=libHist(d)[0]||(d.h&&d.h[0]);if(l&&l[4]!=null)lp=l[4]}
@@ -2171,8 +2172,7 @@ function attachPo(fl){
    if(r){r.q=it.q;r.ds=it.ds;if(it.p!=='')r.p=+it.p;return}
    var e=base.filter(function(x){return nameEq(x.n,it.n)})[0];
    if(e){e.q=it.q;e.p=it.p;e.ds=it.ds;return}
-   base.push({n:it.n,sz:'',q:it.q,p:it.p,ds:it.ds,f:'',files:[path]})});
-  base.forEach(function(i){if(!i.files&&!i.pf)i.files=[path]});
+   base.push({n:it.n,sz:'',q:it.q,p:it.p,ds:it.ds,f:''})});
   N.items=base;newJob()}).catch(function(e){N.poBusy=null;newJob();alert('AI อ่าน PO ไม่สำเร็จ: '+(e&&e.message||e))})}
 
 var _nj27=newJob;newJob=function(){_nj27();if(!N)return;
@@ -2247,6 +2247,7 @@ var _nj27=newJob;newJob=function(){_nj27();if(!N)return;
  /* ซูมตัวดูแบบด้วยสองนิ้ว: ใช้ปุ่ม + / − ของตัวดูเดิม */
  var _mv=mountViewer;
  mountViewer=function(el,ctx,big){var r=_mv.apply(this,arguments);
+  if(ctx&&ctx.upload&&(ctx.files||[]).length&&!(ctx.files||[]).some(isDrawFile)&&!el.querySelector('.nodr')){var nb=document.createElement('div');nb.className='nodr';nb.style.cssText='margin-bottom:8px;padding:10px;border:1px dashed var(--amber);border-radius:10px;background:var(--amber-bg);font-size:14px';nb.innerHTML='<b>รายการนี้ยังไม่มีไฟล์แบบ</b> (ที่เห็นด้านล่างคือไฟล์ PO) <label class="btn" style="cursor:pointer;display:inline-block;margin-left:6px">แนบไฟล์แบบ (PDF)<input type="file" accept="application/pdf,.pdf" style="display:none"></label>';el.insertBefore(nb,el.firstChild);nb.querySelector('input').onchange=function(){var f=this.files[0];if(!f)return;nb.firstChild.textContent='กำลังอัปโหลด… ';ctx.upload(f).then(function(p){ctx.files=(ctx.files||[]).concat(p?[p]:[]);ctx.pf=null;ctx.pg=null;mountViewer(el,ctx,big)}).catch(function(e){alert('อัปโหลดไม่สำเร็จ: '+(e&&e.message||e))})}}
   var b=el.querySelector('.pvb');if(!b||b.dataset.pz)return r;b.dataset.pz='1';
   var d0=0;function dist(e){var a=e.touches[0],c=e.touches[1];return Math.hypot(a.clientX-c.clientX,a.clientY-c.clientY)}
   b.addEventListener('touchstart',function(e){if(e.touches.length===2)d0=dist(e)},{passive:true});
