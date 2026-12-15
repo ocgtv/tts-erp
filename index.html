@@ -297,7 +297,7 @@ function newJob(){
   if(msg){er.textContent=msg;er.hidden=false;return}
   if(CU.indexOf(N.cust.trim())<0)CU.push(N.cust.trim());
   var d=N.direct,no=String(J.length+1).padStart(3,'0');
-  var j={id:(d?'JO':'QT')+'-'+ZT.slice(2,4)+ZT.slice(5,7)+'-'+no,cust:N.cust.trim(),ref:SRC[N.src]+' – '+(N.ref.trim()||'ไม่ระบุ'),src:N.src,route:(N.route||ROUTE_DEF).slice(),doc:N.fin,recv:ZT,st:d?'active':'pricing',due:d?N.due:'',po:d?(N.po.trim()||'สั่งหน้าโรงงาน'):'',items:its.map(function(i){var p=parseFloat(i.p);if(i.r)RMEM[i.n.trim().toLowerCase()]=i.r.slice();return{n:i.n.trim(),sz:'',q:parseInt(i.q)||1,p:isNaN(p)?null:p,s:0,f:i.f,r:i.r?i.r.slice():null}})};
+  var j={id:(d?'JO':'QT')+'-'+ZT.slice(2,4)+ZT.slice(5,7)+'-'+no,cust:N.cust.trim(),ref:SRC[N.src]+' – '+(N.ref.trim()||'ไม่ระบุ'),src:N.src,route:(N.route||ROUTE_DEF).slice(),doc:N.fin,recv:ZT,st:d?'active':'pricing',due:d?N.due:'',po:d?(N.po.trim()||'สั่งหน้าโรงงาน'):'',items:its.map(function(i){var p=parseFloat(i.p);if(i.r)RMEM[i.n.trim().toLowerCase()]=i.r.slice();return{n:i.n.trim(),sz:'',q:parseInt(i.q)||1,p:isNaN(p)?null:p,s:0,f:i.f,r:i.r?i.r.slice():null,pf:i.pf||null,pg:i.pg||null,files:i.files||null}})};
   J.unshift(j);cur=0;sel=0;resetN();go(d?'floor':'job')};
 }
 
@@ -347,7 +347,7 @@ function impHtml(){
  var im=N.imp,h='<div style="margin-top:16px;padding:14px;border:1px dashed var(--pri);border-radius:10px;background:var(--pri-bg)"><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label class="btn p" style="cursor:pointer">นำเข้า PDF หลายแบบ<input type="file" id="pdf" accept=".pdf,image/*" style="display:none"></label><span class="mute">ลูกค้าส่ง PDF ไฟล์เดียวหลายแบบ AI จะแยกทีละแบบและอ่านชื่อแบบให้</span></div>';
  if(im&&im.busy)h+='<div style="margin-top:12px">AI กำลังแยกแบบและอ่านชื่อจาก '+esc(im.file)+' ...</div>';
  else if(im){var on=im.rows.filter(function(r){return r.on}).length;
-  h+='<div class="note" style="margin:12px 0">พบ '+im.rows.length+' แบบ จาก '+esc(im.file)+(im.demo?' (อ่านจำนวนหน้าจากไฟล์ไม่ได้ ใช้ตัวอย่าง 20 แบบ)':'')+' · ต้นแบบนี้ชื่อ ขนาด และผลเทียบคลังเป็นข้อมูลจำลอง ของจริงให้ AI อ่านจากกรอบชื่อแบบ</div><div class="tw" style="background:var(--card);border-radius:8px"><table><thead><tr><th>ใช้</th><th>หน้า</th><th>ชื่อแบบที่ AI อ่านได้</th><th class="r">จำนวน</th><th>เทียบกับคลัง</th><th class="r">ราคา</th></tr></thead><tbody>';
+  h+='<div class="note" style="margin:12px 0">พบ '+im.rows.length+' แบบ จาก '+esc(im.file)+(im.demo?' (อ่านจำนวนหน้าจากไฟล์ไม่ได้ ใช้ตัวอย่าง 20 แบบ)':'')+' · AI อ่านชื่อจากกรอบชื่อแบบ จำนวนใส่ 1 ไว้ก่อน ให้ดูจาก PO แล้วแก้เอง · ตรวจชื่อก่อนใช้</div><div class="tw" style="background:var(--card);border-radius:8px"><table><thead><tr><th>ใช้</th><th>หน้า</th><th>ชื่อแบบที่ AI อ่านได้</th><th class="r">จำนวน</th><th>เทียบกับคลัง</th><th class="r">ราคา</th></tr></thead><tbody>';
   im.rows.forEach(function(r,i){h+='<tr'+(r.conf<80?' style="background:var(--amber-bg)"':'')+'><td><input type="checkbox" data-ion="'+i+'" '+(r.on?'checked':'')+'></td><td>'+r.pg+'</td><td><input class="tx" style="min-width:150px" data-ir="n" data-i="'+i+'" value="'+esc(r.n)+'"></td><td class="r"><input class="in" style="width:70px" data-ir="q" data-i="'+i+'" value="'+r.q+'"></td><td>'+(r.m?'<span class="pill green">ตรง '+r.m.no+' ('+r.m.s+'%)</span> <button class="btn" style="padding:3px 10px" data-um="'+i+'">ไม่ใช่</button>':r.conf<80?'<span class="pill amber">AI ไม่แน่ใจ ตรวจชื่อ</span>':'<span class="pill gray">แบบใหม่</span>')+'</td><td class="r">'+(r.p==null?'–':fmt(r.p))+'</td></tr>'});
   h+='</tbody></table></div><div class="bar" style="border:0;padding:12px 0 0"><button class="btn" data-ic="1">ยกเลิก</button><button class="btn p" data-use="1" '+(on?'':'disabled')+'>ใส่ '+on+' แบบลงรายการ</button></div>'}
  return h+'</div>'}
@@ -361,7 +361,7 @@ function impBind(){
  document.querySelectorAll('[data-ic]').forEach(function(b){b.onclick=function(){N.imp=null;newJob()}});
  document.querySelectorAll('[data-use]').forEach(function(b){b.onclick=function(){
   var keep=N.items.filter(function(i){return i.n.trim()});
-  N.items=keep.concat(N.imp.rows.filter(function(r){return r.on}).map(function(r){return{n:r.n,sz:'',q:parseInt(r.q)||1,p:r.p==null?'':String(r.p),f:r.f,r:(r.m&&byNo(r.m.no).rt)?byNo(r.m.no).rt.slice():routeFor(r.n)}}));
+  N.items=keep.concat(N.imp.rows.filter(function(r){return r.on}).map(function(r){return{n:r.n,sz:'',q:parseInt(r.q)||1,p:r.p==null?'':String(r.p),f:r.f,pf:r.pf,pg:r.pgn,files:r.files,r:(r.m&&byNo(r.m.no).rt)?byNo(r.m.no).rt.slice():routeFor(r.n)}}));
   N.imp=null;newJob()}});
 }
 
@@ -1753,7 +1753,7 @@ function b64(buf){var u=new Uint8Array(buf),s='',n=0x8000;for(var i=0;i<u.length
 function nameEq(a,b){a=nrm(a);b=nrm(b);return !!a&&!!b&&(a===b||pageHasName(a,b)||pageHasName(b,a))}
 function aiMapFile(path){if(AIMAP[path])return Promise.resolve(AIMAP[path]);if(AIP[path])return AIP[path];
  AIP[path]=pdfBuf(path).then(function(buf){if(buf.byteLength>9e6)throw new Error('ไฟล์ใหญ่เกินให้ AI อ่าน');
-  return aiCall('drawing_read',{file:{data:b64(buf),mime:'application/pdf'}})}).then(function(r){
+  return aiCall('drawing_read',{context:'แต่ละหน้าคือหนึ่งแบบ ชื่อแบบอยู่ในช่อง DRAWING No. ของกรอบชื่อแบบมุมล่างขวาหรือขวาสุด ตัวอักษรอาจหมุน 90° (เช่น BM22033-A09, BM22033-A010.1, BM17052-G01) ให้ dwg_name เป็นเลขแบบตามที่พิมพ์ ห้ามเดา ถ้าอ่านไม่ออกใส่ null และใส่เลขหน้าตามลำดับในไฟล์ (เริ่มที่ 1)',file:{data:b64(buf),mime:'application/pdf'}})}).then(function(r){
   var m=((r&&r.drawings)||[]).filter(function(d){return d&&d.dwg_name&&d.page>0}).map(function(d){return{page:+d.page,name:String(d.dwg_name)}});
   if(!m.length)throw new Error('AI อ่านชื่อแบบไม่ได้');AIMAP[path]=m;try{localStorage.setItem('tts_aimap',JSON.stringify(AIMAP))}catch(e){}aiApply(path,m);return m}).catch(function(e){delete AIP[path];throw e});
  return AIP[path]}
@@ -2133,6 +2133,18 @@ function libDeco(){var top=document.querySelector('#v .top');if(!top)return;
   row.querySelector('[data-a="r"]').onclick=function(){var n=prompt('ชื่อแบบที่ถูกต้อง',d.no);if(n&&n.trim()&&n.trim()!==d.no){n=n.trim();if(LIBf(n)&&LIBf(n)!==d){alert('มีแบบชื่อนี้ในคลังแล้ว');return}d.alt=d.alt||[];if(d.alt.indexOf(d.no)<0)d.alt.push(d.no);d.no=n;d.nm=n;d.man=1;stSave();lib()}};
   var x=row.querySelector('[data-a="x"]');if(x)x.onclick=function(){if(confirm('ลบแบบ '+d.no+' ออกจากคลัง?')){LIB.splice(LIB.indexOf(d),1);stSave();lib()}}})}
 var _lib27=lib;lib=function(){_lib27();libDeco()};
+
+/* ===== add26e: นำเข้า PDF หลายแบบ (หน้าสร้างงานใหม่) ใช้ AI อ่านจริง แทนข้อมูลจำลอง ===== */
+impStart=function(fl){
+ if(!SB||!SBU){alert('ต้องเข้าสู่ระบบออนไลน์ก่อน AI จึงจะอ่านแบบได้');return}
+ if(!/\.pdf$/i.test(fl.name)){alert('รองรับเฉพาะไฟล์ PDF');return}
+ N.imp={file:fl.name,busy:true,pages:0,rows:[]};newJob();
+ var path='manual/'+Date.now()+'-draw-'+safeName(fl.name)+'.pdf';
+ SB.storage.from('drawings').upload(path,fl,{contentType:'application/pdf'}).then(function(r){if(r.error)throw r.error;return aiMapFile(path)}).then(function(m){
+  if(!N||!N.imp)return;m=m.slice().sort(function(a,b){return a.page-b.page});
+  N.imp.pages=m.length;N.imp.rows=m.map(function(x){var d=LIBf(x.name),lp=null;if(d){var l=libHist(d)[0]||(d.h&&d.h[0]);if(l&&l[4]!=null)lp=l[4]}
+   return{on:true,pg:x.page,pgn:x.page,n:x.name,sz:'',q:1,conf:90,m:d?{no:d.no,s:100}:null,p:lp,f:fl.name+' หน้า '+x.page,pf:path,files:[path]}});
+  N.imp.busy=false;if(page==='new')newJob()}).catch(function(e){if(N)N.imp=null;if(page==='new')newJob();alert('AI อ่านแบบไม่สำเร็จ: '+(e&&e.message||e))})};
 
 var h0=location.hash.slice(1);if(VALID.indexOf(h0)>-1)page=h0;
 draw();
