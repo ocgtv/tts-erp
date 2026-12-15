@@ -2483,6 +2483,16 @@ var _d2_26l=docs2;docs2=function(){_d2_26l();
  var h=document.createElement('style');h.id='prnh';document.head.appendChild(h);
  function fit(){var n=document.querySelectorAll('.fp,.ap').length;h.textContent=n?'@media print{html,body{height:calc(296mm * '+n+')!important;overflow:hidden!important}}':''}
  window.addEventListener('beforeprint',fit);window.addEventListener('afterprint',function(){h.textContent=''})})();
+/* เลขใบกำกับรูปแบบเก่า (เช่น IV69-2 จากตัวนับเดิม) → ปุ่มเปลี่ยนเป็นรูปแบบ IV69-12NN */
+function ivOldFmt(j){return !!j.ivno&&!/^IV\d{2}-\d{4,}$/.test(j.ivno)}
+var _d2_26m=docs2;docs2=function(){_d2_26m();
+ var j=J[cur];if(!j||doc!=='i'||j.billNo||!ivOldFmt(j)||document.getElementById('iv-nf'))return;
+ var pb=[].slice.call(document.querySelectorAll('#v .top .btn.p')).filter(function(b){return /พิมพ์/.test(b.textContent)})[0];if(!pb)return;
+ var b=document.createElement('button');b.id='iv-nf';b.className='btn';b.textContent='เปลี่ยนเป็นเลขใหม่ ('+mmPf().replace(/^/,'IV')+'NN)';
+ b.title='เลขปัจจุบัน '+j.ivno+' เป็นรูปแบบเก่า';
+ b.onclick=function(){if(!confirm('เปลี่ยนเลขใบกำกับ '+j.ivno+' เป็นเลขรูปแบบใหม่?\nถ้าเคยพิมพ์/ส่งลูกค้าไปแล้ว เลขบนกระดาษจะไม่ตรงกับในระบบ'))return;
+  j.ivno='';j.ivno=ivPeek();j.ivAuto=true;stSave();toast('เปลี่ยนเป็น '+j.ivno+' แล้ว');docs2()};
+ pb.parentNode.insertBefore(b,pb)};
 
 /* ===== add26m: เลขเอกสาร QT69-1201 · JO69-1201 · IV69-1201 (ปี พ.ศ.2หลัก-เดือน2หลัก+ลำดับ) ===== */
 function mmPf(){var y=(+ZT.slice(0,4)+543)%100;return (y<10?'0':'')+y+'-'+ZT.slice(5,7)}
