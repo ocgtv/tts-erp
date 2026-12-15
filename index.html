@@ -298,7 +298,7 @@ function newJob(){
   if(CU.indexOf(N.cust.trim())<0)CU.push(N.cust.trim());
   var d=N.direct,no=String(J.length+1).padStart(3,'0');
   var j={id:(d?'JO':'QT')+'-'+ZT.slice(2,4)+ZT.slice(5,7)+'-'+no,cust:N.cust.trim(),ref:SRC[N.src]+' – '+(N.ref.trim()||'ไม่ระบุ'),src:N.src,route:(N.route||ROUTE_DEF).slice(),doc:N.fin,recv:ZT,st:d?'active':'pricing',due:d?N.due:'',po:d?(N.po.trim()||'สั่งหน้าโรงงาน'):'',items:its.map(function(i){var p=parseFloat(i.p);if(i.r)RMEM[i.n.trim().toLowerCase()]=i.r.slice();return{n:i.n.trim(),sz:'',q:parseInt(i.q)||1,p:isNaN(p)?null:p,ds:Math.max(0,Math.min(100,parseFloat(i.ds)||0)),s:0,f:i.f,r:i.r?i.r.slice():null,pf:i.pf||null,pg:i.pg||null,files:i.files||null}})};
-  j.disc=Math.max(0,Math.min(100,parseFloat(N.discp)||0));if(N.poFile&&N.poFile.path){j.pofiles=[N.poFile.path];j.pono=N.poFile.po_no||''}var df=(N.dfiles||[]);j.items.forEach(function(it){it.files=(it.files||[]).filter(function(p){return !(N.poFile&&p===N.poFile.path)});df.forEach(function(p){if(it.files.indexOf(p)<0)it.files.push(p)})});J.unshift(j);cur=0;sel=0;resetN();go(d?'floor':'job')};
+  j.disc=Math.max(0,Math.min(100,parseFloat(N.discp)||0));if(N.poCust)learnAlias(N.cust.trim(),N.poCust.read);if(N.poFile&&N.poFile.path){j.pofiles=[N.poFile.path];j.pono=N.poFile.po_no||''}var df=(N.dfiles||[]);j.items.forEach(function(it){it.files=(it.files||[]).filter(function(p){return !(N.poFile&&p===N.poFile.path)});df.forEach(function(p){if(it.files.indexOf(p)<0)it.files.push(p)})});J.unshift(j);cur=0;sel=0;resetN();go(d?'floor':'job')};
 }
 
 function bar(l,v,mx,t){return '<div class="br"><div class="l"><span>'+l+'</span><b>'+t+'</b></div><div class="tr"><div class="fl" style="width:'+(mx?Math.round(v*100/mx):0)+'%"></div></div></div>'}
@@ -770,7 +770,7 @@ function sugg(m){var d=byNo(m.no),l=last(d);return '<span class="pill green">'+(
 function itemRows(em){return em.items.map(function(it){return '<tr><td><b>'+esc(it.n)+'</b><div class="mute">'+esc(it.fn||'')+'</div></td><td class="r">'+it.q+'</td><td>'+(it.m?sugg(it.m):'<span class="pill gray">แบบใหม่ ไม่เคยทำ</span>')+'</td></tr>'}).join('')}
 function emCard(em){
  var T={rfq:['ใบขอราคา','amber'],po:['PO สั่งซื้อ','blue'],unsure:['AI ไม่แน่ใจ','red'],other:['ไม่เกี่ยวกับงาน','gray'],dup:['อีเมลซ้ำ','gray']}[em.type];
- var ci=em.cust?(CU.indexOf(em.cust)>-1?'ลูกค้า: <b>'+esc(em.cust)+'</b> <span class="pill green">ตรงกับรายชื่อ</span>':'ลูกค้า: <b>'+esc(em.cust)+'</b> <span class="pill amber">ลูกค้าใหม่ ยังไม่มีในรายชื่อ</span>'):'';
+ var ci=em.cust?(CU.indexOf(em.cust)>-1?'ลูกค้า: <b>'+esc(em.cust)+'</b> <span class="pill green">ตรงกับรายชื่อ</span>':'ลูกค้า: <b>'+esc(em.cust)+'</b> <span class="pill amber">ลูกค้าใหม่ ยังไม่มีในรายชื่อ</span>'):'';ci+=custPick(em);
  var h='<div class="card" style="padding:16px;margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b style="font-size:17px">'+esc(em.subj)+'</b><div class="mute">'+esc(em.from)+' · '+em.at+' · '+em.got+'</div></div><div><span class="pill '+T[1]+'">'+T[0]+'</span> <span class="mute">มั่นใจ '+em.conf+'%</span></div></div>';
  h+='<p style="margin:8px 0">'+esc(em.snip)+'</p><div class="mute">AI: '+esc(em.why)+'</div>'+(em.att?'<div class="mute">ไฟล์แนบ: '+esc(em.att)+'</div>':'')+(ci?'<div style="margin-top:6px">'+ci+'</div>':'');
  if(em.items.length&&em.type!=='dup'){var rows=itemRows(em),hd='<div class="tw" style="margin-top:10px"><table><thead><tr><th>ชื่อแบบที่ AI อ่านได้</th><th class="r">จำนวน</th><th>เทียบกับคลังแบบ</th></tr></thead><tbody>';
@@ -2169,8 +2169,8 @@ function attachPo(fl){
   /* ชื่อบริษัทลูกค้า (ผู้สั่งซื้อ) จาก PO — ไม่เขียนทับถ้าพิมพ์ไว้แล้ว, จับคู่กับลูกค้าที่มีอยู่ก่อน */
   var cn=String(res.customer||'').trim();N.poCust=null;
   if(cn&&!/ไทย\s*ทีเอส|thai\s*ts|tts\s*eng/i.test(cn)){
-   var nk=function(x){return String(x).toLowerCase().replace(/บริษัท|บจก\.?|หจก\.?|จำกัด|\(มหาชน\)|มหาชน|co\.?,?\s*ltd\.?|company|limited|[\s.,()\-]+/g,'')};
-   var hit=(res.customer_match&&CU.indexOf(String(res.customer_match).trim())>-1)?String(res.customer_match).trim():CU.filter(function(c){var a=nk(c),b=nk(cn);return a&&b&&(a===b||a.indexOf(b)>-1||b.indexOf(a)>-1)})[0];
+   var rs=custResolve(cn),am=(res.customer_match&&CU.indexOf(String(res.customer_match).trim())>-1)?String(res.customer_match).trim():null;
+   var hit=(rs&&rs.how!=='similar')?rs.used:(am||(rs?rs.used:undefined));
    N.poCust={read:cn,used:hit||cn,existing:!!hit};
    if(!(N.cust||'').trim())N.cust=hit||cn}
   if(res.due&&/^\d{4}-\d{2}-\d{2}$/.test(res.due)&&!N.due)N.due=res.due;
@@ -2404,6 +2404,24 @@ function poApprove(j){
   var up=s.querySelector('[data-unpin]');if(up)up.onclick=function(){it.pf=null;it.pg=null;it.pm=0;var d=LIBf(it.n);if(d){d.pf=null;d.pg=null;d.pm=0}again()};
   return r};
 })();
+
+/* ===== add26k: ชื่อบริษัทใน PO/อีเมลเป็นภาษาอังกฤษ -> จับคู่กับชื่อลูกค้าไทยที่มีอยู่ + จำชื่ออังกฤษไว้ (alias) ===== */
+function custNk(x){return String(x||'').toLowerCase().replace(/บริษัท|บจก\.?|หจก\.?|จำกัด|\(มหาชน\)|มหาชน|co\.?,?\s*ltd\.?|company|limited|corporation|corp\.?|inc\.?|[\s.,()\-]+/g,'')}
+function custResolve(name){var n=String(name||'').trim();if(!n)return null;if(CU.indexOf(n)>-1)return{used:n,how:'exact'};var k=custNk(n);if(!k)return null;
+ for(var i=0;i<CU.length;i++){var al=(CUD[CU[i]]&&CUD[CU[i]].al)||[];if(al.some(function(a){return custNk(a)===k}))return{used:CU[i],how:'alias'}}
+ for(var j=0;j<CU.length;j++){var c=custNk(CU[j]);if(c&&k.length>3&&c.length>3&&(c===k||c.indexOf(k)>-1||k.indexOf(c)>-1))return{used:CU[j],how:'similar'}}
+ return null}
+function learnAlias(cust,raw){cust=String(cust||'').trim();raw=String(raw||'').trim();if(!cust||!raw||custNk(raw)===custNk(cust))return;
+ var d=CUD[cust]=CUD[cust]||{};d.al=d.al||[];if(!d.al.some(function(a){return custNk(a)===custNk(raw)}))d.al.push(raw)}
+/* อีเมลที่ AI อ่านชื่อลูกค้าเป็นอังกฤษ: เปลี่ยนเป็นชื่อไทยเดิมให้เอง ถ้าเคยจับคู่ไว้ */
+function emResolveAll(){var ch=false;EM.forEach(function(e){if(e.done||!e.cust||CU.indexOf(e.cust)>-1)return;var r=custResolve(e.cust);if(r&&r.used!==e.cust){e.custRaw=e.custRaw||e.cust;e.cust=r.used;ch=true}});if(ch)stSave()}
+function custPick(em){if(!em.cust||CU.indexOf(em.cust)>-1)return'';
+ return ' <select class="tx cpick" data-em="'+em.id+'" style="width:auto;display:inline-block;padding:3px 8px"><option value="">จับคู่กับลูกค้าเดิม…</option>'+CU.map(function(c){return '<option value="'+esc(c)+'">'+esc(c)+'</option>'}).join('')+'</select>'}
+document.addEventListener('change',function(e){var s=e.target;if(!s||!s.classList||!s.classList.contains('cpick')||!s.value)return;
+ var em=EM.filter(function(x){return String(x.id)===s.dataset.em})[0];if(!em)return;
+ learnAlias(s.value,em.cust);em.custRaw=em.custRaw||em.cust;em.cust=s.value;stSave();draw()});
+(function(){var _mp=mailPage;mailPage=function(){emResolveAll();return _mp.apply(this,arguments)};
+ var _pp=pricePage;pricePage=function(){emResolveAll();return _pp.apply(this,arguments)}})();
 
 var h0=location.hash.slice(1);if(VALID.indexOf(h0)>-1)page=h0;
 draw();
