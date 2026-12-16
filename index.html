@@ -2579,11 +2579,11 @@ var _d2_26l=docs2;docs2=function(){_d2_26l();
  function fit(){var n=document.querySelectorAll('.fp,.ap').length;h.textContent=n?'@media print{html,body{height:calc(296mm * '+n+')!important;overflow:hidden!important}}':''}
  window.addEventListener('beforeprint',fit);window.addEventListener('afterprint',function(){h.textContent=''})})();
 /* เลขใบกำกับรูปแบบเก่า (เช่น IV69-2 จากตัวนับเดิม) → ปุ่มเปลี่ยนเป็นรูปแบบ IV69-12NN */
-function ivOldFmt(j){return !!j.ivno&&!/^IV\d{2}-\d{4,}$/.test(j.ivno)}
+function ivOldFmt(j){return !!j.ivno&&!/^(IV)?\d{2}-\d{4,}$/.test(j.ivno)}
 var _d2_26m=docs2;docs2=function(){_d2_26m();
  var j=J[cur];if(!j||doc!=='i'||j.billNo||!ivOldFmt(j)||document.getElementById('iv-nf'))return;
  var pb=[].slice.call(document.querySelectorAll('#v .top .btn.p')).filter(function(b){return /พิมพ์/.test(b.textContent)})[0];if(!pb)return;
- var b=document.createElement('button');b.id='iv-nf';b.className='btn';b.textContent='เปลี่ยนเป็นเลขใหม่ ('+mmPf().replace(/^/,'IV')+'NN)';
+ var b=document.createElement('button');b.id='iv-nf';b.className='btn';b.textContent='เปลี่ยนเป็นเลขใหม่ ('+mmPf()+'NN)';
  b.title='เลขปัจจุบัน '+j.ivno+' เป็นรูปแบบเก่า';
  b.onclick=function(){if(!confirm('เปลี่ยนเลขใบกำกับ '+j.ivno+' เป็นเลขรูปแบบใหม่?\nถ้าเคยพิมพ์/ส่งลูกค้าไปแล้ว เลขบนกระดาษจะไม่ตรงกับในระบบ'))return;
   j.ivno='';j.ivno=ivPeek();j.ivAuto=true;stSave();toast('เปลี่ยนเป็น '+j.ivno+' แล้ว');docs2()};
@@ -2592,12 +2592,11 @@ var _d2_26m=docs2;docs2=function(){_d2_26m();
 /* ===== add26m: เลขเอกสาร QT69-1201 · JO69-1201 · IV69-1201 (ปี พ.ศ.2หลัก-เดือน2หลัก+ลำดับ) ===== */
 function mmPf(){var y=(+ZT.slice(0,4)+543)%100;return (y<10?'0':'')+y+'-'+ZT.slice(5,7)}
 function ivSeq(x,pf){var m=new RegExp('^(?:IV)?'+pf+'(\\d+)$').exec(x||'');return m?+m[1]:0}
-function ivPeek(){var pf=mmPf(),mx=0;J.forEach(function(x){mx=Math.max(mx,ivSeq(x.ivno,pf))});var n=mx+1;return 'IV'+pf+(n<10?'0':'')+n}
+function ivPeek(){var pf=mmPf(),mx=0;J.forEach(function(x){mx=Math.max(mx,ivSeq(x.ivno,pf))});var n=mx+1;return pf+(n<10?'0':'')+n}
 function ivIsLast(j){var pf=mmPf(),me=ivSeq(j.ivno,pf);if(!me)return false;return J.every(function(x){return ivSeq(x.ivno,pf)<=me})}
 function joNo(j){var q=String(qNo(j)).replace(/-R\d*$/,'');return q.replace(/^QT/,'JO')}
 function normNos(){J.forEach(function(j){
- if(/^\d{2}-\d/.test(j.ivno||''))j.ivno='IV'+j.ivno;
- if(/^\d{2}-\d/.test(j.qno||''))j.qno='QT'+j.qno;
+  if(/^\d{2}-\d/.test(j.qno||''))j.qno='QT'+j.qno;
  (j.qh||[]).forEach(function(h){if(/^\d{2}-\d/.test(h.no||''))h.no='QT'+h.no})})}
 var _dr26m=draw;draw=function(){normNos();_dr26m()};
 var _dRows26m=dRows;dRows=function(t){var rows=_dRows26m(t);rows.forEach(function(r){if(r.i==null||r.old)return;var j=J[r.i];if(!j)return;
