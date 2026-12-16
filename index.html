@@ -1686,7 +1686,7 @@ function beToIso(s){s=String(s||'').trim().replace(/[-.\s]+/g,'/');var m=/^(\d{1
 +'.pvb .pvm{padding:30px 14px;color:#52606d}.pvs{padding:6px 10px;font-size:13px}.pvbig .pvb{height:calc(100vh - 150px)}'
 +'#pvmod{position:fixed;inset:0;z-index:9990;background:rgba(15,23,42,.6);display:flex;align-items:center;justify-content:center;padding:14px}#pvmod .mb{background:var(--card);border-radius:12px;width:min(1200px,100%);max-height:100%;overflow:auto;padding:14px}'
 +'.pr2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:14px;align-items:start}.pr2 .stk{position:sticky;top:60px}@media(max-width:1000px){.pr2{grid-template-columns:1fr}.pr2 .stk{position:static}}'
-+'.lth{width:100%;height:280px;background:#fff;border:1px solid var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:zoom-in}.lth canvas{max-width:100%;max-height:100%}.libgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}@media (max-width:1100px){.libgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}.libc{display:flex;flex-direction:column;min-width:0}@media (max-width:640px){.libgrid{grid-template-columns:1fr}.lth{height:240px}}'
++'.lth{width:100%;aspect-ratio:4/3;background:#fff;border:1px solid var(--line);border-radius:8px;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:zoom-in}.lth canvas{max-width:100%;max-height:100%}.libgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}@media (max-width:1100px){.libgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}.libc{display:flex;flex-direction:column;min-width:0}@media (max-width:640px){.libgrid{grid-template-columns:1fr}}'
 +'.prow.sel td{background:var(--pri-bg)}.hint{font-size:12px;color:var(--mute)}';
 document.head.appendChild(s)})();
 
@@ -1907,9 +1907,10 @@ function libAiPanel(){var h='<div class="card noprint" style="padding:14px;margi
  if(tot.length&&!(a&&a.busy))h+='<div class="mute" style="margin-top:8px"><span id="aiIdx">ทำดัชนีไฟล์แบบแล้ว '+done+'/'+tot.length+' ไฟล์ (ใช้เทียบความคล้ายเมื่อชื่อไม่ตรง)</span>'+(done<tot.length?' <button class="btn" id="aix" style="margin-left:6px">ทำดัชนีที่เหลือ</button>':'')+'</div>';
  return h+'</div>'}
 
+function thumbRot(pg,d){var m=d&&d.trot,r0=pg.getViewport({scale:1}),ex=m==='n'?0:m==='l'?270:(r0.width>=r0.height?0:90);return ((pg.rotate||0)+ex)%360}
 function thumbInto(el,d){var paths=d.files||[];if(!paths.length){el.textContent='ไม่มีไฟล์';el.className+=' mute';return}
  (d.pf&&d.pg?Promise.resolve({path:d.pf,page:d.pg}):findPage(d.no,paths).then(function(f){return f||{path:paths.filter(isDrawFile)[0]||paths[0],page:1}})).then(function(f){
-  return pdfDoc(f.path).then(function(doc){return doc.getPage(Math.min(f.page,doc.numPages))}).then(function(pg){var v1=pg.getViewport({scale:1}),sc=Math.min(560/v1.width,420/v1.height),v=pg.getViewport({scale:sc}),cv=document.createElement('canvas');cv.width=v.width;cv.height=v.height;
+  return pdfDoc(f.path).then(function(doc){return doc.getPage(Math.min(f.page,doc.numPages))}).then(function(pg){var rt=thumbRot(pg,d),v1=pg.getViewport({scale:1,rotation:rt}),sc=Math.min(640/v1.width,480/v1.height),v=pg.getViewport({scale:sc,rotation:rt}),cv=document.createElement('canvas');cv.width=v.width;cv.height=v.height;
    return pg.render({canvasContext:cv.getContext('2d'),viewport:v}).promise.then(function(){el.innerHTML='';el.appendChild(cv)})})}).catch(function(){el.textContent='เปิดไม่ได้'})}
 function lib2(){
  if(libSync())stSave();
@@ -1927,7 +1928,7 @@ function lib2(){
    +'<div class="mute">ลูกค้า '+esc(d.cu||'–')+'</div>'+((d.alt||[]).length?'<div class="mute">ชื่ออื่นที่เคยใช้: '+esc(d.alt.join(', '))+'</div>':'')
    +'<div class="mute">ขั้นตอนผลิต: '+esc((d.rt||[]).join(' → ')||'ยังไม่ระบุ')+' · ไฟล์ '+((d.files||[]).length)+' ไฟล์</div>'
    +'<div style="margin-top:8px">'+libPrice(hi[0])+(hi.length?'<div class="mute">ทำมา '+hi.length+' ครั้ง</div>':'')+'</div>'
-   +'<div style="margin-top:8px"><button class="btn" data-lv="'+i+'">ดูแบบ (PDF)</button></div>'
+   +'<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn" data-lv="'+i+'">ดูแบบ (PDF)</button><button class="btn" data-rot="'+i+'" title="หมุนรูปตัวอย่าง">↻ หมุน</button></div>'
    +(hi.length?libHistTbl(hi):'')+'</div>'});
  h+='</div>';
  if(!rows.length)h+='<div class="card" style="padding:18px"><span class="mute">'+(ai?'ไม่พบแบบที่ตรงหรือคล้ายในคลัง':(LIB.length?'ไม่พบแบบที่ตรงกับ "'+esc(q1)+'"':'ยังไม่มีแบบในคลัง · พอดึงอีเมลที่มีไฟล์แนบเข้ามา แบบจะเข้าคลังเอง'))+'</span></div>';
@@ -1938,6 +1939,7 @@ function lib2(){
  if($('#aix'))$('#aix').onclick=libAiIndex;
  document.querySelectorAll('[data-lv]').forEach(function(b){b.onclick=function(){var d=LIB[+b.dataset.lv];openViewerModal(d.no,{name:d.no,files:d.files||[],pf:d.pf,pg:d.pg,save:function(p,g,auto){d.pf=p;d.pg=g;if(!auto)d.pm=1;stSave()}},true)}});
  document.querySelectorAll('[data-lv2]').forEach(function(t){t.onclick=function(){var b=document.querySelector('[data-lv="'+t.dataset.lv2+'"]');if(b)b.click()}});
+ document.querySelectorAll('[data-rot]').forEach(function(b){b.onclick=function(){var d=LIB[+b.dataset.rot],t=document.querySelector('[data-lt="'+b.dataset.rot+'"]');d.trot=d.trot===undefined||d.trot===''?'l':d.trot==='l'?'n':'';stSave();if(t){t.innerHTML='<span class="mute">…</span>';thumbInto(t,d)}}});
  var els=[].slice.call(document.querySelectorAll('[data-lt]'));
  if(window.IntersectionObserver){var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){io.unobserve(e.target);thumbInto(e.target,LIB[+e.target.dataset.lt])}})},{rootMargin:'200px'});els.forEach(function(e){io.observe(e)})}
  else els.slice(0,12).forEach(function(e){thumbInto(e,LIB[+e.dataset.lt])})}
