@@ -469,7 +469,7 @@ function impCust(f){
 var PRN={form:true,s:98,dx:0,dy:0,xs:100,dfmt:'dmy',wrap:52,per:10,guide:true,sample:false};
 try{var _sv=JSON.parse(localStorage.getItem('tts_prn')||'null');if(_sv)for(var _k in _sv)if(_k in PRN&&_k!=='sample'&&_k!=='form')PRN[_k]=_sv[_k]}catch(e){}
 function prnSave(){try{localStorage.setItem('tts_prn',JSON.stringify(PRN))}catch(e){}}
-var NEXTIV=1143;
+var NEXTIV=1143,IVC={};
 /* ขอบคอลัมน์ A..G (pt, ก่อนย่อ) และความสูงแถว 1..24 อ่านจากไฟล์ Excel; ขอบบน 0.748 นิ้ว ขอบซ้าย 0 */
 var CL=[0,20.25,45,299.25,352.5,380.25,443.25,531.75];
 var RH=[35.25,25.5,29.25,36,30.75,24.75,6.75,29.25,24,24,24.75,27,22.5,24,24,24,24.75,24.75,27,28.5,25.5,24,24.75,24.75];
@@ -526,7 +526,7 @@ function formHtml(j){
   ls.forEach(function(t,li){if(pages[pages.length-1].length>=PER)pages.push([]);pages[pages.length-1].push({t:t,it:li===0?it:null,n:li===0?k+1:0})})});
  var lp=pages[pages.length-1];if(lp.length>10){pages.push(lp.splice(10))}
  var sub=sum(j),dp=+j.disc||0,dpa=Math.round(sub*dp)/100,db=Math.round(Math.min(Math.max(0,+j.discb||0),Math.max(0,sub-dpa))*100)/100,dsc=Math.round((dpa+db)*100)/100,net=Math.round((sub-dsc)*100)/100,vat=j.doc==='cash'?0:Math.round(net*7)/100,tot=Math.round((net+vat)*100)/100;
- var al=addrLines(c.addr),taxL=c.tax?'เลขประจำตัวผู้เสียภาษีอากร '+c.tax:'',po=(j.po&&j.po!=='สั่งหน้าโรงงาน')?j.po:'',no=j.ivno||ivPeek();
+ var al=addrLines(c.addr),taxL=c.tax?'เลขประจำตัวผู้เสียภาษีอากร '+c.tax:'',po=(j.po&&j.po!=='สั่งหน้าโรงงาน')?j.po:'',no=j.ivno||'ร่าง';
  var out='<div class="fpw">';
  pages.forEach(function(pl,pi){var last=pi===pages.length-1,h='<div class="fp">';
   if(PRN.guide){CL.forEach(function(x,i){h+='<div class="gl" style="left:'+X(x).toFixed(2)+'pt;top:0;width:.6pt;height:100%"></div>'+(i<7?'<div class="gl gt" style="left:'+(X(x)+2).toFixed(1)+'pt;top:2pt">'+'ABCDEFG'[i]+'</div>':'')});
@@ -553,7 +553,7 @@ function prnPanel(j){
  var sm=PRN.sample,e=sm?sampleJob():j,h='<div class="card noprint" style="padding:14px;margin-bottom:14px">'+(hasAng()?'':'<div class="note" style="margin-bottom:12px">เครื่องนี้ไม่พบฟอนต์ Angsana New ตัวอย่างบนจอจึงใช้ฟอนต์สำรองย่อขนาดลง ตำแหน่งจริงจะตรงกับ Excel เมื่อพิมพ์จากเครื่องที่ติดตั้ง Angsana New</div>');
  if(sm)h+='<div class="note" style="margin-bottom:12px">กำลังแสดงข้อมูลตัวอย่างจากไฟล์ 69-1142 SPP.xls ใช้พิมพ์เทียบกับบิลที่ออกจาก Excel เพื่อปรับตำแหน่งให้ตรง</div>';
  h+='<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px">'
- +'<div><label class="mute">เลขที่เอกสาร</label><input class="tx" id="p-no" value="'+esc(e.ivno||ivPeek())+'" '+(sm?'disabled':'')+'></div>'
+ +'<div><label class="mute">เลขที่เอกสาร</label><input class="tx" id="p-no" value="'+esc(e.ivno||'')+'" placeholder="ร่าง · เลขจริงออกตอนกดยืนยัน (ถัดไป '+ivPeek()+')" '+(sm?'disabled':'')+'></div>'
  +'<div><label class="mute">วันที่</label><input class="tx" type="date" id="p-dt" value="'+(e.ivdate||ZT)+'" '+(sm?'disabled':'')+'></div>'
  +'<div><label class="mute">เลข PO ลูกค้า</label><input class="tx" id="p-po" value="'+esc(e.po&&e.po!=='สั่งหน้าโรงงาน'?e.po:'')+'" '+(sm?'disabled':'')+'></div>'
  +'<div><label class="mute">ส่วนลด (%)</label><input class="tx" id="p-ds" inputmode="decimal" value="'+(e.disc||0)+'" '+(sm?'disabled':'')+'></div>'+'<div><label class="mute">ส่วนลดท้ายบิล (บาท)</label><input class="tx" id="p-db" inputmode="decimal" value="'+(e.discb||0)+'" '+(sm?'disabled':'')+'></div>'
@@ -582,7 +582,7 @@ function prnBind(){
  var sm=$('#c-sm');if(sm)sm.onchange=function(){PRN.sample=sm.checked;docs2()};
  var rs=$('#c-rs');if(rs)rs.onclick=function(){PRN.s=98;PRN.dx=0;PRN.dy=0;PRN.xs=100;PRN.wrap=52;PRN.per=10;prnSave();docs2()};
  document.querySelectorAll('[data-ik]').forEach(function(t){t.oninput=function(){var it=j.items[+t.dataset.ik];it[t.dataset.if]=t.value;rd()}})}
-window.addEventListener('beforeprint',function(){if(page==='docs'&&doc==='i'&&PRN.form&&!PRN.sample){var j=J[cur];if(!j.ivno){j.ivno=ivPeek()}}});
+window.addEventListener('beforeprint',function(){if(page==='docs'&&doc==='i'&&PRN.form&&!PRN.sample){}});
 
 /* ===== หน้าโรงงานแบบรายใบ PO + ค้นหา + ขั้นตอนต่อใบ ===== */
 var ROUTE_ALL=['ตัด','พับ','กลึง','CNC','เชื่อม'],ROUTE_DEF=['ตัด','พับ','กลึง','CNC'];
@@ -1398,7 +1398,7 @@ function dnInit(j){if(!j.dn)j.dn={no:'',date:ZT,by:'',price:false,q:null};j.dsen
  if(!j.dn.q||j.dn.q.length!==j.items.length)j.dn.q=j.items.map(function(it,k){return Math.max(0,it.q-(j.dsent[k]||0))});return j.dn}
 function a4Html(j,kind){var c=custOf(j),T=tots(j),cash=j.doc==='cash',price=kind==='q'||kind==='i'||(kind==='d'&&dnInit(j).price),dn=kind==='d'?dnInit(j):null;
  var title=kind==='i'&&cash?'ใบส่งของ / บิลเงินสด':TPL.t[kind]||'',po=(j.po&&j.po!=='สั่งหน้าโรงงาน')?j.po:'',cr=c.credit?c.credit+' วัน':'';
- var no=kind==='q'?qNo(j):kind==='p'?joNo(j):kind==='i'?(j.ivno||ivPeek()):(dn.no||('DN69-'+pad(NEXTDN,3)));
+ var no=kind==='q'?qNo(j):kind==='p'?joNo(j):kind==='i'?(j.ivno||'ร่าง'):(dn.no||('DN69-'+pad(NEXTDN,3)));
  var date=kind==='q'?(j.qdate||ZT):kind==='i'?(j.ivdate||ZT):kind==='d'?dn.date:(j.recv||ZT);
  var info=[['เลขที่',no],['วันที่',zdm(date)]];
  if(kind==='q'){info.push(['ยืนราคา',(j.qvalid||30)+' วัน']);if(cr)info.push(['เครดิต',cr]);if(j.qlead)info.push(['กำหนดส่ง',j.qlead])}
@@ -1501,7 +1501,7 @@ function billPage(){
  var e=$('#bc');if(e)e.onchange=function(){BL.cust=e.value;billPage()};e=$('#bd');if(e)e.onchange=function(){BL.date=e.value||ZT};e=$('#bq');if(e)e.onchange=function(){BL.chq=e.value};
  document.querySelectorAll('[data-bs]').forEach(function(c){c.onchange=function(){BL.sel[c.dataset.bs]=c.checked;billPage()}});
  document.querySelectorAll('[data-bv]').forEach(function(b){b.onclick=function(){BL.view=b.dataset.bv;billPage()}});
- e=$('#bm');if(e)e.onclick=function(){var no='BL69-'+pad(NEXTBL++,3);sel.forEach(function(j){if(!j.ivno){j.ivno=ivPeek();j.ivdate=j.ivdate||ZT}j.billNo=no});
+ e=$('#bm');if(e)e.onclick=function(){var no='BL69-'+pad(NEXTBL++,3);sel.forEach(function(j){if(!j.ivno){ivIssue(j);j.ivdate=j.ivdate||ZT}j.billNo=no});
   var b={no:no,date:BL.date,cust:BL.cust,chq:BL.chq,inv:sel.map(function(j){return j.id}),tot:st};BILLS.push(b);BL.view=no;BL.sel={};billPage()}}
 (function(){var a=APPS.filter(function(x){return x.k==='docs'})[0];a.m=[['docs','ทะเบียนเอกสาร'],['bill','ใบวางบิล']];a.d='ใบเสนอราคา · ใบสั่งผลิต · ใบกำกับภาษี · ใบส่งของชั่วคราว · ใบวางบิล';PAPP.bill='docs';VALID.push('bill');
  var nav=document.querySelector('nav'),fb=nav.querySelector('button[data-p="docs"]'),b=document.createElement('button');b.dataset.p='bill';b.dataset.a='docs';b.textContent='ใบวางบิล';b.onclick=function(){go('bill')};fb.insertAdjacentElement('afterend',b);
@@ -1531,11 +1531,11 @@ function emptyMsg(t){$('#v').innerHTML='<div class="top"><div><h1>'+t+'</h1></di
  costPage=function(){if(!J[cur]){emptyMsg('ต้นทุนงาน');return}_cp()}})();
 /* ===== บันทึกอัตโนมัติในเบราว์เซอร์ + สำรอง/นำเข้าไฟล์ (เวอร์ชันหน้าเปล่า) ===== */
 var STK='tts_erp_v1';
-function stGet(){return {v:1,J:J,EM:EM,CUD:CUD,CU:CU,LIB:LIB,PAY:PAY,BILLS:BILLS,TPL:TPL,NEXTIV:NEXTIV,NEXTDN:NEXTDN,NEXTBL:NEXTBL,RMEM:RMEM}}
+function stGet(){return {v:1,J:J,EM:EM,CUD:CUD,CU:CU,LIB:LIB,PAY:PAY,BILLS:BILLS,TPL:TPL,NEXTIV:NEXTIV,NEXTDN:NEXTDN,NEXTBL:NEXTBL,IVC:IVC,RMEM:RMEM}}
 function stApply(o){function arr(a,b){a.length=0;[].push.apply(a,b||[])}function obj(a,b){Object.keys(a).forEach(function(k){delete a[k]});Object.assign(a,b||{})}
  arr(J,o.J);arr(EM,o.EM);arr(CU,o.CU);arr(LIB,o.LIB);arr(BILLS,o.BILLS);obj(CUD,o.CUD);obj(RMEM,o.RMEM);
  if(o.PAY){Object.assign(PAY.set,o.PAY.set||{});PAY.emps=o.PAY.emps||[];PAY.att=o.PAY.att||{};PAY.adj=o.PAY.adj||{}}
- if(o.TPL)Object.assign(TPL,o.TPL);NEXTIV=o.NEXTIV||NEXTIV;NEXTDN=o.NEXTDN||NEXTDN;NEXTBL=o.NEXTBL||NEXTBL;cur=0}
+ if(o.TPL)Object.assign(TPL,o.TPL);NEXTIV=o.NEXTIV||NEXTIV;NEXTDN=o.NEXTDN||NEXTDN;NEXTBL=o.NEXTBL||NEXTBL;Object.keys(o.IVC||{}).forEach(function(k){IVC[k]=Math.max(IVC[k]||0,+o.IVC[k]||0)});cur=0}
 var stT=null;function stSave(){try{localStorage.setItem(STK,JSON.stringify(stGet()))}catch(e){}}
 function stLater(){clearTimeout(stT);stT=setTimeout(stSave,400)}
 try{var _raw=localStorage.getItem(STK);if(_raw)stApply(JSON.parse(_raw))}catch(e){}
@@ -1561,7 +1561,7 @@ function sbSet(s){var e=document.getElementById('sbst');if(!e)return;
 function sbRows(o){var r={};(o.J||[]).forEach(function(j,i){r['job|'+(j.id!=null?j.id:'i'+i)]=j});
  (o.EM||[]).forEach(function(e,i){r['email|'+(e.id!=null?e.id:'i'+i)]=e});
  r['cust|main']={CU:o.CU,CUD:o.CUD};r['lib|main']={LIB:o.LIB};r['pay|main']=o.PAY;r['bills|main']={BILLS:o.BILLS};
- r['tpl|main']=o.TPL;r['rmem|main']=o.RMEM||{};r['counter|main']={NEXTIV:o.NEXTIV,NEXTDN:o.NEXTDN,NEXTBL:o.NEXTBL};return r}
+ r['tpl|main']=o.TPL;r['rmem|main']=o.RMEM||{};r['counter|main']={NEXTIV:o.NEXTIV,NEXTDN:o.NEXTDN,NEXTBL:o.NEXTBL,IVC:o.IVC||{}};return r}
 function sbSplit(k){var i=k.indexOf('|');return{kind:k.slice(0,i),id:k.slice(i+1)}}
 function sbApplyKey(kind,id,d,del){
  function arr(a,b){a.length=0;[].push.apply(a,b||[])}function obj(a,b){Object.keys(a).forEach(function(k){delete a[k]});Object.assign(a,b||{})}
@@ -1574,7 +1574,7 @@ function sbApplyKey(kind,id,d,del){
  else if(kind==='bills')arr(BILLS,d.BILLS);
  else if(kind==='tpl')Object.assign(TPL,d);
  else if(kind==='rmem')obj(RMEM,d);
- else if(kind==='counter'){NEXTIV=Math.max(NEXTIV,d.NEXTIV||0);NEXTDN=Math.max(NEXTDN,d.NEXTDN||0);NEXTBL=Math.max(NEXTBL,d.NEXTBL||0)}}
+ else if(kind==='counter'){NEXTIV=Math.max(NEXTIV,d.NEXTIV||0);NEXTDN=Math.max(NEXTDN,d.NEXTDN||0);NEXTBL=Math.max(NEXTBL,d.NEXTBL||0);Object.keys(d.IVC||{}).forEach(function(k){IVC[k]=Math.max(IVC[k]||0,+d.IVC[k]||0)})}}
 function sbPush(){
  if(!SBU||!SB||!SBREADY)return;if(SBBUSY){SBPEND=true;return}
  var rows=sbRows(stGet()),up=[],del=[];
@@ -2530,7 +2530,7 @@ function setDelivered(j,on){j.delivered=!!on;j.deliveredAt=on?(j.deliveredAt||ZT
  stSave()}
 function confirmIv(j){
  if(!j.delivered&&!confirm('ยังไม่ได้ติ๊ก "ส่งของแล้ว"\nยืนยันออกใบกำกับภาษีเลยไหม?'))return false;
- if(!j.ivno){j.ivno=ivPeek();j.ivAuto=true}
+ ivIssue(j);
  j.ivdate=j.ivdate||ZT;j.ivOk=true;j.ivAt=ZT;stSave();return true}
 function undoIv(j){
  if(j.billNo)return false;
@@ -2592,7 +2592,10 @@ var _d2_26m=docs2;docs2=function(){_d2_26m();
 /* ===== add26m: เลขเอกสาร QT69-1201 · JO69-1201 · IV69-1201 (ปี พ.ศ.2หลัก-เดือน2หลัก+ลำดับ) ===== */
 function mmPf(){var y=(+ZT.slice(0,4)+543)%100;return (y<10?'0':'')+y+'-'+ZT.slice(5,7)}
 function ivSeq(x,pf){var m=new RegExp('^(?:IV)?'+pf+'(\\d+)$').exec(x||'');return m?+m[1]:0}
-function ivPeek(){var pf=mmPf(),mx=0;J.forEach(function(x){mx=Math.max(mx,ivSeq(x.ivno,pf))});var n=mx+1;return pf+(n<10?'0':'')+n}
+function ivPeek(){var pf=mmPf(),mx=IVC[pf]||0;J.forEach(function(x){mx=Math.max(mx,ivSeq(x.ivno,pf))});var n=mx+1;return pf+(n<10?'0':'')+n}
+/* ตัวนับเลขใบกำกับที่ออกจริง (จดแยก IVC) เดินหน้าเฉพาะตอนกดยืนยัน ยกเลิกแล้วเลขเดิมไม่ถูกใช้ซ้ำ ใบที่ยังไม่ยืนยันแสดงเป็น "ร่าง" */
+function ivNote(no){var m=/^(?:IV)?(\d{2}-\d{2})(\d+)$/.exec(no||'');if(m)IVC[m[1]]=Math.max(IVC[m[1]]||0,+m[2])}
+function ivIssue(j){if(!j.ivno){j.ivno=ivPeek();j.ivAuto=true}ivNote(j.ivno);return j.ivno}
 function ivIsLast(j){var pf=mmPf(),me=ivSeq(j.ivno,pf);if(!me)return false;return J.every(function(x){return ivSeq(x.ivno,pf)<=me})}
 function joNo(j){var q=String(qNo(j)).replace(/-R\d*$/,'');return q.replace(/^QT/,'JO')}
 function normNos(){J.forEach(function(j){
@@ -2600,7 +2603,7 @@ function normNos(){J.forEach(function(j){
  (j.qh||[]).forEach(function(h){if(/^\d{2}-\d/.test(h.no||''))h.no='QT'+h.no})})}
 var _dr26m=draw;draw=function(){normNos();_dr26m()};
 var _dRows26m=dRows;dRows=function(t){var rows=_dRows26m(t);rows.forEach(function(r){if(r.i==null||r.old)return;var j=J[r.i];if(!j)return;
- if(t==='q'&&j.st!=='pricing')r.no=qNo(j);else if(t==='p')r.no=joNo(j);else if(t==='i'&&j.ivno)r.no=j.ivno});return rows};
+ if(t==='q'&&j.st!=='pricing')r.no=qNo(j);else if(t==='p')r.no=joNo(j);else if(t==='i'){if(j.ivno)r.no=j.ivno;else r.no='ร่าง ('+j.id+')'}});return rows};
 
 var h0=location.hash.slice(1);if(VALID.indexOf(h0)>-1)page=h0;
 draw();
