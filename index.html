@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>TTS Job Shop – ต้นแบบ</title>
+<title>THAITS</title>
+<link rel="icon" type="image/png" href="favicon.png">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#f4f6f8;--card:#fff;--ink:#1f2933;--mute:#6b7785;--line:#e3e8ee;--pri:#0f9d76;--pri-d:#0b7d5d;--pri-bg:#e3f6ef;--amber:#b7791f;--amber-bg:#fdf3dc;--blue:#2b6cb0;--blue-bg:#e6f0fb;--red:#c53030;--red-bg:#fde8e8;--gray:#5a6672;--gray-bg:#eceff3;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -13,7 +14,7 @@ html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Noto Sans Thai","Sarabun",Tahoma,sans-serif}
 .app{display:flex;flex-direction:column;min-height:0}
 nav{width:216px;background:var(--card);border-right:1px solid var(--line);padding:16px 12px;flex-shrink:0}
-.logo{font-weight:700;font-size:17px;padding:4px 10px 16px}.logo small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+.logo{font-weight:700;font-size:17px;padding:4px 10px 16px}.logo small{display:block;font-weight:400;color:var(--mute);font-size:12px}.logo img{display:block;width:100%;max-width:170px;height:auto;background:#fff;border-radius:8px;padding:4px;margin:0 0 6px}
 nav button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);padding:10px 12px;border-radius:8px;font:inherit;cursor:pointer;margin-bottom:2px}
 nav button:hover{background:var(--bg)}nav button.on{background:var(--pri-bg);color:var(--pri-d);font-weight:600}
 main{flex:1;min-width:0;padding:20px 28px}
@@ -68,7 +69,7 @@ select.rsel.empty{border-color:var(--amber);background:var(--amber-bg)}
 <body>
 <div class="app">
 <nav>
- <div class="logo">TTS Job Shop<small>ไทยทีเอส เอ็นจิเนียริ่ง</small></div>
+ <div class="logo"><img src="logo.png" alt="THAITS"><small>ไทยทีเอส เอ็นจิเนียริ่ง</small></div>
  <button data-p="sum">สรุปภาพรวม</button>
  <button data-p="mail">อีเมลเข้า</button>
  <button data-p="home">รายการงาน</button>
