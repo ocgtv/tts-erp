@@ -1909,8 +1909,9 @@ function libAiPanel(){var h='<div class="card noprint" style="padding:14px;margi
 
 /* ทิศการแสดง PDF: แบบ (DWG) แนวนอนเสมอ · ใบสั่งซื้อ (PO) แนวตั้งเสมอ · man: ''=อัตโนมัติ 'l'=กลับหัว 'n'=ตามไฟล์เดิม */
 function orientRot(pg,path,man){var v=pg.getViewport({scale:1}),ex=isDrawFile(path)?(v.width<v.height?90:0):(v.width>v.height?90:0);if(man==='n')ex=0;else if(man==='l')ex=(ex+180)%360;return ((pg.rotate||0)+ex)%360}
-function thumbInto(el,d){var paths=d.files||[];if(!paths.length){el.textContent='ไม่มีไฟล์';el.className+=' mute';return}
- (d.pf&&d.pg?Promise.resolve({path:d.pf,page:d.pg}):findPage(d.no,paths).then(function(f){return f||{path:paths.filter(isDrawFile)[0]||paths[0],page:1}})).then(function(f){
+function libDraws(d){return (d.files||[]).filter(isDrawFile)}
+function thumbInto(el,d){var paths=libDraws(d);if(!paths.length){el.textContent='ไม่มีไฟล์แบบ';el.className+=' mute';return}
+ (d.pf&&d.pg&&paths.indexOf(d.pf)>-1?Promise.resolve({path:d.pf,page:d.pg}):findPage(d.no,paths).then(function(f){return f||{path:paths[0],page:1}})).then(function(f){
   return pdfDoc(f.path).then(function(doc){return doc.getPage(Math.min(f.page,doc.numPages))}).then(function(pg){var rt=orientRot(pg,f.path,d.trot),v1=pg.getViewport({scale:1,rotation:rt}),sc=Math.min(640/v1.width,480/v1.height),v=pg.getViewport({scale:sc,rotation:rt}),cv=document.createElement('canvas');cv.width=v.width;cv.height=v.height;
    return pg.render({canvasContext:cv.getContext('2d'),viewport:v}).promise.then(function(){el.innerHTML='';el.appendChild(cv)})})}).catch(function(){el.textContent='เปิดไม่ได้'})}
 function lib2(){
@@ -1927,7 +1928,7 @@ function lib2(){
   h+='<div class="card libc" style="padding:12px"><div class="lth" data-lt="'+i+'" data-lv2="'+i+'" title="กดเพื่อดูแบบเต็ม"><span class="mute">…</span></div>'
    +'<div style="margin-top:10px;display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><div style="min-width:0"><b style="word-break:break-all">'+esc(d.no)+'</b>'+(d.nm&&d.nm!==d.no?'<div>'+esc(d.nm)+'</div>':'')+'</div>'+pill+'</div>'
    +'<div class="mute">ลูกค้า '+esc(d.cu||'–')+'</div>'+((d.alt||[]).length?'<div class="mute">ชื่ออื่นที่เคยใช้: '+esc(d.alt.join(', '))+'</div>':'')
-   +'<div class="mute">ขั้นตอนผลิต: '+esc((d.rt||[]).join(' → ')||'ยังไม่ระบุ')+' · ไฟล์ '+((d.files||[]).length)+' ไฟล์</div>'
+   +'<div class="mute">ขั้นตอนผลิต: '+esc((d.rt||[]).join(' → ')||'ยังไม่ระบุ')+' · ไฟล์แบบ '+libDraws(d).length+' ไฟล์</div>'
    +'<div style="margin-top:8px">'+libPrice(hi[0])+(hi.length?'<div class="mute">ทำมา '+hi.length+' ครั้ง</div>':'')+'</div>'
    +'<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn" data-lv="'+i+'">ดูแบบ (PDF)</button><button class="btn" data-rot="'+i+'" title="หมุนรูปตัวอย่าง">↻ หมุน</button></div>'
    +(hi.length?libHistTbl(hi):'')+'</div>'});
@@ -1938,7 +1939,7 @@ function lib2(){
  $('#aif').onchange=function(){var f=this.files[0];this.value='';if(f)libAiRun(f)};
  if($('#aic'))$('#aic').onclick=function(){libAi=null;lib()};
  if($('#aix'))$('#aix').onclick=libAiIndex;
- document.querySelectorAll('[data-lv]').forEach(function(b){b.onclick=function(){var d=LIB[+b.dataset.lv];openViewerModal(d.no,{name:d.no,files:d.files||[],pf:d.pf,pg:d.pg,trot:d.trot,rot:function(m){d.trot=m;stSave();var t=document.querySelector('[data-lt="'+LIB.indexOf(d)+'"]');if(t&&t.querySelector('canvas'))thumbInto(t,d)},save:function(p,g,auto){d.pf=p;d.pg=g;if(!auto)d.pm=1;stSave()}},true)}});
+ document.querySelectorAll('[data-lv]').forEach(function(b){b.onclick=function(){var d=LIB[+b.dataset.lv];openViewerModal(d.no,{name:d.no,files:libDraws(d),pf:libDraws(d).indexOf(d.pf)>-1?d.pf:null,pg:libDraws(d).indexOf(d.pf)>-1?d.pg:null,trot:d.trot,rot:function(m){d.trot=m;stSave();var t=document.querySelector('[data-lt="'+LIB.indexOf(d)+'"]');if(t&&t.querySelector('canvas'))thumbInto(t,d)},save:function(p,g,auto){d.pf=p;d.pg=g;if(!auto)d.pm=1;stSave()}},true)}});
  document.querySelectorAll('[data-lv2]').forEach(function(t){t.onclick=function(){var b=document.querySelector('[data-lv="'+t.dataset.lv2+'"]');if(b)b.click()}});
  document.querySelectorAll('[data-rot]').forEach(function(b){b.onclick=function(){var d=LIB[+b.dataset.rot],t=document.querySelector('[data-lt="'+b.dataset.rot+'"]');d.trot=d.trot===undefined||d.trot===''?'l':d.trot==='l'?'n':'';stSave();if(t){t.innerHTML='<span class="mute">…</span>';thumbInto(t,d)}}});
  var els=[].slice.call(document.querySelectorAll('[data-lt]'));
