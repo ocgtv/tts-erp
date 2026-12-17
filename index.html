@@ -1412,7 +1412,7 @@ function a4Html(j,kind){var c=custOf(j),T=tots(j),cash=j.doc==='cash',price=kind
  var cols,rows=[];
  j.items.forEach(function(it,k){
   if(kind==='d'&&!(dn.q[k]>0))return;
-  var txt=kind==='p'?it.n:descOf(it),ls=wrapTxt(txt+sizeTxt(it),kind==='d'&&price?40:kind==='p'?30:(kind==='q'||kind==='i')?38:46);if(!ls.length)ls=[''];
+  var txt=kind==='p'?it.n:descOf(it),ls=wrapTxt(txt+sizeTxt(it),kind==='d'&&price?40:kind==='p'?22:(kind==='q'||kind==='i')?38:46);if(!ls.length)ls=[''];
   var rt='',rl=1,n=Math.max(ls.length,rl),
    d='<td class="c">'+(it.no||(k+1))+'</td><td>'+ls.map(esc).join('<br>')+'</td>',u=esc(it.u||'ชิ้น');
   if(kind==='q'||kind==='i')d+='<td class="c">'+it.q+'</td><td class="c">'+u+'</td><td class="r">'+(it.p==null?'':fmtN(it.p))+'</td><td class="c">'+(+it.ds?String(+(+it.ds).toFixed(2))+'%':'–')+'</td><td class="r">'+(it.p==null?'':fmtN(lnAmt(it)))+'</td>';
@@ -1420,11 +1420,11 @@ function a4Html(j,kind){var c=custOf(j),T=tots(j),cash=j.doc==='cash',price=kind
   else{var now=dn.q[k],rem=it.q-(j.dsent[k]||0)-now;d+='<td class="c">'+it.q+'</td><td class="c"><b>'+now+'</b></td><td class="c">'+u+'</td><td class="c">'+(rem>0?rem:'–')+'</td>'+(price?'<td class="r">'+(it.p==null?'':fmt(it.p))+'</td><td class="r">'+(it.p==null?'':fmt(it.p*now))+'</td>':'')}
   rows.push({lines:n,cells:[d]})});
  if(kind==='q'||kind==='i')cols=[['ลำดับ','11mm'],['รายการ','auto'],['จำนวน','17mm'],['หน่วย','15mm'],['ราคา/หน่วย','25mm'],['ส่วนลด','18mm'],['จำนวนเงิน','28mm']];
- else if(kind==='p')cols=[['ลำดับ','11mm'],['ชื่อแบบ (DWG)','auto'],['จำนวน','15mm']].concat(ROUTE_ALL.map(function(g){return [g,'13.5mm']}));
+ else if(kind==='p')cols=[['ลำดับ','11mm'],['ชื่อแบบ (DWG)','auto'],['จำนวน','15mm']].concat(ROUTE_ALL.map(function(g){return [g,'12mm']}));
  else cols=price?[['ลำดับ','10mm'],['รายการ','auto'],['สั่ง','13mm'],['ส่งครั้งนี้','17mm'],['หน่วย','12mm'],['ค้างส่ง','14mm'],['ราคา/หน่วย','23mm'],['จำนวนเงิน','26mm']]:[['ลำดับ','11mm'],['รายการ','auto'],['จำนวนสั่ง','22mm'],['ส่งครั้งนี้','22mm'],['หน่วย','17mm'],['ค้างส่ง','22mm']];
  /* แถวเซลล์: แปลง cells[0] (สตริง td) ให้ตรงกับ a4Table */
  rows.forEach(function(r){r.cells=[r.cells[0]]});
- var withTot=kind==='q'||kind==='i'||(kind==='d'&&price),CAP=kind==='p'?15:kind==='d'&&!price?30:28,LAST=withTot?((T.dp>0||T.db>0)?(T.dp>0&&T.db>0?11:12):14):18;
+ var withTot=kind==='q'||kind==='i'||(kind==='d'&&price),CAP=kind==='p'?25:kind==='d'&&!price?30:28,LAST=kind==='p'?21:withTot?((T.dp>0||T.db>0)?(T.dp>0&&T.db>0?11:12):14):18;
  if(kind==='p'){var nb=Math.max(0,10-rows.length);for(var bi=0;bi<nb;bi++)rows.push({lines:1,cells:['<td class="c"></td><td></td><td></td>'+ROUTE_ALL.map(function(g){return '<td class="pk"></td>'}).join('')]})}
  var pages=a4Pack(rows,CAP,LAST),out='<div class="apw">';
  pages.forEach(function(pl,pi){var last=pi===pages.length-1,h='<div class="ap">'+a4Head({title:title,en:en,info:info,cust:j.cust,who:'ลูกค้า',only:kind==='p'},c,pi,pages.length);
@@ -2689,7 +2689,7 @@ function pkReq(j,it,g){if(it.ln)return IR(j,it).indexOf(g)>-1;var l=laneOf(it);r
 pkCell=function(j,it,k,g){return '<td class="c pk req" data-pk="'+k+'" data-g="'+g+'" title="'+esc(g)+'"></td>'};
 poBanner=function(po){var t=String(po||'–');
  return '<div style="margin:0 0 3mm;padding:1.5mm 3.5mm;border:.5mm solid #000;border-radius:1.5mm;display:flex;gap:5mm;align-items:baseline;font-size:15pt;line-height:1.3"><b style="white-space:nowrap">PO ลูกค้า</b><b style="word-break:break-all">'+esc(t)+'</b></div>'};
-(function(){var st=document.createElement('style');st.id='pkcss2';st.textContent='.at2 td.pk{height:8mm;vertical-align:middle;text-align:center;font-size:14pt;border-bottom:1px solid #999!important}.at2 td.pk.no{background:#e4e7eb}.pkedit .pk.no{background:#cfd4da}.pkedit .pk.req:hover{background:#fff7d6}.at2.potb td{border-bottom:1px solid #999!important}.potb td.nx{font-size:9pt;text-align:center}@media print{.pk.req:hover{background:none}.at2 td.pk.no{background:#e4e7eb!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}';document.head.appendChild(st)})();
+(function(){var st=document.createElement('style');st.id='pkcss2';st.textContent='.at2 td.pk{height:8mm;vertical-align:middle;text-align:center;font-size:14pt;border-bottom:1px solid #999!important}.at2 td.pk.no{background:#e4e7eb}.pkedit .pk.no{background:#cfd4da}.pkedit .pk.req:hover{background:#fff7d6}.at2.potb td{border-bottom:1px solid #999!important}.potb td.nx{font-size:9pt;text-align:center}.at2.potb th{font-size:9.5pt;padding:1.2mm .5mm}.at2.potb td:nth-child(-n+3){font-size:12.5pt;font-weight:700;vertical-align:middle}@media print{.pk.req:hover{background:none}.at2 td.pk.no{background:#e4e7eb!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}';document.head.appendChild(st)})();
 document.addEventListener('click',function(e){var td=e.target.closest&&e.target.closest('td[data-pk]');if(!td||!PKEDIT)return;var j=J[cur];if(!j||doc!=='p')return;var it=j.items[+td.dataset.pk],g=td.dataset.g;if(!it)return;
  var l=laneOf(it);if(!l||(LANES[g]&&g!==l&&(g==='ตัด'||g==='เลเซอร์'))){e.stopPropagation();if(g==='ตัด'||g==='เลเซอร์'){var y=window.scrollY;setLane(it,g);fSync(j);stSave();docs2();window.scrollTo(0,y)}return}
  if(LANES[l].indexOf(g)<0){e.stopPropagation()}},true);
