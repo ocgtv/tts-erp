@@ -3318,6 +3318,21 @@ function qcDwgFind(q){var k=qcNorm(q);if(!k)return[];return qcDwgList().filter(f
  document.getElementById('qqx').onclick=function(){QCV.q='';qcPage()};
  tw.querySelectorAll('[data-qe2]').forEach(function(b){b.onclick=function(){var n=NCRS.filter(function(x){return x.id===b.dataset.qe2})[0];qcForm(JSON.parse(JSON.stringify(n)))}})}})();
 
+/* ===== add31d: ราคาจาก PO ที่ AI ดึงย้อนหลังจากเมล (h[5]==='ai') ต้องให้คนกดยืนยันก่อนใช้ ===== */
+function hAi(e){return e&&e[5]==='ai'}
+var _libHist31d=libHist;libHist=function(d){var hi=d.h||[];return _libHist31d(d).filter(function(r){return !(r[5]!==undefined&&hAi(hi[r[5]]))})};
+var _lhm31d=libHistModal;libHistModal=function(d){_lhm31d(d);var m=document.querySelector('#pvmod');if(!m)return;var hi=d.h||[],n=0;
+ m.querySelectorAll('[data-hd]').forEach(function(b){var i=+b.dataset.hd;if(!hAi(hi[i]))return;n++;var tr=b.closest('tr');if(tr)tr.style.background='#fff7e6';
+  var ok=document.createElement('button');ok.className='btn p';ok.style.cssText='padding:1px 8px;margin-right:4px';ok.textContent='✓ ถูกต้อง';ok.title='AI อ่านจากใบ PO ในเมล · ตรวจกับใบ PO แล้วกดยืนยัน';
+  ok.onclick=function(){hi[i].length=5;stSave();libHistModal(d);lib()};b.parentNode.insertBefore(ok,b)});
+ if(n){var tb=m.querySelector('.tw');if(tb){var w=document.createElement('div');w.style.cssText='margin-bottom:8px;padding:6px 10px;border-radius:8px;background:#fff7e6;color:#8a5a00';
+  w.innerHTML='แถวสีส้ม '+n+' แถว AI อ่านจากใบ PO ในเมลเก่า ยังไม่ใช้ตอนตีราคาจนกว่าจะกด "✓ ถูกต้อง" <button class="btn" id="hd-okall" style="padding:1px 8px;margin-left:6px">ยืนยันทั้งหมด</button>';
+  tb.parentNode.insertBefore(w,tb);w.querySelector('#hd-okall').onclick=function(){hi.forEach(function(e){if(hAi(e))e.length=5});stSave();libHistModal(d);lib()}}}};
+var _libDeco31d=libDeco;libDeco=function(){_libDeco31d();var tot=0;
+ document.querySelectorAll('#v [data-lt]').forEach(function(t){var d=LIB[+t.dataset.lt],card=t.closest('.card');if(!d||!card)return;var k=(d.h||[]).filter(hAi).length;if(!k)return;tot+=k;
+  var b=card.querySelector('[data-a="h"]');if(b){var s=document.createElement('span');s.style.cssText='color:#b26a00;font-weight:600;margin-left:4px';s.textContent='· รอตรวจ '+k;b.appendChild(s)}});
+ var up=document.querySelector('#libup');if(up&&tot)up.insertAdjacentHTML('afterend','<div style="color:#b26a00;margin-top:4px">ราคาจาก PO ที่ AI ดึงจากเมลเก่า รอตรวจ '+tot+' รายการ (กด "บันทึกราคาที่เคยทำ" ที่แบบนั้นเพื่อตรวจ)</div>')};
+
 var h0=location.hash.slice(1);if(VALID.indexOf(h0)>-1)page=h0;
 draw();
 </script>
