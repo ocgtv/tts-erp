@@ -2706,7 +2706,7 @@ function dqButtons(em){var js=dqFind(em),h='';
  if(js.length)js.forEach(function(j){h+='<button class="btn p" data-dq="'+esc(j.id)+'">เปิดใบเสนอราคา '+esc(qNo(j))+'</button>'});else h+='<span class="mute">ไม่พบใบเสนอราคาที่ตรงกัน ค้นหาเองที่หน้าตีราคา/งาน</span>';
  return h+'<button class="btn" data-dk="'+em.id+'">ตอบลูกค้าแล้ว</button><button class="btn" data-e="no" data-id="'+em.id+'">ไม่ใช่ขอส่วนลด</button>'}
 (function(){var _e=emCard;emCard=function(em){var h=_e(em);if(em.type==='dup'||!(em.files||[]).length)return h;
- var chips=(em.files||[]).map(function(p){var d=isDrawFile(p),n=String(p).split('/').pop();return '<button type="button" class="btn" style="padding:3px 10px;font-size:12px" data-fk="'+esc(p)+'" data-ei="'+em.id+'" title="กดเพื่อสลับระหว่างแบบ / PO">'+esc(n)+' · <b>'+(d?'แบบ':'PO')+'</b></button>'}).join(' ');
+ var chips=(em.files||[]).map(function(p){var d=isDrawFile(p),n=String(p).split('/').pop();return '<button type="button" class="btn" style="padding:3px 10px;font-size:12px" data-fk="'+esc(p)+'" data-ei="'+em.id+'" title="กดเพื่อสลับระหว่างแบบ / PO">'+esc(n)+' · <b>'+(d?'แบบ':fkOf(p)==='quote'?'ใบเสนอราคา':'PO')+'</b></button>'}).join(' ');
  var tail='</div></div>';var i=h.lastIndexOf('<div class="bar"');if(i<0)return h;
  return h.slice(0,i)+'<div style="margin-top:8px" class="noprint"><span class="mute">ไฟล์ (AI แยกจากเนื้อหา กดสลับได้ถ้าผิด): </span>'+chips+'</div>'+h.slice(i)}})();
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button[data-dq],button[data-dk],button[data-fk]');if(!b)return;
