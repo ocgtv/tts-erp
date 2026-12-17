@@ -2919,6 +2919,62 @@ function plBreak(c){var L=[['ค่าแรง',c.Lb.tot]].concat(Object.keys(c
  var b=document.querySelector('nav button[data-p="cost"]');if(b)b.remove();
  var _d=draw;draw=function(){if(page==='cost'){page='pl';if(location.hash!=='#pl')location.hash='pl'}_d()}})();
 
+/* ===== add28e: รายงานประจำเดือน (ใหม่) — ใช้ข้อมูลจริงทั้งหมด: การเงิน · ขาย · ผลิต/ส่งมอบ · ลูกค้า · ค่าใช้จ่าย · แนวโน้ม ===== */
+function rpDeliv(j){var d=(j.dlog||[]).map(function(x){return x.date}).filter(Boolean).sort().pop();return d||j.dd||(j.st==='done'&&j.ivdate)||''}
+function rpPrev(ym){var d=new Date(Date.UTC(+ym.slice(0,4),+ym.slice(5,7)-2,1));return d.toISOString().slice(0,7)}
+function rpDelta(a,b){if(!b)return '';var p=Math.round((a-b)*100/Math.abs(b));return '<span style="color:'+(p>=0?'var(--pri-d)':'var(--red)')+'">'+(p>=0?'▲':'▼')+' '+Math.abs(p)+'%</span> จากเดือนก่อน'}
+function rpBar(v,mx,col){var w=mx>0?Math.max(1,Math.round(v*100/mx)):0;return '<div style="height:8px;background:var(--bg);border-radius:4px;-webkit-print-color-adjust:exact;print-color-adjust:exact"><div style="width:'+w+'%;height:8px;background:'+(col||'var(--pri)')+';border-radius:4px;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div></div>'}
+function rpTrend(ym,n){var ms=[],y=ym;for(var i=0;i<n;i++){ms.unshift(y);y=rpPrev(y)}var C=ms.map(function(m){var c=plCalc(m);c.nd=!(c.rev||c.bt||c.bx||c.Lb.tot);if(c.nd){c.cost=0;c.pf=0}return c}),mx=Math.max.apply(null,C.map(function(c){return Math.max(c.rev,c.cost)}).concat([1]));
+ return '<div style="display:flex;gap:8px;align-items:flex-end;height:150px">'+C.map(function(c){var hr=Math.round(c.rev*118/mx),hc=Math.round(c.cost*118/mx),cur=c.ym===ym;
+  return '<div style="flex:1;text-align:center;min-width:0"><div style="height:120px;display:flex;gap:3px;align-items:flex-end;justify-content:center"><div style="width:38%;max-width:24px;height:'+hr+'px;background:var(--pri);border-radius:3px 3px 0 0;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="width:38%;max-width:24px;height:'+hc+'px;background:#e08a3c;border-radius:3px 3px 0 0;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div></div>'
+   +'<div style="font-size:11.5px;'+(cur?'font-weight:700':'color:var(--mute)')+'">'+zym(c.ym).replace(/ \d+$/,'')+'</div><div style="font-size:11.5px;font-weight:700;color:'+(c.pf<0?'var(--red)':'var(--pri-d)')+'">'+(c.nd?'<span class="mute" style="font-weight:400">–</span>':z0(c.pf))+'</div></div>'}).join('')+'</div>'
+  +'<div class="mute" style="font-size:11.5px"><span style="display:inline-block;width:9px;height:9px;background:var(--pri);-webkit-print-color-adjust:exact;print-color-adjust:exact"></span> รายได้ &nbsp;<span style="display:inline-block;width:9px;height:9px;background:#e08a3c;-webkit-print-color-adjust:exact;print-color-adjust:exact"></span> ต้นทุน (ค่าแรง+ค่าใช้จ่าย) &nbsp;ตัวเลขล่าง = กำไรจริง</div>'}
+rptPage=function(){var ym=ZR,cm=ZT.slice(0,7);if(ym>cm)ym=ZR=cm;
+ var c=plCalc(ym),p=plCalc(rpPrev(ym)),inM=function(d){return String(d||'').slice(0,7)===ym};
+ /* ขาย */
+ var Q=J.filter(function(j){return j.st!=='pricing'&&inM(j.qdate)}),qv=Q.reduce(function(a,j){return a+sum(j)},0);
+ var W=J.filter(function(j){return (j.st==='active'||j.st==='done')&&inM(j.recv)}),wv=W.reduce(function(a,j){return a+sum(j)},0);
+ var Lo=J.filter(function(j){return j.st==='lost'&&inM(j.qdate||j.recv)}).length,dec=W.length+Lo,wr=dec?Math.round(W.length*100/dec):null;
+ var WP=J.filter(function(j){return j.st==='waitpo'}),wpv=WP.reduce(function(a,j){return a+sum(j)},0);
+ /* ผลิต/ส่งมอบ */
+ var D=J.filter(function(j){return j.st==='done'&&inM(rpDeliv(j))}).map(function(j){var dd=rpDeliv(j);return{j:j,dd:dd,late:j.due&&dd>j.due?Math.round((new Date(dd)-new Date(j.due))/864e5):0}});
+ var onT=D.filter(function(x){return !x.late}).length,otp=D.length?Math.round(onT*100/D.length):null;
+ var A=J.filter(function(j){return j.st==='active'}),av=A.reduce(function(a,j){return a+sum(j)},0),AL=A.filter(function(j){return j.due&&j.due<ZT});
+ /* ลูกค้า */
+ var cu={};c.R.forEach(function(x){var k=x.j.cust||'–';cu[k]=(cu[k]||0)+x.net});var CK=Object.keys(cu).sort(function(a,b){return cu[b]-cu[a]}),cmx=CK.length?cu[CK[0]]:0;
+ /* ค่าใช้จ่าย */
+ var EX=[['ค่าแรง',c.Lb.tot]].concat(Object.keys(c.byc).map(function(k){return[k,c.byc[k]]})).filter(function(x){return x[1]>0}).sort(function(a,b){return b[1]-a[1]}),emx=EX.length?EX[0][1]:0;
+ /* วางบิล */
+ var nb=c.R.filter(function(x){return !x.j.billNo}),nbv=nb.reduce(function(a,x){return a+x.net},0);
+ var kp=function(l,v,s,cls){return '<div class="kp"><div class="mute">'+l+'</div><div class="kv '+(cls||'')+'">'+v+'</div><div class="mute" style="font-size:12.5px">'+(s||'&nbsp;')+'</div></div>'};
+ var sec=function(t,sub){return '<h3 style="margin:22px 0 8px;padding-bottom:4px;border-bottom:1px solid var(--line)">'+t+(sub?' <span class="mute" style="font-weight:400;font-size:13px">'+sub+'</span>':'')+'</h3>'};
+ var opts=plMonths(12).map(function(k){return '<option value="'+k+'"'+(k===ym?' selected':'')+'>'+zym(k)+'</option>'}).join('');
+ var h='<div class="top noprint"><div><h1>รายงานประจำเดือน</h1><p class="sub">สรุปการเงิน การขาย การผลิต และลูกค้า ของเดือนที่เลือก · ใช้ข้อมูลจริงในระบบ</p></div><div style="display:flex;gap:8px;align-items:center"><select class="tx" id="zm" style="width:auto">'+opts+'</select><button class="btn p" id="zp">พิมพ์ / บันทึกเป็น PDF</button></div></div>';
+ h+='<div class="rpt card">';
+ h+='<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-bottom:2px solid var(--ink);padding-bottom:10px;margin-bottom:14px"><div style="display:flex;gap:12px;align-items:center">'+(typeof LOGO_URI!=='undefined'?'<img src="'+LOGO_URI+'" style="height:46px">':'')+'<div><div style="font-size:20px;font-weight:700">รายงานสรุปประจำเดือน '+zym(ym)+'</div><div class="mute">'+esc(coName())+'</div></div></div><div class="mute" style="text-align:right;font-size:12.5px">พิมพ์เมื่อ '+zdm(ZT)+'<br>ตัวเลขเงินเป็นยอดก่อน VAT'+(ym===cm?'<br><b style="color:var(--amber)">เดือนนี้ยังไม่จบ ตัวเลขยังเปลี่ยนได้</b>':'')+'</div></div>';
+ /* 1 การเงิน */
+ h+=sec('1. การเงิน','รายได้ = ใบกำกับที่ออกในเดือน · ต้นทุน = ค่าแรง + ค่าใช้จ่ายจาก statement/บิล');
+ h+='<div class="kg">'+kp('รายได้',fmt(c.rev),[c.R.length+' ใบกำกับ',rpDelta(c.rev,p.rev)].filter(Boolean).join(' · '))+kp('ค่าแรง',fmt(c.Lb.tot),labSrc(c.Lb))+kp('ค่าใช้จ่าย',fmt(c.bt),c.B.length+' รายการ'+(c.bx?' · ไม่นับ '+z0(c.bx):''))+kp('กำไรจริง',fmt(c.pf),[(c.mg==null?'':'อัตรากำไร '+c.mg+'%'),rpDelta(c.pf,p.pf)].filter(Boolean).join(' · '),c.pf<0?'bad':'ok')+'</div>';
+ h+='<div style="display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px;margin-top:12px" class="rp2"><div><div class="mute" style="margin-bottom:4px">แนวโน้ม 6 เดือน</div>'+rpTrend(ym,6)+'</div><div><div class="mute" style="margin-bottom:4px">ต้นทุนแยกตามหมวด</div>'
+  +(EX.length?EX.map(function(x){return '<div style="display:flex;justify-content:space-between;font-size:13px"><span>'+esc(x[0])+'</span><span><b>'+z0(x[1])+'</b> <span class="mute">'+(c.cost?Math.round(x[1]*100/c.cost):0)+'%</span></span></div>'+rpBar(x[1],emx,'#e08a3c')+'<div style="height:6px"></div>'}).join(''):'<div class="mute">ยังไม่มีข้อมูลต้นทุน · ใส่ statement ที่หน้า กำไรรายเดือน</div>')+'</div></div>';
+ /* 2 การขาย */
+ h+=sec('2. การขาย');
+ h+='<div class="kg">'+kp('ใบเสนอราคาที่ออก',Q.length+' ใบ','มูลค่า '+z0(qv)+' บาท')+kp('ได้งาน (รับ PO)',W.length+' งาน','มูลค่า '+z0(wv)+' บาท')+kp('อัตราได้งาน',wr==null?'–':wr+'%',dec?'ได้ '+W.length+' / ไม่ได้ '+Lo:'ยังไม่มีงานที่ตัดสินแล้ว')+kp('รอ PO จากลูกค้า',WP.length+' งาน','มูลค่า '+z0(wpv)+' บาท (ทั้งหมด ณ วันพิมพ์)')+'</div>';
+ /* 3 ผลิต/ส่งมอบ */
+ h+=sec('3. การผลิตและส่งมอบ');
+ h+='<div class="kg">'+kp('ส่งมอบในเดือน',D.length+' งาน',D.length?'ทันกำหนด '+onT+' · ช้า '+(D.length-onT):'')+kp('ส่งทันเวลา',otp==null?'–':otp+'%','',otp!=null&&otp<80?'bad':'ok')+kp('กำลังผลิต (ณ วันพิมพ์)',A.length+' งาน','มูลค่า '+z0(av)+' บาท')+kp('เลยกำหนดส่ง (ณ วันพิมพ์)',AL.length+' งาน',AL.length?AL.slice(0,4).map(function(j){return esc(j.po&&j.po!=='สั่งหน้าโรงงาน'?j.po:j.id)}).join(', ')+(AL.length>4?' …':''):'ไม่มี',AL.length?'bad':'ok')+'</div>';
+ if(D.length)h+='<div class="tw" style="margin-top:10px"><table><thead><tr><th>PO ลูกค้า · เลขที่</th><th>ลูกค้า</th><th>กำหนดส่ง</th><th>ส่งจริง</th><th>ผล</th><th class="r">มูลค่า</th></tr></thead><tbody>'+D.sort(function(a,b){return a.dd<b.dd?-1:1}).map(function(x){var j=x.j,rp=j.po&&j.po!=='สั่งหน้าโรงงาน'&&j.po!=='สั่งทางอีเมล'?j.po:'';return '<tr><td>'+(rp?'<b>'+esc(rp)+'</b> · ':'')+esc(j.id)+'</td><td>'+esc(j.cust)+'</td><td>'+zdm(j.due)+'</td><td>'+zdm(x.dd)+'</td><td>'+(x.late?'<span class="pill red">ช้า '+x.late+' วัน</span>':'<span class="pill green">ทัน</span>')+'</td><td class="r">'+fmt(sum(j))+'</td></tr>'}).join('')+'</tbody></table></div>';
+ /* 4 ลูกค้า */
+ h+=sec('4. ยอดขายตามลูกค้า','จากใบกำกับที่ออกในเดือน');
+ h+=CK.length?'<div class="tw"><table><thead><tr><th>ลูกค้า</th><th class="r">ใบกำกับ</th><th class="r">ยอด (บาท)</th><th style="width:32%">สัดส่วน</th></tr></thead><tbody>'+CK.map(function(k){var n=c.R.filter(function(x){return (x.j.cust||'–')===k}).length;return '<tr><td>'+esc(k)+'</td><td class="r">'+n+'</td><td class="r">'+fmt(cu[k])+'</td><td><div style="display:flex;gap:8px;align-items:center"><div style="flex:1">'+rpBar(cu[k],cmx)+'</div><span class="mute" style="width:38px;text-align:right">'+(c.rev?Math.round(cu[k]*100/c.rev):0)+'%</span></div></td></tr>'}).join('')+'</tbody></table></div>':'<div class="mute">ยังไม่มีใบกำกับที่ออกในเดือนนี้</div>';
+ /* 5 ใบกำกับ */
+ h+=sec('5. ใบกำกับภาษี / บิลเงินสดที่ออก',nb.length?'ยังไม่วางบิล '+nb.length+' ใบ · '+z0(nbv)+' บาท':'');
+ h+=c.R.length?'<div class="tw"><table><thead><tr><th>เลขที่</th><th>วันที่</th><th>ลูกค้า</th><th>PO</th><th>วางบิล</th><th class="r">ก่อน VAT</th></tr></thead><tbody>'+c.R.slice().sort(function(a,b){return String(a.j.ivdate)<String(b.j.ivdate)?-1:1}).map(function(x){var j=x.j;return '<tr><td>'+esc(j.ivno)+'</td><td>'+zdm(j.ivdate)+'</td><td>'+esc(j.cust)+'</td><td>'+esc(j.po||'')+'</td><td>'+(j.billNo?'<span class="pill green">'+esc(j.billNo)+'</span>':'<span class="pill amber">ยังไม่วาง</span>')+'</td><td class="r">'+fmt(x.net)+'</td></tr>'}).join('')+'</tbody><tfoot><tr><td colspan="5"><b>รวม</b></td><td class="r"><b>'+fmt(c.rev)+'</b></td></tr></tfoot></table></div>':'<div class="mute">–</div>';
+ h+='<p class="mute" style="margin-top:16px;font-size:12px">หมายเหตุ: รายได้นับตามวันที่ออกใบกำกับ ค่าใช้จ่ายนับตามวันที่เงินออก · รายการเงินออกที่เป็นเงินเดือน/ภาษี/โอนระหว่างบัญชี/ซื้อเครื่องจักร ไม่นับเป็นค่าใช้จ่าย · "ณ วันพิมพ์" คือสถานะปัจจุบัน ไม่ใช่สิ้นเดือน</p>';
+ h+='</div>';
+ $('#v').innerHTML=h;$('#zm').onchange=function(){ZR=this.value;rptPage()};$('#zp').onclick=function(){window.print()};
+ if(!document.getElementById('rp2css')){var st=document.createElement('style');st.id='rp2css';st.textContent='@media (max-width:760px){.rp2{grid-template-columns:1fr!important}}@media print{.rpt{font-size:10pt}.rpt table{font-size:9.5pt;width:100%}.rpt th,.rpt td{padding:4px 6px!important}.rpt td{white-space:normal}.rpt .kp{padding:7px 9px}.rpt .kv{font-size:18px!important}.rpt .tw{overflow:visible!important}.rpt tr{break-inside:avoid}.rpt h3{break-after:avoid}.rpt .kg{grid-template-columns:repeat(4,1fr)!important}.rp2{grid-template-columns:1.4fr 1fr!important}}';document.head.appendChild(st)}};
+
 var h0=location.hash.slice(1);if(VALID.indexOf(h0)>-1)page=h0;
 draw();
 </script>
