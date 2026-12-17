@@ -1537,11 +1537,12 @@ function emptyMsg(t){$('#v').innerHTML='<div class="top"><div><h1>'+t+'</h1></di
  costPage=function(){if(!J[cur]){emptyMsg('ต้นทุนงาน');return}_cp()}})();
 /* ===== บันทึกอัตโนมัติในเบราว์เซอร์ + สำรอง/นำเข้าไฟล์ (เวอร์ชันหน้าเปล่า) ===== */
 var STK='tts_erp_v1';
-function stGet(){return {v:1,J:J,EM:EM,CUD:CUD,CU:CU,LIB:LIB,PAY:PAY,BILLS:BILLS,TPL:TPL,NEXTIV:NEXTIV,NEXTDN:NEXTDN,NEXTBL:NEXTBL,IVC:IVC,RMEM:RMEM}}
+var MC={bills:[],mach:null};
+function stGet(){return {v:1,MC:MC,J:J,EM:EM,CUD:CUD,CU:CU,LIB:LIB,PAY:PAY,BILLS:BILLS,TPL:TPL,NEXTIV:NEXTIV,NEXTDN:NEXTDN,NEXTBL:NEXTBL,IVC:IVC,RMEM:RMEM}}
 function stApply(o){function arr(a,b){a.length=0;[].push.apply(a,b||[])}function obj(a,b){Object.keys(a).forEach(function(k){delete a[k]});Object.assign(a,b||{})}
  arr(J,o.J);arr(EM,o.EM);arr(CU,o.CU);arr(LIB,o.LIB);arr(BILLS,o.BILLS);obj(CUD,o.CUD);obj(RMEM,o.RMEM);
  if(o.PAY){Object.assign(PAY.set,o.PAY.set||{});PAY.emps=o.PAY.emps||[];PAY.att=o.PAY.att||{};PAY.adj=o.PAY.adj||{}}
- if(o.TPL){Object.assign(TPL,o.TPL);migCo()}NEXTIV=o.NEXTIV||NEXTIV;NEXTDN=o.NEXTDN||NEXTDN;NEXTBL=o.NEXTBL||NEXTBL;Object.keys(o.IVC||{}).forEach(function(k){IVC[k]=Math.max(IVC[k]||0,+o.IVC[k]||0)});cur=0}
+ if(o.TPL){Object.assign(TPL,o.TPL);migCo()}if(o.MC){Object.keys(MC).forEach(function(k){delete MC[k]});Object.assign(MC,o.MC)}NEXTIV=o.NEXTIV||NEXTIV;NEXTDN=o.NEXTDN||NEXTDN;NEXTBL=o.NEXTBL||NEXTBL;Object.keys(o.IVC||{}).forEach(function(k){IVC[k]=Math.max(IVC[k]||0,+o.IVC[k]||0)});cur=0}
 var stT=null;function stSave(){try{localStorage.setItem(STK,JSON.stringify(stGet()))}catch(e){}}
 function stLater(){clearTimeout(stT);stT=setTimeout(stSave,400)}
 try{var _raw=localStorage.getItem(STK);if(_raw)stApply(JSON.parse(_raw))}catch(e){}
@@ -1567,7 +1568,7 @@ function sbSet(s){var e=document.getElementById('sbst');if(!e)return;
 function sbRows(o){var r={};(o.J||[]).forEach(function(j,i){r['job|'+(j.id!=null?j.id:'i'+i)]=j});
  (o.EM||[]).forEach(function(e,i){r['email|'+(e.id!=null?e.id:'i'+i)]=e});
  r['cust|main']={CU:o.CU,CUD:o.CUD};r['lib|main']={LIB:o.LIB};r['pay|main']=o.PAY;r['bills|main']={BILLS:o.BILLS};
- r['tpl|main']=o.TPL;r['rmem|main']=o.RMEM||{};r['counter|main']={NEXTIV:o.NEXTIV,NEXTDN:o.NEXTDN,NEXTBL:o.NEXTBL,IVC:o.IVC||{}};return r}
+ r['tpl|main']=o.TPL;r['mcost|main']=o.MC||{};r['rmem|main']=o.RMEM||{};r['counter|main']={NEXTIV:o.NEXTIV,NEXTDN:o.NEXTDN,NEXTBL:o.NEXTBL,IVC:o.IVC||{}};return r}
 function sbSplit(k){var i=k.indexOf('|');return{kind:k.slice(0,i),id:k.slice(i+1)}}
 function sbApplyKey(kind,id,d,del){
  function arr(a,b){a.length=0;[].push.apply(a,b||[])}function obj(a,b){Object.keys(a).forEach(function(k){delete a[k]});Object.assign(a,b||{})}
@@ -1579,6 +1580,7 @@ function sbApplyKey(kind,id,d,del){
  else if(kind==='pay'){Object.assign(PAY.set,d.set||{});PAY.emps=d.emps||[];PAY.att=d.att||{};PAY.adj=d.adj||{}}
  else if(kind==='bills')arr(BILLS,d.BILLS);
  else if(kind==='tpl'){Object.assign(TPL,d);migCo()}
+ else if(kind==='mcost'){Object.keys(MC).forEach(function(k){delete MC[k]});Object.assign(MC,d||{})}
  else if(kind==='rmem')obj(RMEM,d);
  else if(kind==='counter'){NEXTIV=Math.max(NEXTIV,d.NEXTIV||0);NEXTDN=Math.max(NEXTDN,d.NEXTDN||0);NEXTBL=Math.max(NEXTBL,d.NEXTBL||0);Object.keys(d.IVC||{}).forEach(function(k){IVC[k]=Math.max(IVC[k]||0,+d.IVC[k]||0)})}}
 function sbPush(){
@@ -2791,6 +2793,70 @@ function dwMake(j){var po=(j.po&&j.po!=='สั่งหน้าโรงงา
  var _d=docs2;docs2=function(){_d();var j=J[cur];if(!j||doc!=='p'||document.getElementById('pk-dw'))return;
   var pb=[].slice.call(document.querySelectorAll('#v .top .btn.p')).filter(function(b){return /พิมพ์/.test(b.textContent)})[0];if(!pb)return;
   var b=document.createElement('button');b.className='btn';b.id='pk-dw';b.textContent='🖨 แบบพร้อมเลข PO';b.onclick=function(){dwMake(j)};pb.parentNode.insertBefore(b,pb)}})();
+
+/* ===== add28c: กำไรรายเดือน = รายได้ (ใบกำกับที่ออกในเดือน) − ค่าแรง (จากเงินเดือน) − บิลซื้อของ − ค่าเครื่องจักร (คร่าวๆ) ===== */
+var PLM=ZT.slice(0,7),PLAI=null;
+var MC_CATS=['วัสดุ','วัสดุสิ้นเปลือง','ส่งนอก (ชุบ/ขัด/อื่น)','ค่าไฟ','ค่าน้ำมัน/ขนส่ง','ซ่อมบำรุงเครื่องจักร','อื่นๆ'];
+var MC_MACH0=[['กลึง CNC','เครื่อง CNC 8 แกน'],['กลึง CNC','ชุดป้อนเพลาอัตโนมัติ'],['กลึง CNC','เครื่องกลึง CNC Lathe'],['กลึง CNC','เครื่อง CNC 3 แกน #1'],['กลึง CNC','เครื่อง CNC 3 แกน #2'],['กลึง CNC','เครื่อง CNC 3 แกน #3'],
+ ['เชื่อมประกอบ','เครื่องเชื่อม #1'],['เชื่อมประกอบ','เครื่องเชื่อม #2'],['กัด/เฟือง/เจียร','เครื่องปาดหน้า'],['กัด/เฟือง/เจียร','เครื่องกัดแนวตั้ง'],['กัด/เฟือง/เจียร','เครื่องกัดเฟือง #1'],['กัด/เฟือง/เจียร','เครื่องกัดเฟือง #2'],['กัด/เฟือง/เจียร','เครื่องเจียร'],['กัด/เฟือง/เจียร','เครื่องกัดร่องลิ่ม'],
+ ['กลึงทั่วไป/ตัด','เครื่องกลึงแมนนวล'],['กลึงทั่วไป/ตัด','เครื่องกลึงงานหนัก'],['กลึงทั่วไป/ตัด','เครื่องตัด'],['เลเซอร์/พับ','เลเซอร์ CO2'],['เลเซอร์/พับ','เลเซอร์ Pipe / Beam'],['เลเซอร์/พับ','เครื่องรับท่อ'],['เลเซอร์/พับ','เลเซอร์ไฟเบอร์'],['เลเซอร์/พับ','เครื่องพับ #1'],['เลเซอร์/พับ','เครื่องพับ #2']];
+function mcMach(){if(!MC.mach)MC.mach=MC_MACH0.map(function(m,i){return{id:'M'+(i+1),g:m[0],n:m[1],price:null,life:10,mt:null}});return MC.mach}
+function mcMachMonth(m){var p=+m.price||0,l=+m.life||0;return (p>0&&l>0?p/(l*12):0)+(+m.mt||0)}
+function plRev(ym){return J.filter(function(j){return j.ivno&&String(j.ivdate||'').slice(0,7)===ym}).map(function(j){return{j:j,net:tots(j).net}})}
+function plLab(ym){var es=typeof pAct==='function'?pAct(ym):[],t={n:0,inc:0,sso:0};es.forEach(function(e){var r=pCalc(e,ym);if(!r.inc)return;t.n++;t.inc+=r.inc;t.sso+=r.sso});t.tot=t.inc+t.sso;var mn=MC.lab&&MC.lab[ym];if(mn!=null&&mn!==''){t.man=+mn;t.tot=+mn}return t}
+function plPage(){var ym=PLM,R=plRev(ym),rev=R.reduce(function(a,x){return a+x.net},0),Lb=plLab(ym),B=(MC.bills||[]).filter(function(b){return String(b.d||'').slice(0,7)===ym}),bt=B.reduce(function(a,b){return a+(+b.a||0)},0),M=mcMach(),mt=M.reduce(function(a,m){return a+mcMachMonth(m)},0),mset=M.filter(function(m){return +m.price>0}).length;
+ var cost=Lb.tot+bt+mt,pf=rev-cost,mg=rev?Math.round(pf*1000/rev)/10:null,byc={};B.forEach(function(b){byc[b.c]=(byc[b.c]||0)+(+b.a||0)});
+ var opts='';for(var i=0;i<12;i++){var d=new Date(Date.UTC(+ZT.slice(0,4),+ZT.slice(5,7)-1-i,1)),k=d.toISOString().slice(0,7);opts+='<option value="'+k+'"'+(k===ym?' selected':'')+'>'+zym(k)+'</option>'}
+ var h='<div class="top"><div><h1>กำไรรายเดือน</h1><p class="sub">รายได้จากใบกำกับที่ออกในเดือน − ค่าแรง − บิลซื้อของ − ค่าเครื่องจักร (ประมาณ) · ตัวเลขก่อน VAT</p></div><select class="tx" id="plm" style="width:auto">'+opts+'</select></div>';
+ h+='<div class="kg" style="margin-bottom:14px">'
+  +'<div class="kp"><div class="mute">รายได้ (ก่อน VAT)</div><div class="kv">'+fmt(rev)+'</div><div class="mute">ใบกำกับ '+R.length+' ใบ</div></div>'
+  +'<div class="kp"><div class="mute">ค่าแรง</div><div class="kv">'+fmt(Lb.tot)+'</div><div class="mute">'+(Lb.man!=null?'กรอกยอดเอง':Lb.n?Lb.n+' คน · รวมประกันสังคมส่วนนายจ้าง':'<span style="color:var(--red)">ยังไม่มีข้อมูลเงินเดือน</span>')+'</div></div>'
+  +'<div class="kp"><div class="mute">บิลซื้อของ</div><div class="kv">'+fmt(bt)+'</div><div class="mute">'+B.length+' รายการ</div></div>'
+  +'<div class="kp"><div class="mute">ค่าเครื่องจักร (ประมาณ)</div><div class="kv">'+fmt(mt)+'</div><div class="mute">'+(mset?'ใส่ราคาแล้ว '+mset+'/'+M.length+' เครื่อง':'<span style="color:var(--red)">ยังไม่ได้ใส่ราคาเครื่อง</span>')+'</div></div>'
+  +'<div class="kp"><div class="mute">กำไรจริง</div><div class="kv '+(pf<0?'bad':'ok')+'">'+fmt(pf)+'</div><div class="mute">'+(mg==null?'–':'กำไร '+mg+'% ของรายได้')+'</div></div></div>';
+ /* บิลซื้อของ */
+ h+='<div class="card" style="padding:14px;margin-bottom:14px"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><b>บิลซื้อของ / ค่าใช้จ่ายเดือนนี้</b><span class="mute">ใส่ยอดก่อน VAT</span><span style="flex:1"></span><label class="btn" style="cursor:pointer">📄 ให้ AI อ่านบิล<input type="file" id="plf" accept="application/pdf,image/*" hidden></label></div>';
+ if(PLAI){h+='<div class="note" style="background:var(--card);border:1px solid var(--line);color:var(--ink);margin-bottom:10px">'+(PLAI.busy?'AI กำลังอ่านบิล '+esc(PLAI.fn)+' …':PLAI.err?'อ่านไม่สำเร็จ: '+esc(PLAI.err):'<b>AI อ่านบิล '+esc(PLAI.fn)+'</b> · ตรวจและแก้ก่อนกดเพิ่ม<div class="tw" style="margin-top:6px"><table><thead><tr><th></th><th>วันที่</th><th>ผู้ขาย</th><th>รายการ</th><th>หมวด</th><th class="r">บาท</th></tr></thead><tbody>'+PLAI.rows.map(function(r,i){return '<tr><td><input type="checkbox" data-ac="'+i+'" '+(r.on?'checked':'')+'></td><td><input class="tx" type="date" data-ad="'+i+'" value="'+esc(r.d)+'" style="width:auto"></td><td><input class="tx" data-av="'+i+'" value="'+esc(r.v)+'"></td><td><input class="tx" data-ax="'+i+'" value="'+esc(r.x)+'"></td><td><select class="tx" data-ak="'+i+'" style="width:auto">'+MC_CATS.map(function(c){return '<option'+(c===r.c?' selected':'')+'>'+c+'</option>'}).join('')+'</select></td><td class="r"><input class="in" data-aa="'+i+'" value="'+(r.a==null?'':r.a)+'" style="width:100px"></td></tr>'}).join('')+'</tbody></table></div><div style="margin-top:8px;display:flex;gap:8px"><button class="btn p" id="plaok">เพิ่มรายการที่ติ๊ก</button><button class="btn" id="plano">ทิ้ง</button></div>')+'</div>'}
+ h+='<div class="tw"><table><thead><tr><th>วันที่</th><th>ผู้ขาย</th><th>รายการ</th><th>หมวด</th><th class="r">บาท</th><th></th></tr></thead><tbody>';
+ B.slice().sort(function(a,b){return a.d<b.d?-1:1}).forEach(function(b){h+='<tr><td>'+zdm(b.d)+'</td><td>'+esc(b.v||'')+'</td><td>'+esc(b.x||'')+'</td><td>'+esc(b.c)+'</td><td class="r">'+fmt(+b.a||0)+'</td><td class="r"><button class="btn d" data-pbx="'+esc(b.id)+'" style="padding:2px 10px">ลบ</button></td></tr>'});
+ if(!B.length)h+='<tr><td colspan="6" class="mute" style="text-align:center;padding:14px">ยังไม่มีบิลของเดือนนี้</td></tr>';
+ h+='</tbody>'+(B.length?'<tfoot><tr><td colspan="4">'+Object.keys(byc).map(function(c){return esc(c)+' '+fmt(byc[c])}).join(' · ')+'</td><td class="r"><b>'+fmt(bt)+'</b></td><td></td></tr></tfoot>':'')+'</table></div>';
+ h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><input class="tx" type="date" id="pbd" value="'+(ZT.slice(0,7)===ym?ZT:ym+'-01')+'" style="width:auto"><input class="tx" id="pbv" placeholder="ผู้ขาย" style="width:180px"><input class="tx" id="pbx" placeholder="รายการ เช่น SUS304 แผ่น t3" style="flex:1;min-width:180px"><select class="tx" id="pbc" style="width:auto">'+MC_CATS.map(function(c){return '<option>'+c+'</option>'}).join('')+'</select><input class="in" id="pba" placeholder="บาท" inputmode="decimal" style="width:110px"><button class="btn p" id="pbadd">+ เพิ่ม</button></div></div>';
+ /* ค่าแรง */
+ h+='<div class="card" style="padding:14px;margin-bottom:14px"><b>ค่าแรงเดือนนี้</b> <span class="mute">ดึงจากหน้าเงินเดือน (ค่าแรงปกติ + OT + เบี้ยขยัน + ปรับเพิ่ม) แล้วบวกประกันสังคมส่วนที่บริษัทจ่ายสมทบ</span>'
+  +'<div style="margin-top:6px">เงินที่จ่ายลูกน้อง <b>'+fmt(Lb.inc)+'</b> · ประกันสังคมส่วนนายจ้าง <b>'+fmt(Lb.sso)+'</b> · รวม <b>'+fmt(Lb.tot)+'</b></div>'
+  +'<div class="mute" style="margin-top:4px">ถ้าเดือนนี้ยังลงเวลาไม่ครบ ตัวเลขจะยังไม่ครบ ไปลงเวลา/แก้ได้ที่แอป เงินเดือน</div>'
+  +'<div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span>หรือกรอกยอดค่าแรงรวมของเดือนนี้เอง (ใช้แทนตัวเลขจากเงินเดือน)</span><input class="in" id="plab" inputmode="decimal" style="width:130px" placeholder="บาท" value="'+(Lb.man!=null?Lb.man:'')+'"><span class="mute">เว้นว่าง = ใช้จากหน้าเงินเดือน</span></div></div>';
+ /* เครื่องจักร */
+ h+='<details class="card" style="padding:14px"'+(mset?'':' open')+'><summary style="cursor:pointer"><b>ค่าเครื่องจักร (ประมาณ)</b> <span class="mute">ค่าเสื่อมต่อเดือน = ราคาซื้อ ÷ (อายุใช้งาน × 12) + ค่าซ่อมบำรุงเฉลี่ย/เดือน · ใส่ครั้งเดียว ใช้ทุกเดือน · ค่าไฟให้ใส่เป็นบิลหมวด "ค่าไฟ"</span></summary>'
+  +'<div class="tw" style="margin-top:8px"><table><thead><tr><th>กลุ่ม</th><th>เครื่อง</th><th class="r">ราคาซื้อ (บาท)</th><th class="r">อายุใช้งาน (ปี)</th><th class="r">ซ่อมบำรุงเฉลี่ย/เดือน</th><th class="r">ต่อเดือน</th></tr></thead><tbody>'
+  +M.map(function(m,i){return '<tr><td class="mute">'+esc(m.g)+'</td><td><input class="tx" data-mn="'+i+'" value="'+esc(m.n)+'"></td><td class="r"><input class="in" data-mp="'+i+'" inputmode="decimal" style="width:120px" value="'+(m.price==null?'':m.price)+'" placeholder="ใส่ราคา"></td><td class="r"><input class="in" data-ml="'+i+'" inputmode="decimal" style="width:60px" value="'+(m.life==null?'':m.life)+'"></td><td class="r"><input class="in" data-mt="'+i+'" inputmode="decimal" style="width:100px" value="'+(m.mt==null?'':m.mt)+'"></td><td class="r">'+fmt(mcMachMonth(m))+'</td></tr>'}).join('')
+  +'</tbody><tfoot><tr><td colspan="5">รวมต่อเดือน</td><td class="r"><b>'+fmt(mt)+'</b></td></tr></tfoot></table></div><div style="margin-top:8px;display:flex;gap:8px"><button class="btn" id="pmadd">+ เพิ่มเครื่อง</button><span class="mute">รายชื่อเครื่องตั้งต้นจากเอกสาร "ศักยภาพเครื่องจักรและการผลิต" แก้ชื่อได้ · อายุใช้งานตั้งต้น 10 ปี (ปรับได้)</span></div></details>';
+ /* รายได้ */
+ h+='<details class="card" style="padding:14px;margin-top:14px"><summary style="cursor:pointer"><b>รายได้เดือนนี้</b> <span class="mute">ใบกำกับภาษี/บิลเงินสดที่ออกวันที่ในเดือนนี้ (ยอดหลังส่วนลด ก่อน VAT)</span></summary><div class="tw" style="margin-top:8px"><table><thead><tr><th>เลขที่</th><th>ลูกค้า</th><th>PO</th><th class="r">บาท</th></tr></thead><tbody>'
+  +(R.length?R.map(function(x){return '<tr><td>'+esc(x.j.ivno)+'</td><td>'+esc(x.j.cust)+'</td><td>'+esc(x.j.po||'')+'</td><td class="r">'+fmt(x.net)+'</td></tr>'}).join(''):'<tr><td colspan="4" class="mute" style="text-align:center;padding:14px">ยังไม่มีใบกำกับที่ออกในเดือนนี้</td></tr>')+'</tbody></table></div></details>';
+ $('#v').innerHTML=h;
+ var re=function(){var y=window.scrollY;plPage();window.scrollTo(0,y)},sv=function(){stSave();re()};
+ $('#plm').onchange=function(){PLM=this.value;plPage()};
+ $('#plab').onchange=function(){MC.lab=MC.lab||{};var v=String(this.value).replace(/,/g,'').trim();if(v===''||isNaN(parseFloat(v)))delete MC.lab[ym];else MC.lab[ym]=parseFloat(v);sv()};
+ $('#pbadd').onclick=function(){var a=parseFloat(String($('#pba').value).replace(/,/g,'')),d=$('#pbd').value;if(isNaN(a)||!d){toast('ใส่วันที่และจำนวนเงิน');return}
+  MC.bills=MC.bills||[];MC.bills.push({id:'B'+Date.now(),d:d,v:$('#pbv').value.trim(),x:$('#pbx').value.trim(),c:$('#pbc').value,a:a});PLM=d.slice(0,7);sv()};
+ document.querySelectorAll('[data-pbx]').forEach(function(b){b.onclick=function(){var i=MC.bills.findIndex(function(x){return String(x.id)===b.dataset.pbx});if(i>-1&&confirm('ลบรายการนี้?')){MC.bills.splice(i,1);sv()}}});
+ var num=function(v){v=String(v).replace(/,/g,'').trim();if(v==='')return null;var n=parseFloat(v);return isNaN(n)?null:n};
+ document.querySelectorAll('[data-mp],[data-ml],[data-mt],[data-mn]').forEach(function(e){e.onchange=function(){var k=e.dataset.mp||e.dataset.ml||e.dataset.mt||e.dataset.mn,m=M[+k];if(e.dataset.mn!=null)m.n=e.value;else if(e.dataset.mp!=null)m.price=num(e.value);else if(e.dataset.ml!=null)m.life=num(e.value);else m.mt=num(e.value);sv()}});
+ $('#pmadd').onclick=function(){M.push({id:'M'+Date.now(),g:'อื่นๆ',n:'เครื่องใหม่',price:null,life:10,mt:null});sv()};
+ var f=$('#plf');if(f)f.onchange=function(){var fl=this.files[0];if(!fl)return;PLAI={busy:1,fn:fl.name,rows:[]};re();
+  aiB64(fl).then(function(b){return aiCall('bill_read',{file:{data:b,mime:fl.type||'application/pdf'}})}).then(function(r){var d=(r&&/^\d{4}-\d{2}-\d{2}$/.test(r.date||''))?r.date:(ym+'-01'),v=(r&&r.supplier)||'';
+   var rows=((r&&r.lines)||[]).map(function(l){var t=(l.desc||'')+' '+(l.material||'');return{on:true,d:d,v:v,x:l.desc||'',c:/ไฟ|electric/i.test(t)?'ค่าไฟ':/ส่ง|ขนส่ง|น้ำมัน/.test(t)?'ค่าน้ำมัน/ขนส่ง':/ซ่อม|อะไหล่/.test(t)?'ซ่อมบำรุงเครื่องจักร':(l.material||l.kg)?'วัสดุ':'วัสดุสิ้นเปลือง',a:l.amount==null?null:+l.amount}});
+   PLAI={fn:fl.name,rows:rows.length?rows:[{on:true,d:d,v:v,x:'',c:'วัสดุ',a:null}]};re()}).catch(function(e){PLAI={fn:fl.name,err:e&&e.message||String(e),rows:[]};re()})};
+ var g=function(sel,fn){document.querySelectorAll(sel).forEach(fn)};
+ g('[data-ac]',function(e){e.onchange=function(){PLAI.rows[+e.dataset.ac].on=e.checked}});g('[data-ad]',function(e){e.onchange=function(){PLAI.rows[+e.dataset.ad].d=e.value}});g('[data-av]',function(e){e.onchange=function(){PLAI.rows[+e.dataset.av].v=e.value}});
+ g('[data-ax]',function(e){e.onchange=function(){PLAI.rows[+e.dataset.ax].x=e.value}});g('[data-ak]',function(e){e.onchange=function(){PLAI.rows[+e.dataset.ak].c=e.value}});g('[data-aa]',function(e){e.onchange=function(){PLAI.rows[+e.dataset.aa].a=num(e.value)}});
+ var ok=$('#plaok');if(ok)ok.onclick=function(){var n=0;MC.bills=MC.bills||[];PLAI.rows.forEach(function(r,i){if(r.on&&r.a!=null&&r.d){MC.bills.push({id:'B'+Date.now()+'-'+i,d:r.d,v:r.v,x:r.x,c:r.c,a:r.a});n++}});PLAI=null;toast('เพิ่มบิลแล้ว '+n+' รายการ');sv()};
+ var no=$('#plano');if(no)no.onclick=function(){PLAI=null;re()}}
+(function(){var a=APPS.filter(function(x){return x.k==='sum'})[0];a.m.push(['pl','กำไรรายเดือน']);PAPP.pl='sum';VALID.push('pl');
+ var nav=document.querySelector('nav'),cb=nav.querySelector('button[data-p="cost"]'),b=document.createElement('button');b.dataset.p='pl';b.dataset.a='sum';b.textContent='กำไรรายเดือน';b.onclick=function(){go('pl')};if(cb)cb.insertAdjacentElement('afterend',b);
+ var _q=draw;draw=function(){if(page==='pl'){document.body.classList.remove('apps');var n=document.querySelector('nav');n.dataset.app='sum';$('#appn').textContent='สรุปภาพรวม';n.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x.dataset.p===page)});plPage();return}_q()}})();
 
 var h0=location.hash.slice(1);if(VALID.indexOf(h0)>-1)page=h0;
 draw();
