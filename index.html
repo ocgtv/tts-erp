@@ -2748,10 +2748,10 @@ function dwAnnot(cv,info){var g=cv.getContext('2d'),W=cv.width,H=cv.height,ink=d
  function plate(r,rad){g.save();g.globalAlpha=.88;g.fillStyle='#fff';g.beginPath();var x=r[0]*W,y=r[1]*H,w=(r[2]-r[0])*W,h=(r[3]-r[1])*H;if(g.roundRect)g.roundRect(x,y,w,h,rad||8);else g.rect(x,y,w,h);g.fill();g.restore()}
  g.textAlign='center';g.textBaseline='middle';g.fillStyle=blue;g.strokeStyle=blue;
  var font=function(px){return '700 '+Math.round(px)+'px "Sarabun","Noto Sans Thai",Arial,sans-serif'};
- if(info.po){var t=String(info.po),fs=H*.05;g.font=font(fs);var tw=g.measureText(t).width+fs*.8,r=dwSpot(ink,used,.5,0,1,.14,tw/W,fs*1.5/H,.95,.04);plate(r);g.fillText(t,(r[0]+r[2])/2*W,(r[1]+r[3])/2*H)}
+ if(info.po){var t=String(info.po),fs=H*.032;g.font=font(fs);var tw=g.measureText(t).width+fs*.8,r=dwSpot(ink,used,.5,0,1,.14,tw/W,fs*1.5/H,.95,.04);plate(r);g.fillText(t,(r[0]+r[2])/2*W,(r[1]+r[3])/2*H)}
  if(info.no!=null){var d=H*.1,r2=dwSpot(ink,used,.68,.08,1,.42,d/W,d/H,.92,.16);plate(r2,d/2);var cx=(r2[0]+r2[2])/2*W,cy=(r2[1]+r2[3])/2*H;g.lineWidth=Math.max(3,H*.005);g.beginPath();g.arc(cx,cy,d*.45,0,Math.PI*2);g.stroke();g.font=font(d*.55);g.fillText(String(info.no),cx,cy+d*.03)}
- if(info.q!=null){var qt=String(info.q),fq=H*.16;g.font=font(fq);var qw=Math.max(g.measureText(qt).width,fq*.6)+fq*.3,r3=dwSpot(ink,used,.6,.36,1,.8,qw/W,fq*1.15/H,.88,.6);plate(r3);g.fillText(qt,(r3[0]+r3[2])/2*W,(r3[1]+r3[3])/2*H+fq*.04)}
- {var mt=String(info.mat||'').trim().slice(0,22),fm=H*.042;g.font=font(fm);var mw=Math.max(g.measureText(mt||'วัสดุ ______').width,fm*3)+fm*1.6,r4=dwSpot(ink,used,.5,.6,1,.9,mw/W,fm*2/H,.82,.8);plate(r4,fm);
+ if(info.q!=null){var qt=String(info.q),fq=H*.04;g.font=font(fq);var qw=Math.max(g.measureText(qt).width,fq*.6)+fq*.8,r3=dwSpot(ink,used,.6,.36,1,.8,qw/W,fq*1.15/H,.88,.6);plate(r3);g.fillText(qt,(r3[0]+r3[2])/2*W,(r3[1]+r3[3])/2*H+fq*.04)}
+ {var mt=String(info.mat||'').trim().slice(0,22),fm=H*.026;g.font=font(fm);var mw=Math.max(g.measureText(mt||'วัสดุ ______').width,fm*3)+fm*1.6,r4=dwSpot(ink,used,.5,.6,1,.9,mw/W,fm*2/H,.82,.8);plate(r4,fm);
   var ex=(r4[0]+r4[2])/2*W,ey=(r4[1]+r4[3])/2*H;g.lineWidth=Math.max(3,H*.004);g.beginPath();g.ellipse(ex,ey,(r4[2]-r4[0])*W/2-2,(r4[3]-r4[1])*H/2-2,0,0,Math.PI*2);g.stroke();g.fillText(mt||'วัสดุ ______',ex,ey+fm*.04)}}
 function dwRender(loc,man){return pdfDoc(loc.path).then(function(d){return d.getPage(Math.min(loc.page,d.numPages))}).then(function(pg){
  var rt=orientRot(pg,loc.path,man||''),v1=pg.getViewport({scale:1,rotation:rt}),sc=2200/Math.max(v1.width,v1.height),v=pg.getViewport({scale:sc,rotation:rt}),cv=document.createElement('canvas');
