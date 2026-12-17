@@ -871,7 +871,7 @@ function routeBind(){
 
 /* ===== ทะเบียนเอกสาร: แยกตามประเภท ค้นหา กรอง แบ่งหน้า ===== */
 var DVL=true,DQ={t:'q',s:'',st:'all',m:'all',pg:1,per:25};
-var DTN={q:'ใบเสนอราคา',p:'ใบสั่งผลิต / ใบงาน',i:'ใบกำกับภาษี / บิลเงินสด'};
+var DTN={q:'ใบเสนอราคา',p:'ใบสั่งผลิต / ใบงาน',i:'ใบกำกับภาษี / บิลเงินสด',b:'วางบิลแล้ว'};
 var DARCH=null;
 function dArch(){if(DARCH)return DARCH;DARCH=[];var cs=CU.slice(),seed=7,rnd=function(){seed=(seed*9301+49297)%233280;return seed/233280};
  for(var n=0;n<130;n++){var mo=Math.floor(n/13),c=cs[Math.floor(rnd()*cs.length)],d=new Date(2026,10-mo,1+Math.floor(rnd()*27)),amt=Math.round((3000+rnd()*90000)/10)*10,r=rnd();
@@ -888,7 +888,7 @@ function dRows(t){var rows=[];
   else if(a.st==='won'){var no=a.no.replace('QT',t==='p'?'JO':'IV');r=Object.assign({},a,{no:no,st:t==='p'?'done':'billed'})}
   if(r)rows.push(r)});
  return rows.sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0})}
-var DST={pricing:['รอตีราคา','amber'],sent:['ส่งแล้ว รอลูกค้า','blue'],won:['ลูกค้าสั่งแล้ว','green'],lost:['ไม่ได้งาน','red'],active:['กำลังผลิต','blue'],done:['ผลิตเสร็จ','green'],billed:['ออกบิลแล้ว','green']};
+var DST={pricing:['รอตีราคา','amber'],sent:['ส่งแล้ว รอลูกค้า','blue'],won:['ลูกค้าสั่งแล้ว','green'],lost:['ไม่ได้งาน','red'],active:['กำลังผลิต','blue'],done:['ผลิตเสร็จ','green'],billed:['ออกบิลแล้ว','green'],billed2:['วางบิลแล้ว','blue']};
 function dPill(s){var x=DST[s]||[s,''];return '<span class="pill '+x[1]+'">'+x[0]+'</span>'}
 function dMonth(d){var m=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];return m[+d.slice(5,7)-1]+' '+(+d.slice(0,4)+543)}
 function docsHub(){
@@ -905,7 +905,7 @@ function docsHub(){
  h+='<select class="tx" id="dm" style="width:auto"><option value="all">ทุกเดือน</option>'+months.map(function(m){return '<option value="'+m+'"'+(DQ.m===m?' selected':'')+'>'+dMonth(m+'-01')+'</option>'}).join('')+'</select>';
  h+='<select class="tx" id="ds" style="width:auto"><option value="all">ทุกสถานะ</option>'+sts.map(function(s){return '<option value="'+s+'"'+(DQ.st===s?' selected':'')+'>'+DST[s][0]+'</option>'}).join('')+'</select></div>';
  h+='<div class="mute" style="margin:0 0 8px">พบ '+rows.length+' ใบ · รวม '+fmt(tot)+' บาท</div><div class="card"><div class="tw"><table><thead><tr><th>เลขที่</th><th>วันที่</th><th>ลูกค้า</th><th class="r">ยอดรวม</th><th>สถานะ</th></tr></thead><tbody>';
- pr.forEach(function(r,k){h+='<tr class="click" data-k="'+k+'"><td><b>'+esc(r.no)+'</b>'+(r.cash?' <span class="mute">บิลเงินสด</span>':'')+'</td><td>'+r.date.slice(8)+'/'+r.date.slice(5,7)+'/'+(+r.date.slice(0,4)+543)+'</td><td>'+esc(r.cust)+'</td><td class="r">'+(r.amt?fmt(r.amt):'–')+'</td><td>'+dPill(r.st)+'</td></tr>'});
+ pr.forEach(function(r,k){h+='<tr class="click" data-k="'+k+'"><td><b>'+esc(r.no)+'</b>'+(r.cash?' <span class="mute">บิลเงินสด</span>':'')+(r.bl?' <span class="mute">· ใบวางบิล '+esc(r.bl)+'</span>':'')+'</td><td>'+r.date.slice(8)+'/'+r.date.slice(5,7)+'/'+(+r.date.slice(0,4)+543)+'</td><td>'+esc(r.cust)+'</td><td class="r">'+(r.amt?fmt(r.amt):'–')+'</td><td>'+dPill(r.st)+'</td></tr>'});
  if(!pr.length)h+='<tr><td colspan="5" class="mute" style="padding:24px;text-align:center">ไม่พบเอกสาร</td></tr>';
  h+='</tbody></table></div></div><div class="noprint" style="display:flex;gap:8px;align-items:center;justify-content:center;margin-top:14px"><button class="btn" id="dpv" '+(DQ.pg<=1?'disabled':'')+'>‹ ก่อนหน้า</button><span class="mute">หน้า '+DQ.pg+' / '+pages+'</span><button class="btn" id="dnx" '+(DQ.pg>=pages?'disabled':'')+'>ถัดไป ›</button></div>';
  var y=window.scrollY;$('#v').innerHTML=h;
@@ -915,7 +915,7 @@ function docsHub(){
  $('#dpv').onclick=function(){DQ.pg--;docsHub();window.scrollTo(0,0)};$('#dnx').onclick=function(){DQ.pg++;docsHub();window.scrollTo(0,0)};
  document.querySelectorAll('tr.click').forEach(function(r){r.onclick=function(){var x=pr[+r.dataset.k];
   if(x.old){var n=$('#dn');if(!n)$('#v').insertAdjacentHTML('afterbegin','<div class="note" id="dn">'+esc(x.no)+' เป็นข้อมูลเก่าตัวอย่าง ใช้โชว์การค้นหา — ของจริงจะเปิดดู/พิมพ์สำเนาได้</div>');window.scrollTo(0,0);return}
-  cur=x.i;doc=t;DVL=false;docsHub()}})}
+  cur=x.i;doc=t==='b'?'i':t;DVL=false;docsHub()}})}
 document.querySelectorAll('nav button[data-p="docs"]').forEach(function(b){b.onclick=function(){DVL=true;go('docs')}});
 
 /* ===== เปลี่ยนเป็นหน้าแอปสไตล์ Odoo: หน้ารวมแอป + แถบเมนูบน ===== */
@@ -2604,6 +2604,12 @@ function normNos(){J.forEach(function(j){
 var _dr26m=draw;draw=function(){normNos();_dr26m()};
 var _dRows26m=dRows;dRows=function(t){var rows=_dRows26m(t);rows.forEach(function(r){if(r.i==null||r.old)return;var j=J[r.i];if(!j)return;
  if(t==='q'&&j.st!=='pricing')r.no=qNo(j);else if(t==='p')r.no=joNo(j);else if(t==='i'){if(j.ivno)r.no=j.ivno;else r.no='ร่าง ('+j.id+')'}});return rows};
+
+/* ===== add27a: ใบกำกับภาษีที่วางบิลแล้ว (j.billNo) แยกไปแท็บ "วางบิลแล้ว" ข้างแท็บใบกำกับภาษี / บิลเงินสด ===== */
+var _dR27a=dRows;dRows=function(t){
+ if(t==='b'){var o=[];_dR27a('i').forEach(function(r){var j=r.i!=null&&!r.old?J[r.i]:null;if(j&&j.billNo)o.push(Object.assign({},r,{st:'billed2',bl:j.billNo}))});return o}
+ var rows=_dR27a(t);
+ return t==='i'?rows.filter(function(r){var j=r.i!=null&&!r.old?J[r.i]:null;return !(j&&j.billNo)}):rows};
 
 var h0=location.hash.slice(1);if(VALID.indexOf(h0)>-1)page=h0;
 draw();
