@@ -1652,7 +1652,7 @@ sbInit();
   b.disabled=true;b.textContent='กำลังดึง…';
   SB.functions.invoke('email-intake',{body:{manual:true}}).then(function(x){
    var d=x&&x.data;if(x&&x.error||!d||d.error){MMSG='ดึงเมลไม่สำเร็จ: '+((d&&d.error)||(x&&x.error&&x.error.message)||'ไม่ทราบสาเหตุ');draw();return}
-   var n=(d.rfq||0)+(d.po||0)+(d.unsure||0);MMSG=n?'ดึงอีเมลแล้ว พบ '+n+' ฉบับใหม่':'ดึงอีเมลแล้ว ไม่มีอีเมลใหม่';
+   var n=(d.rfq||0)+(d.po||0)+(d.unsure||0)+(d.discount||0);MMSG=n?'ดึงอีเมลแล้ว พบ '+n+' ฉบับใหม่':'ดึงอีเมลแล้ว ไม่มีอีเมลใหม่';
    return sbPull().then(function(rows){rows.forEach(function(r){var k=r.kind+'|'+r.id;if(r.kind==='email'&&SBL[k]!==canon(r.data)){SBL[k]=canon(r.data);sbApplyKey('email',r.id,r.data,false)}});draw()})
   }).catch(function(e){MMSG='ดึงเมลไม่สำเร็จ: '+(e&&e.message||e);draw()})};
  return r}})();
