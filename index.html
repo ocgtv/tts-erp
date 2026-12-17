@@ -3106,6 +3106,29 @@ function arPage(){var L=arList(),open=L.filter(function(x){return !x.paid}),sumA
   if(page==='sum'){var df=document.getElementById('dfin');if(df&&!document.getElementById('dar')){var L=arList().filter(function(x){return !x.paid}),ov=L.filter(function(x){return x.st==='over'});
    if(L.length)df.insertAdjacentHTML('afterend','<div id="dar" class="note" style="cursor:pointer;'+(ov.length?'background:var(--red-bg);color:var(--red)':'')+'" onclick="go(\'ar\')">ค้างรับเงิน '+L.length+' ใบ รวม '+fmt(L.reduce(function(s,x){return s+x.tot},0))+' บาท'+(ov.length?' · เกินกำหนด '+ov.length+' ใบ '+fmt(ov.reduce(function(s,x){return s+x.tot},0))+' บาท':'')+' → ดูที่ ติดตามรับเงิน</div>')}}}})();
 
+/* ===== add29c: จับคู่เมล PO กับใบเสนอราคาที่รอ PO (เลขอ้างอิง · ชื่อลูกค้า · ชื่อแบบที่ตรงกัน) ===== */
+function poqNorm(s){return String(s||'').toUpperCase().replace(/[\s\-_.\/]+/g,'')}
+function poqCands(em){var txt=poqNorm((em.subj||'')+' '+(em.snip||'')+' '+(em.why||'')+' '+(em.att||'')),ec=normC(em.cust),names=(em.items||[]).map(function(i){return i.n}).filter(Boolean);
+ return J.filter(function(j){return j.st==='waitpo'||j.st==='pricing'}).map(function(j){var sc=0,why=[];
+  var refs=[qNo(j),j.id,j.qno,j.ref&&(/TTS\s*\d+-\d+/i.exec(j.ref)||[])[0]].filter(Boolean).map(poqNorm).filter(function(r){return r.length>=5});
+  if(refs.some(function(r){return txt.indexOf(r)>-1})){sc+=100;why.push('เลขอ้างอิงตรง')}
+  var jc=normC(j.cust);if(ec&&jc&&(ec.indexOf(jc)>-1||jc.indexOf(ec)>-1)){sc+=30;why.push('ลูกค้าเดียวกัน')}
+  var hit=names.filter(function(n){return j.items.some(function(it){return nameEq(it.n,n)})}).length;
+  if(names.length&&hit){sc+=Math.round(hit*60/Math.max(names.length,j.items.length));why.push('แบบตรง '+hit+'/'+names.length)}
+  return{j:j,sc:sc,why:why.join(' · ')}}).filter(function(c){return c.sc>=50}).sort(function(a,b){return b.sc-a.sc})}
+(function(){var _ec=emCard;emCard=function(em){
+ if(em.type==='po'&&!em.done&&!em.qtMan){var C=poqCands(em);em.qt=C.length?C[0].j.id:undefined;em._qc=C}
+ var h=_ec(em);if(em.type!=='po'||em.done)return h;
+ var C=em._qc||[],all=J.filter(function(j){return j.st==='waitpo'||j.st==='pricing'});
+ var sel='<select class="tx" data-pq="'+em.id+'" style="width:auto;max-width:360px"><option value="">— เลือกใบเสนอราคาเอง —</option>'+all.map(function(j){return '<option value="'+esc(j.id)+'"'+(j.id===em.qt?' selected':'')+'>'+esc(qNo(j)+' · '+j.cust+' · '+j.items.length+' แบบ')+'</option>'}).join('')+'</select>';
+ var c=C.filter(function(x){return x.j.id===em.qt})[0],info=em.qt?'<div class="mute" style="margin-top:6px">จับคู่กับใบเสนอราคา <b>'+esc(qNo(J.filter(function(j){return j.id===em.qt})[0]||{id:em.qt}))+'</b>'+(c?' ('+esc(c.why)+')':' (เลือกเอง)')+(C.length>1?' · มีใบอื่นที่ใกล้เคียง '+(C.length-1)+' ใบ':'')+'</div>':'<div class="mute" style="margin-top:6px">ไม่พบใบเสนอราคาที่รอ PO ที่ตรงกัน</div>';
+ var i=h.lastIndexOf('<div class="bar"');if(i<0)return h;
+ return h.slice(0,i)+info+'<div style="margin-top:6px" class="noprint">'+sel+'</div>'+h.slice(i)};
+ document.addEventListener('change',function(e){var s=e.target.closest&&e.target.closest('select[data-pq]');if(!s)return;var em=EM.filter(function(x){return String(x.id)===s.dataset.pq})[0];if(!em)return;em.qt=s.value||undefined;em.qtMan=!!s.value;stSave();var y=window.scrollY;mailPage();window.scrollTo(0,y)});
+ /* ผูกแล้วเปิดหน้าเทียบ PO กับที่เสนอไว้ทันที */
+ var _ea=emAct;emAct=function(a,id){var em=EM.filter(function(e){return e.id===id})[0];var r=_ea(a,id);
+  if(a==='po'&&em&&em.jid){var j=J.filter(function(x){return x.id===em.jid})[0];if(j){if(j.st==='pricing'||j.st==='waitpo'){}stSave();if(typeof poApprove==='function')setTimeout(function(){poApprove(j)},150)}}return r}})();
+
 var h0=location.hash.slice(1);if(VALID.indexOf(h0)>-1)page=h0;
 draw();
 </script>
