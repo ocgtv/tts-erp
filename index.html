@@ -1672,7 +1672,7 @@ sbInit();
   var n=J.length+1,jid;do{jid='JO-'+ZT.slice(2,4)+ZT.slice(5,7)+'-'+String(n).padStart(3,'0');n++}while(J.some(function(x){return x.id===jid}));
   J.unshift({id:jid,cust:cust,ref:'อีเมล – '+em.subj,src:'email',st:'active',due:due,po:em.po||'สั่งทางอีเมล',recv:ZT,doc:'tax',route:ROUTE_DEF.slice(),
    items:em.items.map(function(it,k){var r=routeFor(it.n);return{n:it.n,sz:'',q:it.q||1,p:null,s:0,f:it.fn||'',r:r?r.slice():null,k:k}})});
-  em.done=true;em.jid=jid;cur=0;sel=0;go('floor')}})();
+  em.done=true;em.jid=jid;cur=0;sel=0;go('job');setTimeout(function(){autoPoPrice(J[0],em)},150)}})();
 
 /* ===== add26a: พื้นฐาน — วันที่ วว/ดด/ปปปป, @page ไม่มีหัวท้ายเว็บ, ค่าเริ่มต้น CNC, toast, ดู PDF จริง, คลังแบบจากเมล ===== */
 var A26={pq:null,pedit:null,vw:0};
@@ -2713,6 +2713,10 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
  if(b.dataset.dq){var j=J.filter(function(x){return x.id===b.dataset.dq})[0];if(j){cur=J.indexOf(j);sel=0;go('job')}return}
  if(b.dataset.dk){var em=EM.filter(function(x){return String(x.id)===b.dataset.dk})[0];if(em){em.done=true;em.why=(em.why||'')+' · ตอบลูกค้าแล้ว';stSave();mailPage()}return}
  if(b.dataset.fk){var em2=EM.filter(function(x){return String(x.id)===b.dataset.ei})[0];if(em2){em2.fk=em2.fk||{};em2.fk[b.dataset.fk]=isDrawFile(b.dataset.fk)?'po':'drawing';stSave();var y=window.scrollY;mailPage();window.scrollTo(0,y)}}},true);
+
+/* สร้างงานจาก PO → เปิดหน้าต่างให้ AI อ่านราคาจากไฟล์ PO ทันที (ติ๊กตรวจก่อนกดใช้ ไม่ใส่ราคาเองโดยไม่ถาม) */
+function autoPoPrice(j,em){if(!j||typeof aiPo!=='function')return;var files=(em&&em.files)||[],po=files.filter(function(p){return !isDrawFile(p)})[0]||files[0];
+ aiPo(j);var sf=document.querySelector('#ap-f');if(sf&&po){sf.value=po;if(sf.value===po&&sf.onchange)sf.onchange()}}
 
 var h0=location.hash.slice(1);if(VALID.indexOf(h0)>-1)page=h0;
 draw();
