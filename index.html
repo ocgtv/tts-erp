@@ -1427,11 +1427,13 @@ function sbApplyKey(kind,id,d,del){
  else if(kind==='mcost'){Object.keys(MC).forEach(function(k){delete MC[k]});Object.assign(MC,d||{})}
  else if(kind==='rmem')obj(RMEM,d);
  else if(kind==='counter'){NEXTIV=Math.max(NEXTIV,d.NEXTIV||0);NEXTDN=Math.max(NEXTDN,d.NEXTDN||0);NEXTBL=Math.max(NEXTBL,d.NEXTBL||0);Object.keys(d.IVC||{}).forEach(function(k){IVC[k]=Math.max(IVC[k]||0,+d.IVC[k]||0)})}}
+/* ชนิดข้อมูลที่ลบแถวในฐานข้อมูลได้ (เพิ่มชนิดใหม่ที่นี่ที่เดียว) */
+var SBDEL=/^(job|email|purchase|supplier|outs|ncr|cons|mnt)\|/;
 function sbPush(){
  if(!SBU||!SB||!SBREADY)return;if(SBBUSY){SBPEND=true;return}
  var rows=sbRows(stGet()),up=[],del=[];
  Object.keys(rows).forEach(function(k){var c=canon(rows[k]);if(SBL[k]!==c)up.push({k:k,c:c,d:rows[k],old:SBL[k]})});
- Object.keys(SBL).forEach(function(k){if(!(k in rows)&&/^(job|email)\|/.test(k))del.push(k)});
+ Object.keys(SBL).forEach(function(k){if(!(k in rows)&&SBDEL.test(k))del.push(k)});
  if(!up.length&&!del.length){sbSet('ok');return}
  SBBUSY=true;sbSet('saving');
  up.forEach(function(u){SBL[u.k]=u.c});del.forEach(function(k){delete SBL[k]});
@@ -2733,13 +2735,22 @@ function plPage(){var ym=PLM,c=plCalc(ym),M=c.M,B=c.B,Lb=c.Lb;
  g('[data-ax]',function(e){e.onchange=function(){PLAI.rows[+e.dataset.ax].x=e.value}});g('[data-ak]',function(e){e.onchange=function(){PLAI.rows[+e.dataset.ak].c=e.value}});g('[data-aa]',function(e){e.onchange=function(){PLAI.rows[+e.dataset.aa].a=num(e.value)}});
  var ok=$('#plaok');if(ok)ok.onclick=function(){var n=0,last='';MC.bills=MC.bills||[];PLAI.rows.forEach(function(r,i){if(r.on&&r.a!=null&&r.d){MC.bills.push({id:'B'+Date.now()+'-'+i,d:r.d,v:r.v,x:r.x,c:r.c,a:r.a,src:PLAI.stmt?'stmt':'bill'});n++;last=r.d}});PLAI=null;if(last)PLM=last.slice(0,7);toast('เพิ่มค่าใช้จ่ายแล้ว '+n+' รายการ');sv()};
  var no=$('#plano');if(no)no.onclick=function(){PLAI=null;re()}}
+/* ===== ตัวเลือกหน้า (รวมจาก draw ที่ห่อซ้อนกันหลายชั้น): หน้าใหม่ลงทะเบียนด้วย regPage(หน้า, แอป, ฟังก์ชัน)
+   ส่วนเสริมหลังวาดหน้าเดิม (เช่นกล่องเตือนบนแดชบอร์ด) ใส่ใน DRAWAFTER · ย้ายหน้าเก่าไปหน้าใหม่ใส่ใน PAGEREDIR ===== */
+var PAGEREG={},DRAWAFTER=[],PAGEREDIR={};
+function regPage(p,app,fn,title){PAGEREG[p]={app:app,fn:fn,title:title}}
+function pageShell(app,title){document.body.classList.remove('apps');var n=document.querySelector('nav');n.dataset.app=app;var a=APPS.filter(function(x){return x.k===app})[0];
+ $('#appn').textContent=title||(a?a.n:'');n.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x.dataset.p===page)})}
+(function(){var _inner=draw;draw=function(){var to=PAGEREDIR[page];if(to){page=to;if(location.hash!=='#'+to)location.hash=to}
+ var R=PAGEREG[page];if(R){pageShell(R.app,R.title);R.fn();return}
+ _inner();DRAWAFTER.forEach(function(f){f()})}})();
 (function(){var a=APPS.filter(function(x){return x.k==='sum'})[0];a.m.push(['pl','กำไรรายเดือน']);PAPP.pl='sum';VALID.push('pl');
  var nav=document.querySelector('nav'),cb=nav.querySelector('button[data-p="cost"]'),b=document.createElement('button');b.dataset.p='pl';b.dataset.a='sum';b.textContent='กำไรรายเดือน';b.onclick=function(){go('pl')};if(cb)cb.insertAdjacentElement('afterend',b);
- var _q=draw;draw=function(){if(page==='pl'){document.body.classList.remove('apps');var n=document.querySelector('nav');n.dataset.app='sum';$('#appn').textContent='สรุปภาพรวม';n.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x.dataset.p===page)});plPage();return}_q();
+ regPage('pl','sum',plPage);DRAWAFTER.push(function(){
   /* แดชบอร์ด: การเงินเดือนนี้ + 6 เดือนล่าสุด อยู่บนสุด */
   if(page==='sum'){var top=document.querySelector('#v .top');if(top&&!document.getElementById('dfin')){var c=plCalc(ZT.slice(0,7));
    top.insertAdjacentHTML('afterend','<div id="dfin" class="card" style="padding:14px;margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px"><b style="font-size:16px">การเงินเดือน '+zym(c.ym)+'</b><button class="btn" onclick="PLM=\''+c.ym+'\';go(\'pl\')">ดูรายละเอียด / ใส่ statement</button></div>'+plKpis(c)
-    +'<div style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px" class="dfin2"><div><div class="mute" style="margin-bottom:4px">6 เดือนล่าสุด</div>'+plBars(6)+'</div><div><div class="mute" style="margin-bottom:4px">ต้นทุนเดือนนี้แยกตามหมวด</div>'+plBreak(c)+'</div></div></div>')}}}
+    +'<div style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px" class="dfin2"><div><div class="mute" style="margin-bottom:4px">6 เดือนล่าสุด</div>'+plBars(6)+'</div><div><div class="mute" style="margin-bottom:4px">ต้นทุนเดือนนี้แยกตามหมวด</div>'+plBreak(c)+'</div></div></div>')}}})
  var st=document.createElement('style');st.textContent='@media (max-width:760px){.dfin2{grid-template-columns:1fr!important}}';document.head.appendChild(st)})();
 function plBreak(c){var L=[['ค่าแรง',c.Lb.tot]].concat(Object.keys(c.byc).map(function(k){return[k,c.byc[k]]})).filter(function(x){return x[1]>0}).sort(function(a,b){return b[1]-a[1]}),t=c.cost||1;
  if(!L.length)return '<div class="mute">ยังไม่มีข้อมูลต้นทุน</div>';
@@ -2761,7 +2772,7 @@ function plBreak(c){var L=[['ค่าแรง',c.Lb.tot]].concat(Object.keys(c
 /* ===== add28d: เอาหน้า "ต้นทุนวัสดุ" ออก (ใช้หน้ากำไรรายเดือนแทน) ===== */
 (function(){var a=APPS.filter(function(x){return x.k==='sum'})[0];a.m=a.m.filter(function(m){return m[0]!=='cost'});
  var b=document.querySelector('nav button[data-p="cost"]');if(b)b.remove();
- var _d=draw;draw=function(){if(page==='cost'){page='pl';if(location.hash!=='#pl')location.hash='pl'}_d()}})();
+ PAGEREDIR.cost='pl'})();
 
 /* ===== add28e: รายงานประจำเดือน (ใหม่) — ใช้ข้อมูลจริงทั้งหมด: การเงิน · ขาย · ผลิต/ส่งมอบ · ลูกค้า · ค่าใช้จ่าย · แนวโน้ม ===== */
 function rpDeliv(j){var d=(j.dlog||[]).map(function(x){return x.date}).filter(Boolean).sort().pop();return d||j.dd||(j.st==='done'&&j.ivdate)||''}
@@ -2945,10 +2956,10 @@ function arPage(){var L=arList(),open=L.filter(function(x){return !x.paid}),sumA
  var no=$('#armno');if(no)no.onclick=function(){AR.ai=null;re()}}
 (function(){var a=APPS.filter(function(x){return x.k==='docs'})[0];a.m.push(['ar','ติดตามรับเงิน']);PAPP.ar='docs';VALID.push('ar');
  var nav=document.querySelector('nav'),fb=nav.querySelector('button[data-p="bill"]'),b=document.createElement('button');b.dataset.p='ar';b.dataset.a='docs';b.textContent='ติดตามรับเงิน';b.onclick=function(){go('ar')};if(fb)fb.insertAdjacentElement('afterend',b);
- var _q=draw;draw=function(){if(page==='ar'){document.body.classList.remove('apps');var n=document.querySelector('nav');n.dataset.app='docs';$('#appn').textContent='เอกสาร';n.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x.dataset.p===page)});arPage();return}_q();
+ regPage('ar','docs',arPage);DRAWAFTER.push(function(){
   /* แดชบอร์ด: เตือนเงินค้างรับเกินกำหนด */
   if(page==='sum'){var df=document.getElementById('dfin');if(df&&!document.getElementById('dar')){var L=arList().filter(function(x){return !x.paid}),ov=L.filter(function(x){return x.st==='over'});
-   if(L.length)df.insertAdjacentHTML('afterend','<div id="dar" class="note" style="cursor:pointer;'+(ov.length?'background:var(--red-bg);color:var(--red)':'')+'" onclick="go(\'ar\')">ค้างรับเงิน '+L.length+' ใบ รวม '+fmt(L.reduce(function(s,x){return s+x.tot},0))+' บาท'+(ov.length?' · เกินกำหนด '+ov.length+' ใบ '+fmt(ov.reduce(function(s,x){return s+x.tot},0))+' บาท':'')+' → ดูที่ ติดตามรับเงิน</div>')}}}})();
+   if(L.length)df.insertAdjacentHTML('afterend','<div id="dar" class="note" style="cursor:pointer;'+(ov.length?'background:var(--red-bg);color:var(--red)':'')+'" onclick="go(\'ar\')">ค้างรับเงิน '+L.length+' ใบ รวม '+fmt(L.reduce(function(s,x){return s+x.tot},0))+' บาท'+(ov.length?' · เกินกำหนด '+ov.length+' ใบ '+fmt(ov.reduce(function(s,x){return s+x.tot},0))+' บาท':'')+' → ดูที่ ติดตามรับเงิน</div>')}}})})();
 
 /* ===== add29c: จับคู่เมล PO กับใบเสนอราคาที่รอ PO (เลขอ้างอิง · ชื่อลูกค้า · ชื่อแบบที่ตรงกัน) ===== */
 function poqNorm(s){return String(s||'').toUpperCase().replace(/[\s\-_.\/]+/g,'')}
@@ -2982,7 +2993,7 @@ var PURS=[],SUPS=[],OUTS=[],NCRS=[];
  var _k=sbApplyKey;sbApplyKey=function(kind,id,d,del){var A={purchase:PURS,supplier:SUPS,outs:OUTS,ncr:NCRS}[kind];if(!A)return _k(kind,id,d,del);
   var i=A.findIndex(function(x){return String(x.id)===String(id)});if(del){if(i>-1)A.splice(i,1)}else if(i>-1)A[i]=d;else A.push(d)}})();
 /* ให้ลบแถวพวกนี้ในฐานข้อมูลได้ด้วย */
-(function(){var src=sbPush.toString();if(src.indexOf('(job|email)\\|')>-1){sbPush=eval('('+src.replace('/^(job|email)\\|/','/^(job|email|purchase|supplier|outs|ncr)\\|/')+')')}})();
+
 function uid(p){return p+Date.now().toString(36)+Math.floor(Math.random()*1e4).toString(36)}
 function supName(id){var s=SUPS.filter(function(x){return x.id===id})[0];return s?s.name:(id||'')}
 function jobLabel(j){if(!j)return '';var p=j.po&&j.po!=='สั่งหน้าโรงงาน'&&j.po!=='สั่งทางอีเมล'?j.po+' · ':'';return p+j.id+' · '+j.cust}
@@ -3129,15 +3140,14 @@ function qcPage(){var ym=QCV.ym,M=NCRS.filter(function(n){return String(n.date).
  var nav=document.querySelector('nav'),co=nav.querySelector('.co');
  [['pur','ใบสั่งซื้อ'],['outs','ส่งงานนอก'],['sup','ผู้ขาย']].forEach(function(m){var b=document.createElement('button');b.dataset.p=m[0];b.dataset.a='buy';b.textContent=m[1];b.onclick=function(){if(m[0]==='pur')BUY.v=null;go(m[0])};nav.insertBefore(b,co)});
  var shopBtns=nav.querySelectorAll('button[data-a="shop"]'),lastShop=shopBtns[shopBtns.length-1],qb=document.createElement('button');qb.dataset.p='qc';qb.dataset.a='shop';qb.textContent='คุณภาพ / งานเสีย';qb.onclick=function(){go('qc')};if(lastShop)lastShop.insertAdjacentElement('afterend',qb);else nav.insertBefore(qb,co);
- var _q=draw;draw=function(){var R={pur:purPage,outs:outsPage,sup:supPage,qc:qcPage}[page];
-  if(R){document.body.classList.remove('apps');var n=document.querySelector('nav'),app=page==='qc'?'shop':'buy';n.dataset.app=app;$('#appn').textContent=app==='buy'?'จัดซื้อ':'หน้าโรงงาน';n.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x.dataset.p===page)});R();return}
-  _q();
+ regPage('pur','buy',function(){purPage()});regPage('outs','buy',function(){outsPage()});regPage('sup','buy',function(){supPage()});regPage('qc','shop',function(){qcPage()});
+  DRAWAFTER.push(function(){
   /* หน้างาน: ปุ่มแจ้งงานเสีย + งานที่อยู่ข้างนอก */
   if(page==='job'){var j=J[cur];if(j&&!document.getElementById('jqc')){var anc=document.getElementById('jdw')||document.getElementById('jai');if(anc){var b=document.createElement('button');b.className='btn';b.id='jqc';b.textContent='⚠ แจ้งงานเสีย';b.onclick=function(){qcForm({job:j.id})};anc.insertAdjacentElement('afterend',b)}
    var os=OUTS.filter(function(o){return o.job===j.id&&!o.back}),top=document.querySelector('#v .top');if(os.length&&top)top.insertAdjacentHTML('afterend','<div class="note">ส่งงานนอกอยู่ '+os.length+' รายการ: '+os.map(function(o){return esc((o.item||'ทั้งงาน')+' → '+supName(o.sup)+' ('+o.work+') กำหนดรับคืน '+zdm(o.due))}).join(' · ')+'</div>')}}
   /* แดชบอร์ด: เตือนของ/งานนอกเลยกำหนด */
   if(page==='sum'&&!document.getElementById('dbuy')){var lo=OUTS.filter(function(o){return outsSt(o)==='late'}),lp=PURS.filter(function(p){return p.st==='ordered'&&p.need&&p.need<ZT}),df=document.getElementById('dar')||document.getElementById('dfin');
-   if((lo.length||lp.length)&&df)df.insertAdjacentHTML('afterend','<div id="dbuy" class="note" style="background:var(--red-bg);color:var(--red);cursor:pointer" onclick="go(\''+(lo.length?'outs':'pur')+'\')">'+(lo.length?'งานส่งนอกเลยกำหนดรับคืน '+lo.length+' รายการ':'')+(lo.length&&lp.length?' · ':'')+(lp.length?'ของที่สั่งซื้อยังไม่มาส่ง '+lp.length+' ใบ':'')+' → ดูที่จัดซื้อ</div>')}}})();
+   if((lo.length||lp.length)&&df)df.insertAdjacentHTML('afterend','<div id="dbuy" class="note" style="background:var(--red-bg);color:var(--red);cursor:pointer" onclick="go(\''+(lo.length?'outs':'pur')+'\')">'+(lo.length?'งานส่งนอกเลยกำหนดรับคืน '+lo.length+' รายการ':'')+(lo.length&&lp.length?' · ':'')+(lp.length?'ของที่สั่งซื้อยังไม่มาส่ง '+lp.length+' ใบ':'')+' → ดูที่จัดซื้อ</div>')}})})();
 
 /* ===== add30b: กำไรต่องาน (ต่อ PO) — วัสดุจากขนาดในแบบ + ระยะเผื่อกลึง/ตัด + เผื่องานเสีย · ค่าแรง/โสหุ้ยเฉลี่ยจากทั้งเดือน ===== */
 var JC_MAT={'SUS304':7.93,'SUS303':7.93,'SUS316':7.98,'เหล็ก (S45C/SS400)':7.85,'เหล็กเครื่องมือ (SKD11/SKD61)':7.70,'อลูมิเนียม':2.70,'ทองเหลือง':8.50,'ทองแดง':8.96,'พลาสติก POM':1.41,'พลาสติก PE/ไนลอน':1.14};
@@ -3200,12 +3210,12 @@ function jcPage(){var ym=JCV.ym,s=jcSet(),R=jcMonth(ym),T={rev:0,mat:0,out:0,lab
  document.querySelectorAll('[data-jk]').forEach(function(e){e.onclick=function(ev){ev.stopPropagation()};e.onchange=function(){var j=jobById(e.dataset.jj),it=j.items[+e.dataset.jk],f=e.dataset.jf;it.mt=it.mt||{m:'',sh:'bar'};it.mt.ai=0;it.mt.man=1;it.mt[f]=(f==='m'||f==='sh')?e.value:(parseFloat(e.value)||null);stSave();re()}})}
 (function(){var a=APPS.filter(function(x){return x.k==='sum'})[0];a.m.push(['jc','กำไรต่องาน']);PAPP.jc='sum';VALID.push('jc');
  var nav=document.querySelector('nav'),pb=nav.querySelector('button[data-p="pl"]'),b=document.createElement('button');b.dataset.p='jc';b.dataset.a='sum';b.textContent='กำไรต่องาน';b.onclick=function(){go('jc')};if(pb)pb.insertAdjacentElement('afterend',b);
- var _q=draw;draw=function(){if(page==='jc'){document.body.classList.remove('apps');var n=document.querySelector('nav');n.dataset.app='sum';$('#appn').textContent='สรุปภาพรวม';n.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x.dataset.p===page)});jcPage();return}_q()}})();
+ regPage('jc','sum',function(){jcPage()})})();
 
 /* ===== add30c: เอาหน้า "ภาระงานโรงงาน" ออก ===== */
 (function(){var a=APPS.filter(function(x){return x.k==='shop'})[0];a.m=a.m.filter(function(m){return m[0]!=='cap'});
  var b=document.querySelector('nav button[data-p="cap"]');if(b)b.remove();
- var _d=draw;draw=function(){if(page==='cap'){page='floor';if(location.hash!=='#floor')location.hash='floor'}_d()}})();
+ PAGEREDIR.cap='floor'})();
 
 /* ===== add31a: ทะเบียนของสิ้นเปลือง (ดอกต๊าป ดอกสว่าน มีดกลึง น็อต ลวดเชื่อม) — ไม่ต้องเบิกเข้าออก นับเมื่อสะดวก / กดใกล้หมด / สั่งซื้อจากรายการ ===== */
 var CONS=[];
@@ -3215,8 +3225,7 @@ var CONV={f:'all',q:'',sel:{}};
  var _a=stApply;stApply=function(o){_a(o);if(o.CONS){CONS.length=0;[].push.apply(CONS,o.CONS)}};
  var _r=sbRows;sbRows=function(o){var r=_r(o);(o.CONS||[]).forEach(function(it){r['cons|'+it.id]=it});return r};
  var _k=sbApplyKey;sbApplyKey=function(kind,id,d,del){if(kind!=='cons')return _k(kind,id,d,del);
-  var i=CONS.findIndex(function(x){return String(x.id)===String(id)});if(del){if(i>-1)CONS.splice(i,1)}else if(i>-1)CONS[i]=d;else CONS.push(d)};
- var src=sbPush.toString();if(src.indexOf('|ncr)\\|')>-1)sbPush=eval('('+src.split('|ncr)\\|').join('|ncr|cons)\\|')+')')})();
+  var i=CONS.findIndex(function(x){return String(x.id)===String(id)});if(del){if(i>-1)CONS.splice(i,1)}else if(i>-1)CONS[i]=d;else CONS.push(d)};})();
 function consNum(v){v=String(v==null?'':v).replace(/,/g,'').trim();if(v==='')return '';var n=parseFloat(v);return isNaN(n)?'':n}
 function consLow(c){return !!c.low||(c.q!==''&&c.q!=null&&c.min!==''&&c.min!=null&&+c.q<=+c.min)}
 function consLabel(c){return (c.n||'')+(c.sz?' '+c.sz:'')}
@@ -3271,10 +3280,9 @@ function consReceive(p){if(p.consIn)return 0;var n=0;(p.items||[]).forEach(funct
 /* เมนู + แดชบอร์ด */
 (function(){var a=APPS.filter(function(x){return x.k==='buy'})[0];if(a){a.m.push(['cons','ของสิ้นเปลือง']);a.d='ใบสั่งซื้อ · ส่งงานนอก · ผู้ขาย · ของสิ้นเปลือง'}PAPP.cons='buy';VALID.push('cons');
  var nav=document.querySelector('nav'),sb=nav.querySelector('button[data-p="sup"]'),b=document.createElement('button');b.dataset.p='cons';b.dataset.a='buy';b.textContent='ของสิ้นเปลือง';b.onclick=function(){go('cons')};if(sb)sb.insertAdjacentElement('afterend',b);else nav.insertBefore(b,nav.querySelector('.co'));
- var _q=draw;draw=function(){if(page==='cons'){document.body.classList.remove('apps');var n=document.querySelector('nav');n.dataset.app='buy';$('#appn').textContent='จัดซื้อ';n.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x.dataset.p===page)});consPage();return}
-  _q();
+ regPage('cons','buy',function(){consPage()});DRAWAFTER.push(function(){
   if(page==='sum'&&!document.getElementById('dcons')){var lo=CONS.filter(consLow),df=document.getElementById('dbuy')||document.getElementById('dar')||document.getElementById('dfin');
-   if(lo.length&&df)df.insertAdjacentHTML('afterend','<div id="dcons" class="note" style="background:var(--amber-bg);cursor:pointer" onclick="CONV.f=\'low\';go(\'cons\')">ของสิ้นเปลืองใกล้หมด '+lo.length+' รายการ: '+lo.slice(0,5).map(function(c){return esc(consLabel(c))}).join(', ')+(lo.length>5?' …':'')+' → สั่งซื้อ</div>')}}})();
+   if(lo.length&&df)df.insertAdjacentHTML('afterend','<div id="dcons" class="note" style="background:var(--amber-bg);cursor:pointer" onclick="CONV.f=\'low\';go(\'cons\')">ของสิ้นเปลืองใกล้หมด '+lo.length+' รายการ: '+lo.slice(0,5).map(function(c){return esc(consLabel(c))}).join(', ')+(lo.length>5?' …':'')+' → สั่งซื้อ</div>')}})})();
 
 /* ===== add31b: ชื่อแบบบรรทัดที่ 2 (it.th) — Interroll: ชื่อชิ้นงานตัวหนาใต้เลขแบบใน PO (AI อ่านจากเมล) ขึ้นบรรทัดใหม่ในเอกสาร
    ชื่อไทยเดิม (มีอักษรไทย) ยังต่อท้ายบรรทัดเดียวกันเหมือนเดิม ===== */
@@ -3354,8 +3362,7 @@ var MNT_U={d:['วัน',1],w:['สัปดาห์',7],m:['เดือน',
  var _a=stApply;stApply=function(o){_a(o);if(o.MNT){MNT.length=0;[].push.apply(MNT,o.MNT)}};
  var _r=sbRows;sbRows=function(o){var r=_r(o);(o.MNT||[]).forEach(function(it){r['mnt|'+it.id]=it});return r};
  var _k=sbApplyKey;sbApplyKey=function(kind,id,d,del){if(kind!=='mnt')return _k(kind,id,d,del);
-  var i=MNT.findIndex(function(x){return String(x.id)===String(id)});if(del){if(i>-1)MNT.splice(i,1)}else if(i>-1)MNT[i]=d;else MNT.push(d)};
- var src=sbPush.toString();if(src.indexOf('|cons)\\|')>-1)sbPush=eval('('+src.split('|cons)\\|').join('|cons|mnt)\\|')+')')})();
+  var i=MNT.findIndex(function(x){return String(x.id)===String(id)});if(del){if(i>-1)MNT.splice(i,1)}else if(i>-1)MNT[i]=d;else MNT.push(d)};})();
 function mntAdd(d,n,u){if(!d||!(+n>0))return '';var t=new Date(d+'T00:00:00');n=+n;
  if(u==='m'||u==='y'){var dd=t.getDate();t.setDate(1);t.setMonth(t.getMonth()+(u==='y'?12*n:n));var last=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();t.setDate(Math.min(dd,last))}else t.setDate(t.getDate()+n*(MNT_U[u]||MNT_U.d)[1]);
  return t.getFullYear()+'-'+pad(t.getMonth()+1,2)+'-'+pad(t.getDate(),2)}
@@ -3474,10 +3481,9 @@ function findPg(){var q=FINDV.q,G=findRun(q),n=G.reduce(function(s,g){return s+g
   var due=mntDue().length;l.insertAdjacentHTML('afterbegin','<input class="tx" id="lfq" placeholder="🔍 ค้นหาทุกอย่าง: เลข PO, เลขแบบ, ลูกค้า, ใบกำกับ …" autocomplete="off" style="width:100%;max-width:560px;display:block;margin:0 auto 6px;font-size:16px;padding:10px 14px;border-radius:12px">');
   var i=$('#lfq');i.oninput=function(){FINDV.q=i.value;if(findNorm(i.value).length>=2)go('find')};
   if(due){var t=document.querySelector('.tile[data-app="shop"]');if(t&&!t.querySelector('.bdg'))t.insertAdjacentHTML('afterbegin','<span class="bdg">'+due+'</span>')}};
- var _q=draw;draw=function(){if(page==='mnt'||page==='find'){document.body.classList.remove('apps');var n=document.querySelector('nav');n.dataset.app=page==='mnt'?'shop':'';$('#appn').textContent=page==='mnt'?'หน้าโรงงาน':'ค้นหาทั้งหมด';n.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x.dataset.p===page)});if(page==='mnt')mntPage();else findPg();return}
-  _q();
+ regPage('mnt','shop',function(){mntPage()});regPage('find','',function(){findPg()},'ค้นหาทั้งหมด');DRAWAFTER.push(function(){
   if(page==='sum'&&!document.getElementById('dmnt')){var du=mntDue(),df=document.getElementById('dcons')||document.getElementById('dbuy')||document.getElementById('dar')||document.getElementById('dfin');
-   if(du.length&&df){var lt=du.filter(function(x){return mntSt(x)==='late'}).length;df.insertAdjacentHTML('afterend','<div id="dmnt" class="note" style="background:'+(lt?'var(--red-bg)':'var(--amber-bg)')+';cursor:pointer" onclick="MNTV.f=\'due\';go(\'mnt\')">ซ่อมบำรุง/สอบเทียบ ถึงกำหนด '+du.length+' รายการ'+(lt?' (เลยกำหนด '+lt+')':'')+': '+du.slice(0,4).map(function(x){return esc(x.n+' · '+x.task)}).join(', ')+(du.length>4?' …':'')+' →</div>')}}}})();
+   if(du.length&&df){var lt=du.filter(function(x){return mntSt(x)==='late'}).length;df.insertAdjacentHTML('afterend','<div id="dmnt" class="note" style="background:'+(lt?'var(--red-bg)':'var(--amber-bg)')+';cursor:pointer" onclick="MNTV.f=\'due\';go(\'mnt\')">ซ่อมบำรุง/สอบเทียบ ถึงกำหนด '+du.length+' รายการ'+(lt?' (เลยกำหนด '+lt+')':'')+': '+du.slice(0,4).map(function(x){return esc(x.n+' · '+x.task)}).join(', ')+(du.length>4?' …':'')+' →</div>')}}})})();
 
 var h0=location.hash.slice(1);if(VALID.indexOf(h0)>-1)page=h0;
 draw();
