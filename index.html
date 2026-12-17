@@ -765,12 +765,12 @@ var EM=[
 {id:5,from:'คุณวิชัย (สยามออโตเมชั่น)',subj:'Fwd: ขอราคาเพลาและแผ่นยึด',got:'ดึงรอบ 12:00',at:'วันนี้ 11:48',snip:'ส่งซ้ำอีกครั้งเผื่อไม่ได้รับ',type:'dup',conf:99,why:'ไฟล์แนบเหมือนอีเมล "ขอราคาเพลาและแผ่นยึด" เมื่อ 10:42 ทุกไฟล์',att:'SH-30x150_rev.pdf, plate-A4-new.pdf, BUSH-40-35.pdf',cust:'บจก. สยามออโตเมชั่น',items:[]},
 {id:6,from:'ร้านเหล็กไทย (โปรโมชัน)',subj:'โปรโมชันเหล็กแผ่นสแตนเลส ธันวาคม',got:'ดึงรอบ 12:00',at:'เมื่อวาน 20:05',snip:'ลดสูงสุด 15% เมื่อสั่งครบ 1 ตัน',type:'other',conf:94,why:'โฆษณา ไม่มีไฟล์แบบ ไม่มีคำขอราคา',att:'',cust:'',items:[]}];
 var ENEW=[{id:7,from:'คุณสมศักดิ์ (บางพลี เมทัล)',subj:'ขอราคาแผ่นตัดเลเซอร์ด่วน',got:'ดึงเอง (ปุ่มดึงตอนนี้)',at:'เมื่อสักครู่',snip:'ต้องการราคาก่อนพรุ่งนี้เช้าครับ',type:'rfq',conf:95,why:'พบคำว่า "ขอราคา" และมีไฟล์แบบแนบ',att:'LC-500x500.pdf',cust:'หจก. บางพลี เมทัล',items:[{n:'LC-500x500',q:10,m:{no:'DWG-0275',s:82},fn:'LC-500x500.pdf'}]}];
-function mailPending(){return EM.filter(function(e){return !e.done&&(e.type==='rfq'||e.type==='po'||e.type==='unsure')}).length}
+function mailPending(){return EM.filter(function(e){return !e.done&&(e.type==='rfq'||e.type==='po'||e.type==='unsure'||e.type==='discount')}).length}
 var _d0=draw;draw=function(){_d0();var b=document.querySelector('nav button[data-p="mail"]');if(b){var n=mailPending();b.innerHTML='อีเมลเข้า'+(n?'<span class="bdg">'+n+'</span>':'')}};
 function sugg(m){var d=byNo(m.no),l=last(d);return '<span class="pill green">'+(m.s>=100?'ชื่อตรง ':'คล้าย ')+d.no+' ('+m.s+'%)</span><div class="mute">ล่าสุด '+l[0].split('-').reverse().join('/')+' · '+fmt(l[4])+' บาท/ชิ้น · '+esc((d.rt||[]).join(' → '))+'</div>'}
 function itemRows(em){return em.items.map(function(it){return '<tr><td><b>'+esc(it.n)+'</b><div class="mute">'+esc(it.fn||'')+'</div></td><td class="r">'+it.q+'</td><td>'+(it.m?sugg(it.m):'<span class="pill gray">แบบใหม่ ไม่เคยทำ</span>')+'</td></tr>'}).join('')}
 function emCard(em){
- var T={rfq:['ใบขอราคา','amber'],po:['PO สั่งซื้อ','blue'],unsure:['AI ไม่แน่ใจ','red'],other:['ไม่เกี่ยวกับงาน','gray'],dup:['อีเมลซ้ำ','gray']}[em.type];
+ var T={rfq:['ใบขอราคา','amber'],po:['PO สั่งซื้อ','blue'],discount:['ขอส่วนลด','red'],unsure:['AI ไม่แน่ใจ','red'],other:['ไม่เกี่ยวกับงาน','gray'],dup:['อีเมลซ้ำ','gray']}[em.type];
  var ci=em.cust?(CU.indexOf(em.cust)>-1?'ลูกค้า: <b>'+esc(em.cust)+'</b> <span class="pill green">ตรงกับรายชื่อ</span>':'ลูกค้า: <b>'+esc(em.cust)+'</b> <span class="pill amber">ลูกค้าใหม่ ยังไม่มีในรายชื่อ</span>'):'';ci+=custPick(em);
  var h='<div class="card" style="padding:16px;margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b style="font-size:17px">'+esc(em.subj)+'</b><div class="mute">'+esc(em.from)+' · '+em.at+' · '+em.got+'</div></div><div><span class="pill '+T[1]+'">'+T[0]+'</span> <span class="mute">มั่นใจ '+em.conf+'%</span></div></div>';
  h+='<p style="margin:8px 0">'+esc(em.snip)+'</p><div class="mute">AI: '+esc(em.why)+'</div>'+(em.att?'<div class="mute">ไฟล์แนบ: '+esc(em.att)+'</div>':'')+(ci?'<div style="margin-top:6px">'+ci+'</div>':'');
@@ -782,16 +782,17 @@ function emCard(em){
  else if(em.type==='rfq')h+='<button class="btn p" data-e="mk" data-id="'+em.id+'">สร้างงาน · รอตีราคา</button><button class="btn" data-e="no" data-id="'+em.id+'">ไม่ใช่ใบขอราคา</button>';
  else if(em.type==='unsure')h+='<button class="btn p" data-e="mk" data-id="'+em.id+'">เป็นใบขอราคา · สร้างงาน</button><button class="btn" data-e="no" data-id="'+em.id+'">ไม่ใช่ ข้ามไป</button>';
  else if(em.type==='po'){var qj=J.filter(function(j){return j.id===em.qt})[0];h+=(qj?'<button class="btn p" data-e="po" data-id="'+em.id+'">ผูกกับ '+em.qt+' แล้วไปหน้า Approve</button>':'<span class="mute">ไม่พบใบเสนอราคาที่ตรงกัน</span>')+'<button class="btn" data-e="no" data-id="'+em.id+'">ไม่ใช่ PO</button>'}
+ else if(em.type==='discount')h+=dqButtons(em)
  else if(em.type==='dup')h+='<button class="btn" data-e="mk2" data-id="'+em.id+'">ไม่ซ้ำ ดึงมาเป็นใบขอราคา</button>';
  else h+='<span class="mute">ระบบข้ามอีเมลนี้ ไม่สร้างงาน</span>';
  return h+'</div></div>'}
 function mailPage(){
- var si=slotInfo(),pend=EM.filter(function(e){return !e.done&&(e.type==='rfq'||e.type==='po')}),uns=EM.filter(function(e){return !e.done&&e.type==='unsure'}),dn=EM.filter(function(e){return e.done}),sk=EM.filter(function(e){return !e.done&&(e.type==='other'||e.type==='dup')});
- var L={pending:pend,unsure:uns,done:dn,skip:sk}[MF];
+ var si=slotInfo(),pend=EM.filter(function(e){return !e.done&&(e.type==='rfq'||e.type==='po')}),uns=EM.filter(function(e){return !e.done&&e.type==='unsure'}),dn=EM.filter(function(e){return e.done}),sk=EM.filter(function(e){return !e.done&&(e.type==='other'||e.type==='dup')}),dsc=EM.filter(function(e){return !e.done&&e.type==='discount'});
+ var L={pending:pend,discount:dsc,unsure:uns,done:dn,skip:sk}[MF]||pend;
  var h='<div class="top"><div><h1>อีเมลเข้า</h1><p class="sub">AI อ่านอีเมลที่มีใบขอราคาและ PO แล้วดึงชื่อแบบมาให้ คนตีราคาแค่ตรวจแล้วพิมพ์ราคา</p></div><button class="btn p" id="mf">ดึงตอนนี้</button></div>';
  h+='<div class="card" style="padding:14px;margin-bottom:12px;display:flex;gap:18px;flex-wrap:wrap;align-items:center"><div><div class="mute">ดึงอัตโนมัติวันละ 2 รอบ (เวลาไทย)</div><div><input class="tx" type="time" id="s1" value="'+SCH[0]+'" style="width:auto"> และ <input class="tx" type="time" id="s2" value="'+SCH[1]+'" style="width:auto"></div></div><div><div class="mute">ดึงล่าสุด</div><b>'+si.last+'</b></div><div><div class="mute">รอบถัดไป</div><b>'+si.next+'</b></div></div>';
  if(MMSG)h+='<div class="note" style="background:var(--pri-bg);color:var(--pri-d)">'+esc(MMSG)+'</div>';
- h+='<div class="chips">'+[['pending','รอดำเนินการ',pend.length],['unsure','AI ไม่แน่ใจ',uns.length],['done','ทำแล้ว',dn.length],['skip','ข้าม / ซ้ำ',sk.length]].map(function(c){return '<button class="chip '+(MF===c[0]?'on':'')+'" data-mf="'+c[0]+'">'+c[1]+'<b>'+c[2]+'</b></button>'}).join('')+'</div>';
+ h+='<div class="chips">'+[['pending','รอดำเนินการ',pend.length],['discount','ขอส่วนลด',dsc.length],['unsure','AI ไม่แน่ใจ',uns.length],['done','ทำแล้ว',dn.length],['skip','ข้าม / ซ้ำ',sk.length]].map(function(c){return '<button class="chip '+(MF===c[0]?'on':'')+'" data-mf="'+c[0]+'">'+c[1]+'<b>'+c[2]+'</b></button>'}).join('')+'</div>';
  h+=L.length?L.map(emCard).join(''):'<div class="card" style="padding:18px"><span class="mute">ไม่มีอีเมลในกลุ่มนี้</span></div>';
  $('#v').innerHTML=h;MMSG='';
  document.querySelectorAll('[data-mf]').forEach(function(b){b.onclick=function(){MF=b.dataset.mf;mailPage()}});
@@ -1333,6 +1334,7 @@ function repPage(){var act=J.filter(function(j){return j.st==='active'}),pcs=0;a
  late.sort(function(a,b){return a.d-b.d}).forEach(function(o){rows.push(['ตัดสินใจ','<b>'+esc(o.j.id)+'</b> '+esc(o.j.cust)+' PO '+esc(o.j.po||'–'),'เลยกำหนด '+Math.abs(o.d)+' วันทำงาน · ทำแล้ว '+o.p+'%','โทรแจ้งลูกค้า / เร่งงาน / เลื่อนส่ง'])});
  soon.forEach(function(o){rows.push(['ตัดสินใจ','<b>'+esc(o.j.id)+'</b> '+esc(o.j.cust)+' PO '+esc(o.j.po||'–'),'ส่งใน '+o.d+' วัน · ทำแล้ว '+o.p+'%','เช็คคิวขั้นตอนที่ค้าง / เพิ่มคน'])});
  stale.forEach(function(s){rows.push(['ติดตาม','<b>'+esc(s.j.id)+'</b> '+esc(s.j.cust),'ส่งใบเสนอราคาแล้ว '+s.n+' วันทำงาน ยังไม่มี PO','โทรถามลูกค้า (ยังไม่ปิดงานเอง)'])});
+ EM.filter(function(e){return !e.done&&e.type==='discount'}).forEach(function(e){rows.push(['ตัดสินใจ',esc(e.subj),'ลูกค้า '+esc(e.cust||'')+' ขอส่วนลด'+(e.dreq&&e.dreq.pct?' ~'+e.dreq.pct+'%':''),'เปิดอีเมลอ่าน แล้วตัดสินใจตอบลูกค้า'])});
  EM.filter(function(e){return !e.done&&e.type==='unsure'}).forEach(function(e){rows.push(['ตรวจสอบ',esc(e.subj),'AI ไม่แน่ใจว่าเป็นใบขอราคาหรือไม่','เปิดอ่านแล้วเลือก'])});
  h+=rows.length?'<div class="tw"><table><thead><tr><th>ประเภท</th><th>เรื่อง</th><th>สถานการณ์</th><th>ขั้นต่อไป</th></tr></thead><tbody>'+rows.map(function(r){return '<tr><td><span class="pill '+(r[0]==='ตัดสินใจ'?'red':'amber')+'">'+r[0]+'</span></td><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+r[3]+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="mute">ไม่มีเรื่องที่ต้องตัดสินใจวันนี้</div>';
  h+='<h3>คิวแต่ละขั้นตอน</h3><div class="tw"><table><thead><tr><th>ขั้นตอน</th><th class="r">ชิ้นค้าง</th><th class="r">คิว (วันทำงาน)</th></tr></thead><tbody>'+ROUTE_ALL.filter(function(g){return bl[g]>0}).map(function(g){return '<tr><td>'+g+'</td><td class="r">'+bl[g]+'</td><td class="r">'+(bl[g]/CAPS[g]).toFixed(1)+'</td></tr>'}).join('')+'</tbody></table></div>';
@@ -1746,7 +1748,8 @@ function nrm(s){return String(s||'').toUpperCase().replace(/[–—−]/g,'-').r
 function pageHasName(txt,name){var h=nrm(txt),n=nrm(name);if(!n)return false;var i=-1;
  while((i=h.indexOf(n,i+1))>-1){var pv=i>0?h.charAt(i-1):'',nx=h.charAt(i+n.length),n2=h.charAt(i+n.length+1);
   if(/[0-9A-Z]/.test(pv))continue;if(/[0-9A-Z]/.test(nx))continue;if(nx==='.'&&/[0-9]/.test(n2))continue;return true}return false}
-function isDrawFile(p){return /(_-_|แบบ|dwg|draw)/i.test(String(p).split('/').pop())}
+function fkOf(p){for(var i=0;i<EM.length;i++){var f=EM[i].fk;if(f&&f[p])return f[p]}return ''}
+function isDrawFile(p){var k=fkOf(p);if(k==='drawing')return true;if(k==='po'||k==='other')return false;return /(_-_|แบบ|dwg|draw)/i.test(String(p).split('/').pop())}
 function fileLabel(p){var n=String(p).split('/').pop();return isDrawFile(p)?n.replace(/_-_/g,' - แบบ ')+' · แบบ':n+' · ใบสั่งซื้อ (PO)'}
 function findPage(name,paths){var dr=paths.filter(isDrawFile),ord=dr.length?dr:paths,seq=Promise.resolve(null);
  ord.forEach(function(p){seq=seq.then(function(f){if(f)return f;return pdfTexts(p).then(function(t){for(var i=0;i<t.length;i++)if(pageHasName(t[i],name))return{path:p,page:i+1};return null}).catch(function(){return null})})});return seq}
@@ -2691,6 +2694,25 @@ var LOGO_URI='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAXMAAADTCAIAAAD8s2Sf
 function migCo(){if(/0-0000-00000-00-0/.test(TPL.co||'')||!String(TPL.co||'').trim())TPL.co='บริษัท ไทยทีเอส เอ็นจิเนียริ่ง จำกัด\n289/2 หมู่ 8 ตำบลบางบ่อ อำเภอบางบ่อ จังหวัดสมุทรปราการ 10560\nTel : 080-5464564 , 094-2251939\nE-mail : mkaewjaiengi@msn.com\nเลขประจำตัวผู้เสียภาษี 0115562000104 / สำนักงานใหญ่'}
 migCo();
 (function(){var st=document.createElement('style');st.id='alg';st.textContent='.alg{height:19mm;width:auto;display:block;flex:none}.aa{font-size:9pt!important;line-height:1.3}.ah>div:first-child{min-width:0;flex:1}.ah .ar{flex:none}.ah .at{white-space:nowrap}';document.head.appendChild(st)})();
+
+/* ===== add28a: อีเมลขอส่วนลด + แยกไฟล์แบบ/PO ตามเนื้อหา (AI) แก้เองได้ ===== */
+function normC(x){return String(x||'').replace(/\s+/g,'').replace(/^(บริษัท|บจก\.?|หจก\.?|ห้างหุ้นส่วนจำกัด)/,'').replace(/(จำกัด|\(มหาชน\))$/,'').toLowerCase()}
+function dqFind(em){var q=String((em.dreq&&em.dreq.qref)||'').replace(/\s+/g,'').toUpperCase(),out=[];
+ if(q.length>=4)J.forEach(function(j){if(String(qNo(j)).toUpperCase().replace(/\s+/g,'').indexOf(q)>-1||String(j.id).toUpperCase().indexOf(q)>-1)out.push(j)});
+ if(out.length)return out;var c=normC(em.cust);if(!c)return[];
+ return J.filter(function(j){var k=normC(j.cust);return k&&(k.indexOf(c)>-1||c.indexOf(k)>-1)&&(j.st==='waitpo'||j.st==='pricing')}).slice(0,3)}
+function dqButtons(em){var js=dqFind(em),h='';
+ if(em.dreq&&(em.dreq.pct||em.dreq.qref))h+='<div class="mute" style="width:100%">'+(em.dreq.pct?'ลูกค้าขอลดประมาณ <b>'+esc(String(em.dreq.pct))+'%</b> ':'')+(em.dreq.qref?'· อ้างถึงใบเสนอราคา <b>'+esc(em.dreq.qref)+'</b>':'')+'</div>';
+ if(js.length)js.forEach(function(j){h+='<button class="btn p" data-dq="'+esc(j.id)+'">เปิดใบเสนอราคา '+esc(qNo(j))+'</button>'});else h+='<span class="mute">ไม่พบใบเสนอราคาที่ตรงกัน ค้นหาเองที่หน้าตีราคา/งาน</span>';
+ return h+'<button class="btn" data-dk="'+em.id+'">ตอบลูกค้าแล้ว</button><button class="btn" data-e="no" data-id="'+em.id+'">ไม่ใช่ขอส่วนลด</button>'}
+(function(){var _e=emCard;emCard=function(em){var h=_e(em);if(em.type==='dup'||!(em.files||[]).length)return h;
+ var chips=(em.files||[]).map(function(p){var d=isDrawFile(p),n=String(p).split('/').pop();return '<button type="button" class="btn" style="padding:3px 10px;font-size:12px" data-fk="'+esc(p)+'" data-ei="'+em.id+'" title="กดเพื่อสลับระหว่างแบบ / PO">'+esc(n)+' · <b>'+(d?'แบบ':'PO')+'</b></button>'}).join(' ');
+ var tail='</div></div>';var i=h.lastIndexOf('<div class="bar"');if(i<0)return h;
+ return h.slice(0,i)+'<div style="margin-top:8px" class="noprint"><span class="mute">ไฟล์ (AI แยกจากเนื้อหา กดสลับได้ถ้าผิด): </span>'+chips+'</div>'+h.slice(i)}})();
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button[data-dq],button[data-dk],button[data-fk]');if(!b)return;
+ if(b.dataset.dq){var j=J.filter(function(x){return x.id===b.dataset.dq})[0];if(j){cur=J.indexOf(j);sel=0;go('job')}return}
+ if(b.dataset.dk){var em=EM.filter(function(x){return String(x.id)===b.dataset.dk})[0];if(em){em.done=true;em.why=(em.why||'')+' · ตอบลูกค้าแล้ว';stSave();mailPage()}return}
+ if(b.dataset.fk){var em2=EM.filter(function(x){return String(x.id)===b.dataset.ei})[0];if(em2){em2.fk=em2.fk||{};em2.fk[b.dataset.fk]=isDrawFile(b.dataset.fk)?'po':'drawing';stSave();var y=window.scrollY;mailPage();window.scrollTo(0,y)}}},true);
 
 var h0=location.hash.slice(1);if(VALID.indexOf(h0)>-1)page=h0;
 draw();
