@@ -678,7 +678,7 @@ var ENEW=[];
 function mailPending(){return EM.filter(function(e){return !e.done&&(e.type==='rfq'||e.type==='po'||e.type==='unsure'||e.type==='discount')}).length}
 var _d0=draw;draw=function(){_d0();var b=document.querySelector('nav button[data-p="mail"]');if(b){var n=mailPending();b.innerHTML='อีเมลเข้า'+(n?'<span class="bdg">'+n+'</span>':'')}};
 function sugg(m){var d=byNo(m.no),l=last(d);return '<span class="pill green">'+(m.s>=100?'ชื่อตรง ':'คล้าย ')+d.no+' ('+m.s+'%)</span><div class="mute">ล่าสุด '+l[0].split('-').reverse().join('/')+' · '+fmt(l[4])+' บาท/ชิ้น · '+esc((d.rt||[]).join(' → '))+'</div>'}
-function itemRows(em){return em.items.map(function(it){return '<tr><td><b>'+esc(it.n)+'</b>'+partsHtml(it)+'<div class="mute">'+esc(it.fn||'')+'</div></td><td class="r">'+it.q+'</td><td>'+(it.m?sugg(it.m):'<span class="pill gray">แบบใหม่ ไม่เคยทำ</span>')+'</td></tr>'}).join('')}
+function itemRows(em){return em.items.map(function(it){return '<tr><td><b>'+esc(it.n)+'</b>'+(it.th?'<div style="font-weight:600">'+esc(it.th)+'</div>':'')+partsHtml(it)+'<div class="mute">'+esc(it.fn||'')+'</div></td><td class="r">'+it.q+'</td><td>'+(it.m?sugg(it.m):'<span class="pill gray">แบบใหม่ ไม่เคยทำ</span>')+'</td></tr>'}).join('')}
 function emCard(em){
  var T={rfq:['ใบขอราคา','amber'],po:['PO สั่งซื้อ','blue'],discount:['ขอส่วนลด','red'],unsure:['AI ไม่แน่ใจ','red'],other:['ไม่เกี่ยวกับงาน','gray'],dup:['อีเมลซ้ำ','gray']}[em.type];
  var ci=em.cust?(CU.indexOf(em.cust)>-1?'ลูกค้า: <b>'+esc(em.cust)+'</b> <span class="pill green">ตรงกับรายชื่อ</span>':'ลูกค้า: <b>'+esc(em.cust)+'</b> <span class="pill amber">ลูกค้าใหม่ ยังไม่มีในรายชื่อ</span>'):'';ci+=custPick(em);
@@ -714,7 +714,7 @@ function emAct(a,id){var em=EM.filter(function(e){return e.id===id})[0];if(!em)r
  else if(a==='mk2'){em.type='rfq';em.why='คนตรวจแล้วระบุว่าไม่ซ้ำ'}
  else if(a==='mk'){var no=String(J.length+1).padStart(3,'0'),id2='QT-'+ZT.slice(2,4)+ZT.slice(5,7)+'-'+no;if(CU.indexOf(em.cust)<0)CU.push(em.cust);
   J.unshift({id:id2,cust:em.cust,ref:'อีเมล วันนี้ – '+em.subj,src:'email',st:'pricing',due:'',po:'',recv:ZT,doc:'tax',route:ROUTE_DEF.slice(),
-   items:em.items.map(function(it,k){var r=it.m?(byNo(it.m.no).rt||null):routeFor(it.n);return{n:it.n,parts:it.parts&&it.parts.length?it.parts.slice():undefined,sz:'',q:it.q,p:null,s:0,f:it.fn||'',r:r?r.slice():null,k:k,m:it.m?{no:it.m.no,s:it.m.s,fn:it.fn||it.n}:undefined}})});
+   items:em.items.map(function(it,k){var r=it.m?(byNo(it.m.no).rt||null):routeFor(it.n);return{n:it.n,th:it.th||undefined,parts:it.parts&&it.parts.length?it.parts.slice():undefined,sz:'',q:it.q,p:null,s:0,f:it.fn||'',r:r?r.slice():null,k:k,m:it.m?{no:it.m.no,s:it.m.s,fn:it.fn||it.n}:undefined}})});
   em.done=true;em.jid=id2;MMSG='สร้างงาน '+id2+' แล้ว สถานะ รอตีราคา · แบบที่เจอในคลังขึ้นข้อเสนอให้คนตีราคาแล้ว'}
  else if(a==='po'){var j=J.filter(function(x){return x.id===em.qt})[0];j.po=em.po;j.due=em.due||j.due;em.done=true;em.jid=j.id;cur=J.indexOf(j);sel=0;go('job');return}
  else if(a==='open'){var jj=J.filter(function(x){return x.id===em.jid})[0];cur=J.indexOf(jj);sel=0;go('job');return}
@@ -1517,7 +1517,7 @@ sbInit();
   var cust=(em.cust||'').trim()||'ไม่ระบุชื่อ';if(CU.indexOf(cust)<0)CU.push(cust);
   var n=J.length+1,jid;do{jid='JO-'+ZT.slice(2,4)+ZT.slice(5,7)+'-'+String(n).padStart(3,'0');n++}while(J.some(function(x){return x.id===jid}));
   J.unshift({id:jid,cust:cust,ref:'อีเมล – '+em.subj,src:'email',st:'active',due:due,po:em.po||'สั่งทางอีเมล',recv:ZT,doc:'tax',route:ROUTE_DEF.slice(),
-   items:em.items.map(function(it,k){var r=routeFor(it.n);return{n:it.n,parts:it.parts&&it.parts.length?it.parts.slice():undefined,sz:'',q:it.q||1,p:null,s:0,f:it.fn||'',r:r?r.slice():null,k:k}})});
+   items:em.items.map(function(it,k){var r=routeFor(it.n);return{n:it.n,th:it.th||undefined,parts:it.parts&&it.parts.length?it.parts.slice():undefined,sz:'',q:it.q||1,p:null,s:0,f:it.fn||'',r:r?r.slice():null,k:k}})});
   em.done=true;em.jid=jid;cur=0;sel=0;go('job');setTimeout(function(){autoPoPrice(J[0],em)},150)}})();
 
 /* ===== add26a: พื้นฐาน — วันที่ วว/ดด/ปปปป, @page ไม่มีหัวท้ายเว็บ, ค่าเริ่มต้น CNC, toast, ดู PDF จริง, คลังแบบจากเมล ===== */
@@ -1863,7 +1863,7 @@ function priceDetail(j){
  h+='<div class="pr2"><div class="card">'+laneBulk('p',j)+'<div class="tw"><table><thead><tr><th>#</th><th style="min-width:200px">ชื่อแบบ</th><th>เริ่มที่</th><th class="r">จำนวน</th><th class="r">ราคา/หน่วย</th><th class="r">ลด %</th><th class="r">รวม</th></tr></thead><tbody>';
  j.items.forEach(function(it,k){var d=LIBf(it.n),hi=d?libHist(d):[],hint=hi.length?'<div class="hint">เคยทำ '+fmt(hi[0][4])+' บาท (PO '+esc(hi[0][2]||'–')+') <button class="btn" data-use="'+k+'" data-v="'+hi[0][4]+'" style="padding:0 8px;font-size:12px">ใช้ราคานี้</button></div>':'';
   var ri=it.r&&it.r.length?pIdx(it.r):'';
-  h+='<tr class="prow click '+(k===K?'sel':'')+'" data-k="'+k+'"><td>'+(k+1)+'</td><td><b>'+esc(it.n)+'</b>'+partsHtml(it)+hint+'</td><td>'+laneCell(it,k,j,'p')+'</td><td class="r">'+it.q+'</td><td class="r"><input class="in '+(it.p==null?'empty':'')+'" inputmode="decimal" data-pp="'+k+'" placeholder="พิมพ์ราคา" value="'+(it.p==null?'':it.p)+'"></td><td class="r"><input class="in" style="width:60px" inputmode="decimal" data-pds="'+k+'" value="'+(+it.ds?it.ds:'')+'" placeholder="0"></td><td class="r" id="pt'+k+'">'+(it.p==null?'–':fmt(lnAmt(it)))+'</td></tr>'});
+  h+='<tr class="prow click '+(k===K?'sel':'')+'" data-k="'+k+'"><td>'+(k+1)+'</td><td><b>'+esc(it.n)+'</b>'+(it.th?'<div class="mute">'+esc(it.th)+'</div>':'')+partsHtml(it)+hint+'</td><td>'+laneCell(it,k,j,'p')+'</td><td class="r">'+it.q+'</td><td class="r"><input class="in '+(it.p==null?'empty':'')+'" inputmode="decimal" data-pp="'+k+'" placeholder="พิมพ์ราคา" value="'+(it.p==null?'':it.p)+'"></td><td class="r"><input class="in" style="width:60px" inputmode="decimal" data-pds="'+k+'" value="'+(+it.ds?it.ds:'')+'" placeholder="0"></td><td class="r" id="pt'+k+'">'+(it.p==null?'–':fmt(lnAmt(it)))+'</td></tr>'});
  h+='</tbody></table></div><div class="bar"><div class="mute" id="pmiss"></div><div class="tot" id="ptot"></div></div><div class="bar noprint" style="border:0"><span class="mute">กด Enter เพื่อไปแบบถัดไป · ราคาบันทึกอัตโนมัติ</span><button class="btn p" id="pok">ยืนยันราคา → รอเสนอราคา</button></div></div>';
  h+='<div class="stk"><div class="card" style="padding:10px"><b id="pvt"></b><div id="pvm" style="margin-top:6px"></div></div></div></div>';
  $('#v').innerHTML=h;
@@ -3275,6 +3275,10 @@ function consReceive(p){if(p.consIn)return 0;var n=0;(p.items||[]).forEach(funct
   _q();
   if(page==='sum'&&!document.getElementById('dcons')){var lo=CONS.filter(consLow),df=document.getElementById('dbuy')||document.getElementById('dar')||document.getElementById('dfin');
    if(lo.length&&df)df.insertAdjacentHTML('afterend','<div id="dcons" class="note" style="background:var(--amber-bg);cursor:pointer" onclick="CONV.f=\'low\';go(\'cons\')">ของสิ้นเปลืองใกล้หมด '+lo.length+' รายการ: '+lo.slice(0,5).map(function(c){return esc(consLabel(c))}).join(', ')+(lo.length>5?' …':'')+' → สั่งซื้อ</div>')}}})();
+
+/* ===== add31b: ชื่อแบบบรรทัดที่ 2 (it.th) — Interroll: ชื่อชิ้นงานตัวหนาใต้เลขแบบใน PO (AI อ่านจากเมล) ขึ้นบรรทัดใหม่ในเอกสาร
+   ชื่อไทยเดิม (มีอักษรไทย) ยังต่อท้ายบรรทัดเดียวกันเหมือนเดิม ===== */
+descOf=function(it){var b=it.d!=null?it.d:it.n;if(!it.th||String(b).indexOf(it.th)>=0)return b;return b+(/[\u0E00-\u0E7F]/.test(it.th)?'  ':'\n')+it.th};
 
 var h0=location.hash.slice(1);if(VALID.indexOf(h0)>-1)page=h0;
 draw();
