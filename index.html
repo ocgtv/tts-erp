@@ -2634,7 +2634,7 @@ function pkCell(j,it,k,g){var req=IR(j,it).indexOf(g)>-1,dn=req&&stDone(j,it,g);
  return '<td class="c pk '+(req?(dn?'dn':'req'):'no')+'" data-pk="'+k+'" data-g="'+g+'" title="'+esc(g)+'">'+(req?(dn?'☑':'☐'):'–')+'</td>'}
 function poBanner(po){var t=String(po||'–'),fs=t.length>18?18:t.length>12?24:30;
  return '<div style="margin:0 0 3mm;padding:2mm 4mm;border:.7mm solid #000;border-radius:1.5mm;display:flex;justify-content:space-between;align-items:center;gap:6mm"><span style="font-size:14pt;font-weight:700;white-space:nowrap">PO ลูกค้า</span><span style="font-size:'+fs+'pt;font-weight:800;line-height:1.15;text-align:right;word-break:break-all">'+esc(t)+'</span></div>'}
-(function(){var st=document.createElement('style');st.id='pkcss';st.textContent='.pk{font-size:14pt;cursor:pointer;user-select:none}.pk.no{color:#aaa;cursor:default}.pk.dn{color:#0a7a3d;font-weight:700}.pk.req{color:#111}.pkedit .pk{cursor:pointer;outline:1px dashed #6b7280;outline-offset:-2px}.pkedit .pk.no{color:#6b7280}.pkedit .pk.req{background:#fff7d6}@media print{.pk{cursor:default!important;outline:none!important}.pkedit .pk.req{background:none}}';document.head.appendChild(st)})();
+(function(){var st=document.createElement('style');st.id='pkcss';st.textContent='.pk{font-size:14pt;cursor:default;user-select:none}.pkedit .pk{cursor:pointer}.pk.no{color:#aaa;cursor:default}.pk.dn{color:#0a7a3d;font-weight:700}.pk.req{color:#111}.pkedit .pk{cursor:pointer;outline:1px dashed #6b7280;outline-offset:-2px}.pkedit .pk.no{color:#6b7280}.pkedit .pk.req{background:#fff7d6}@media print{.pk{cursor:default!important;outline:none!important}.pkedit .pk.req{background:none}}';document.head.appendChild(st)})();
 var _d2_27b=docs2;docs2=function(){_d2_27b();
  var j=J[cur];if(!j||doc!=='p')return;
  var ap=document.querySelector('#v .apw');if(ap)ap.classList.toggle('pkedit',PKEDIT);
@@ -2643,7 +2643,7 @@ var _d2_27b=docs2;docs2=function(){_d2_27b();
   var q={};j.items.forEach(function(it){var n=nextSt(j,it);if(n)q[n]=(q[n]||0)+1});
   var qs=ROUTE_ALL.filter(function(g){return q[g]}).map(function(g){return '<b>'+g+'</b> '+q[g]+' แบบ'}).join(' · ');
   var un=j.items.filter(function(it){return !IR(j,it).length}).length;
-  top.insertAdjacentHTML('afterend','<div class="card noprint" id="pk-hint" style="padding:12px 14px;margin-bottom:12px"><div>'+(PKEDIT?'<b>โหมดแก้ขั้นตอนผลิต</b> · กดช่องเพื่อเลือกว่าแบบนั้นต้องผ่านขั้นตอนไหน (ช่องขาว = ต้องทำ, ช่องเทา = ไม่ต้องทำ · กดช่องตัด/เลเซอร์ของอีกสายเพื่อเปลี่ยนสาย) เสร็จแล้วกด "เสร็จสิ้นการแก้"':'กดช่องว่างเพื่อติ๊ก ☑ เมื่อทำขั้นตอนนั้นเสร็จ (ช่องเทา = ไม่ต้องผ่าน) · ใบที่พิมพ์ออกเป็นช่องว่างให้ติ๊กด้วยปากกา · คอลัมน์ "ต่อไป" บอกว่าแบบนั้นต้องส่งไปขั้นไหนต่อ')+'</div>'
+  top.insertAdjacentHTML('afterend','<div class="card noprint" id="pk-hint" style="padding:12px 14px;margin-bottom:12px"><div>'+(PKEDIT?'<b>โหมดแก้ขั้นตอนผลิต</b> · กดช่องเพื่อเลือกว่าแบบนั้นต้องผ่านขั้นตอนไหน (ช่องขาว = ต้องทำ, ช่องเทา = ไม่ต้องทำ · กดช่องตัด/เลเซอร์ของอีกสายเพื่อเปลี่ยนสาย) เสร็จแล้วกด "เสร็จสิ้นการแก้"':'ช่องขาว = ขั้นที่ต้องผ่าน, ช่องเทา = ไม่ต้องผ่าน · พิมพ์แล้วให้ลูกน้องติ๊กด้วยปากกา (ติ๊กในระบบที่หน้าโรงงาน) · คอลัมน์ "ต่อไป" บอกว่าแบบนั้นต้องส่งไปขั้นไหนต่อ')+'</div>'
    +'<div class="mute" style="margin-top:4px">'+(un?'ยังไม่กำหนดขั้นตอน '+un+' แบบ · ':'')+(qs?'รอที่: '+qs:(un?'':'ทุกแบบครบทุกขั้นตอนแล้ว'))+'</div></div>')}
  var pb=[].slice.call(document.querySelectorAll('#v .top .btn.p')).filter(function(b){return /พิมพ์/.test(b.textContent)})[0];
  if(pb&&!document.getElementById('pk-ed')){var b=document.createElement('button');b.id='pk-ed';b.className='btn';b.textContent=PKEDIT?'เสร็จสิ้นการแก้':'✏️ แก้ขั้นตอนผลิต';
@@ -2651,7 +2651,7 @@ var _d2_27b=docs2;docs2=function(){_d2_27b();
  document.querySelectorAll('td[data-pk]').forEach(function(td){td.onclick=function(){
   var it=j.items[+td.dataset.pk],g=td.dataset.g,R=IR(j,it).slice(),y=window.scrollY;
   if(PKEDIT){var i=R.indexOf(g);if(i>-1){R.splice(i,1);if(it.dn)delete it.dn[g]}else R.push(g);it.r=ROUTE_ALL.filter(function(x){return R.indexOf(x)>-1})}
-  else{if(R.indexOf(g)<0)return;stSet(j,it,g,!stDone(j,it,g))}
+  else{return}
   fSync(j);stSave();docs2();window.scrollTo(0,y)}})};
 /* ===== ลบใบวางบิล: ใบกำกับในใบนั้นกลับไปรอวางบิล เลขใบวางบิลไม่ถูกนำกลับมาใช้ ===== */
 function delBill(no){var b=BILLS.filter(function(x){return x.no===no})[0];if(!b)return;
@@ -2660,7 +2660,7 @@ function delBill(no){var b=BILLS.filter(function(x){return x.no===no})[0];if(!b)
  BILLS.splice(BILLS.indexOf(b),1);stSave();BL.view=null;toast('ลบใบวางบิล '+no+' แล้ว');billPage()}
 
 /* ===== add27c: เลือก ตัด/เลเซอร์ ตอนนำเข้า · ใบสั่งผลิตช่องว่างให้ติ๊กด้วยปากกา · เลขใบวางบิลใช้ซ้ำได้ ===== */
-var LANES={'ตัด':['ตัด','กลึง','CNC','ต๊าป','เชื่อม','QC'],'เลเซอร์':['เลเซอร์','พับ','กลึง','CNC','ต๊าป','QC']};
+var LANES={'ตัด':['ตัด','กลึง','CNC','ต๊าป','เชื่อม','QC'],'เลเซอร์':['เลเซอร์','พับ','กลึง','CNC','ต๊าป','เชื่อม','QC']};
 function laneOf(it){if(it.ln&&LANES[it.ln])return it.ln;var f=it.r&&it.r[0];return LANES[f]?f:''}
 function setLane(it,g){it.ln=g;it.r=LANES[g].slice();if(it.dn){Object.keys(it.dn).forEach(function(x){if(it.r.indexOf(x)<0)delete it.dn[x]});it.s=it.r.filter(function(x){return it.dn[x]}).length}else it.s=Math.min(it.s||0,it.r.length)}
 function laneBtns(it,w,k,jid){var on=laneOf(it);return '<div class="rchips lane'+(on?'':' unset')+'" role="group" aria-label="เริ่มที่">'+['ตัด','เลเซอร์'].map(function(g){return '<button type="button" class="rc ln'+(on===g?' on':'')+'" data-w="'+w+'" data-k="'+k+'" data-jid="'+esc(jid||'')+'" data-g="'+g+'" aria-pressed="'+(on===g)+'">'+g+'</button>'}).join('')+'</div>'}
@@ -2681,7 +2681,7 @@ pkCell=function(j,it,k,g){var req=IR(j,it).indexOf(g)>-1,dn=req&&stDone(j,it,g);
  return '<td class="c pk '+(req?(dn?'dn':'req'):'no')+'" data-pk="'+k+'" data-g="'+g+'" title="'+esc(g)+'">'+(dn?'☑':'')+'</td>'};
 poBanner=function(po){var t=String(po||'–');
  return '<div style="margin:0 0 3mm;padding:1.5mm 3.5mm;border:.5mm solid #000;border-radius:1.5mm;display:flex;gap:5mm;align-items:baseline;font-size:15pt;line-height:1.3"><b style="white-space:nowrap">PO ลูกค้า</b><b style="word-break:break-all">'+esc(t)+'</b></div>'};
-(function(){var st=document.createElement('style');st.id='pkcss2';st.textContent='.at2 td.pk{height:8mm;vertical-align:middle;text-align:center;font-size:14pt;border-bottom:1px solid #999!important}.at2 td.pk.no{background:#e4e7eb}.pkedit .pk.no{background:#cfd4da}.pk.req:hover{background:#fff7d6}.at2.potb td{border-bottom:1px solid #999!important}.potb td.nx{font-size:9pt;text-align:center}@media print{.potb th:last-child,.potb td:last-child,.potb col:last-child{display:none}.pk.req:hover{background:none}.at2 td.pk.no{background:#e4e7eb!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}';document.head.appendChild(st)})();
+(function(){var st=document.createElement('style');st.id='pkcss2';st.textContent='.at2 td.pk{height:8mm;vertical-align:middle;text-align:center;font-size:14pt;border-bottom:1px solid #999!important}.at2 td.pk.no{background:#e4e7eb}.pkedit .pk.no{background:#cfd4da}.pkedit .pk.req:hover{background:#fff7d6}.at2.potb td{border-bottom:1px solid #999!important}.potb td.nx{font-size:9pt;text-align:center}@media print{.potb th:last-child,.potb td:last-child,.potb col:last-child{display:none}.pk.req:hover{background:none}.at2 td.pk.no{background:#e4e7eb!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}';document.head.appendChild(st)})();
 document.addEventListener('click',function(e){var td=e.target.closest&&e.target.closest('td[data-pk]');if(!td||!PKEDIT)return;var j=J[cur];if(!j||doc!=='p')return;var it=j.items[+td.dataset.pk],g=td.dataset.g;if(!it)return;
  var l=laneOf(it);if(!l||(LANES[g]&&g!==l&&(g==='ตัด'||g==='เลเซอร์'))){e.stopPropagation();if(g==='ตัด'||g==='เลเซอร์'){var y=window.scrollY;setLane(it,g);fSync(j);stSave();docs2();window.scrollTo(0,y)}return}
  if(LANES[l].indexOf(g)<0){e.stopPropagation()}},true);
