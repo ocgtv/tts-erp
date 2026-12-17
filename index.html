@@ -3202,6 +3202,11 @@ function jcPage(){var ym=JCV.ym,s=jcSet(),R=jcMonth(ym),T={rev:0,mat:0,out:0,lab
  var nav=document.querySelector('nav'),pb=nav.querySelector('button[data-p="pl"]'),b=document.createElement('button');b.dataset.p='jc';b.dataset.a='sum';b.textContent='กำไรต่องาน';b.onclick=function(){go('jc')};if(pb)pb.insertAdjacentElement('afterend',b);
  var _q=draw;draw=function(){if(page==='jc'){document.body.classList.remove('apps');var n=document.querySelector('nav');n.dataset.app='sum';$('#appn').textContent='สรุปภาพรวม';n.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x.dataset.p===page)});jcPage();return}_q()}})();
 
+/* ===== add30c: เอาหน้า "ภาระงานโรงงาน" ออก ===== */
+(function(){var a=APPS.filter(function(x){return x.k==='shop'})[0];a.m=a.m.filter(function(m){return m[0]!=='cap'});
+ var b=document.querySelector('nav button[data-p="cap"]');if(b)b.remove();
+ var _d=draw;draw=function(){if(page==='cap'){page='floor';if(location.hash!=='#floor')location.hash='floor'}_d()}})();
+
 var h0=location.hash.slice(1);if(VALID.indexOf(h0)>-1)page=h0;
 draw();
 </script>
