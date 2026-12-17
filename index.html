@@ -3280,6 +3280,44 @@ function consReceive(p){if(p.consIn)return 0;var n=0;(p.items||[]).forEach(funct
    ชื่อไทยเดิม (มีอักษรไทย) ยังต่อท้ายบรรทัดเดียวกันเหมือนเดิม ===== */
 descOf=function(it){var b=it.d!=null?it.d:it.n;if(!it.th||String(b).indexOf(it.th)>=0)return b;return b+(/[\u0E00-\u0E7F]/.test(it.th)?'  ':'\n')+it.th};
 
+/* ===== add31c: งานเสีย — ค้นหาแบบในฟอร์มแจ้งงานเสีย (ทุกงาน + คลังแบบ) และค้นหางานเสียตามแบบในหน้าคุณภาพ ===== */
+var qcNorm=function(s){return String(s==null?'':s).toLowerCase().replace(/[\s\-_.\/]+/g,'')};
+function qcDwgList(){var r=[],seen={};
+ J.slice().sort(function(a,b){return String(b.date||b.id)<String(a.date||a.id)?-1:1}).forEach(function(j){(j.items||[]).forEach(function(it){if(!it.n)return;seen[qcNorm(it.n)]=1;r.push({job:j.id,item:it.n,th:it.th||'',lab:jobLabel(j),cust:j.cust||''})})});
+ LIB.forEach(function(d){if(!d.no||seen[qcNorm(d.no)])return;seen[qcNorm(d.no)]=1;r.push({job:'',item:d.no,th:(d.nm&&d.nm!==d.no?d.nm:''),lab:'คลังแบบ (ยังไม่มีงาน)',cust:d.cu||''})});return r}
+function qcDwgFind(q){var k=qcNorm(q);if(!k)return[];return qcDwgList().filter(function(x){return qcNorm(x.item+' '+x.th).indexOf(k)>=0||qcNorm(x.lab+' '+x.cust).indexOf(k)>=0}).sort(function(a,b){var ai=qcNorm(a.item).indexOf(k)>=0?0:1,bi=qcNorm(b.item).indexOf(k)>=0?0:1;return ai-bi})}
+(function(){var _f=qcForm;qcForm=function(pre){var o=pre||{};_f(o);var m=document.getElementById('pvh');if(!m)return;
+ var sel=m.querySelector('#q-item');if(sel&&o.item&&![].some.call(sel.options,function(op){return op.value===o.item})){sel.insertAdjacentHTML('beforeend','<option selected>'+esc(o.item)+'</option>')}
+ var box=document.createElement('div');box.id='q-find';box.style.cssText='max-width:720px;margin-bottom:10px;position:relative';
+ box.innerHTML='<input class="tx" id="q-fq" placeholder="🔍 ค้นหาแบบที่เสีย: พิมพ์เลขแบบ / ชื่อชิ้นงาน / ลูกค้า / เลข PO" autocomplete="off" style="width:100%"><div id="q-fr" style="display:none;position:absolute;left:0;right:0;top:100%;z-index:50;background:var(--card,#fff);border:1px solid #ccc;border-radius:8px;max-height:280px;overflow:auto;box-shadow:0 6px 18px rgba(0,0,0,.15)"></div>';
+ m.insertBefore(box,m.firstChild);
+ var inp=box.querySelector('#q-fq'),out=box.querySelector('#q-fr'),R=[];
+ var keep=function(){var g=function(i){var e=m.querySelector('#'+i);return e?e.value:''};o.date=g('q-date');o.qty=g('q-qty');o.stage=g('q-stage');o.cause=g('q-cause');o.act=g('q-act');o.cost=g('q-cost');o.note=g('q-note')};
+ var pick=function(x){keep();o.job=x.job;o.item=x.item;if(x.cust)o.cust=x.cust;qcForm(o);toast('เลือกแบบ '+x.item+(x.job?' · งาน '+x.job:''))};
+ var show=function(){R=qcDwgFind(inp.value).slice(0,15);if(!inp.value.trim()){out.style.display='none';return}
+  out.innerHTML=R.length?R.map(function(x,i){return '<div data-qi="'+i+'" style="padding:7px 10px;cursor:pointer;border-bottom:1px solid #eee"><b>'+esc(x.item)+'</b>'+(x.th?' <span class="mute">'+esc(x.th)+'</span>':'')+'<div class="mute" style="font-size:12px">'+esc(x.lab)+(x.job||!x.cust?'':' · '+esc(x.cust))+'</div></div>'}).join(''):'<div class="mute" style="padding:8px 10px">ไม่พบแบบนี้</div>';
+  out.style.display='block';out.querySelectorAll('[data-qi]').forEach(function(d){d.onmouseenter=function(){d.style.background='rgba(0,0,0,.05)'};d.onmouseleave=function(){d.style.background=''};d.onclick=function(){pick(R[+d.dataset.qi])}})};
+ inp.oninput=show;inp.onkeydown=function(e){if(e.key==='Enter'&&R.length){e.preventDefault();pick(R[0])}if(e.key==='Escape')out.style.display='none'};
+ if(!o.id&&!o.job)setTimeout(function(){inp.focus()},30)}})();
+(function(){var _p=qcPage;qcPage=function(){_p();var top=document.querySelector('#v .top > div:last-child');if(!top)return;
+ top.insertAdjacentHTML('afterbegin','<input class="tx" id="qq" placeholder="🔍 ค้นหาตามแบบ / งาน / ลูกค้า (ทุกเดือน)" value="'+esc(QCV.q||'')+'" style="width:260px">');
+ var q=document.getElementById('qq');q.oninput=function(){QCV.q=this.value;clearTimeout(QCV.t);QCV.t=setTimeout(function(){qcPage();var e=document.getElementById('qq');if(e){e.focus();e.setSelectionRange(e.value.length,e.value.length)}},250)};
+ /* แบบที่เสียบ่อย (เดือนนี้) */
+ var ym=QCV.ym,M=NCRS.filter(function(n){return String(n.date).slice(0,7)===ym}),o={};M.forEach(function(n){var k=n.item||'–';o[k]=(o[k]||0)+(+n.qty||0)});
+ var a=Object.keys(o).map(function(k){return[k,o[k]]}).sort(function(x,y){return y[1]-x[1]}),mx=a.length?a[0][1]:0,g=document.querySelector('#v .card[style*="grid-template-columns"]');
+ if(g)g.insertAdjacentHTML('beforeend','<div><div class="mute" style="margin-bottom:4px">แบบที่เสีย</div>'+(a.length?a.slice(0,6).map(function(x){return '<div style="display:flex;justify-content:space-between;font-size:13px;cursor:pointer" data-qf="'+esc(x[0])+'"><span>'+esc(x[0])+'</span><b>'+x[1]+' ชิ้น</b></div>'+rpBar(x[1],mx,'#d9534f')+'<div style="height:6px"></div>'}).join(''):'<div class="mute">–</div>')+'</div>');
+ document.querySelectorAll('[data-qf]').forEach(function(d){if(d.dataset.qf!=='–')d.onclick=function(){QCV.q=d.dataset.qf;qcPage()}});
+ var k=qcNorm(QCV.q);if(!k)return;
+ var H=NCRS.filter(function(n){var j=jobById(n.job);return qcNorm([n.item,n.job,n.cust,j?jobLabel(j):'',n.cause,n.note].join(' ')).indexOf(k)>=0}).sort(function(x,y){return x.date<y.date?1:-1});
+ var tw=document.querySelector('#v .card.tw');if(!tw)return;
+ var qty=H.reduce(function(s,n){return s+(+n.qty||0)},0),cost=H.reduce(function(s,n){return s+(+n.cost||0)},0);
+ var h='<div style="padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><b>ผลค้นหา "'+esc(QCV.q)+'" ทุกเดือน: '+H.length+' ครั้ง · '+qty+' ชิ้น'+(cost?' · เสียหาย '+fmt(cost)+' บาท':'')+'</b><button class="btn" id="qqx" style="padding:2px 10px">ล้างการค้นหา</button></div><table><thead><tr><th>วันที่</th><th>งาน</th><th>ชิ้นงาน</th><th class="r">ชิ้น</th><th>พบที่</th><th>สาเหตุ</th><th>จัดการ</th><th class="r">เสียหาย</th><th>สถานะ</th><th></th></tr></thead><tbody>';
+ if(!H.length)h+='<tr><td colspan="10" class="mute" style="text-align:center;padding:16px">ไม่พบงานเสียที่ตรงกับคำค้น</td></tr>';
+ H.forEach(function(n){var j=jobById(n.job);h+='<tr><td>'+zdm(n.date)+'</td><td>'+esc(j?jobLabel(j):n.job||'')+'</td><td><b>'+esc(n.item||'')+'</b></td><td class="r">'+n.qty+'</td><td>'+esc(n.stage)+'</td><td>'+esc(n.cause)+(n.note?'<div class="mute" style="font-size:12px">'+esc(n.note)+'</div>':'')+'</td><td>'+esc(n.act)+'</td><td class="r">'+(n.cost?fmt(n.cost):'')+'</td><td>'+(n.st==='closed'?'<span class="pill green">ปิดแล้ว</span>':'<span class="pill amber">ยังไม่ปิด</span>')+'</td><td class="r"><button class="btn" data-qe2="'+esc(n.id)+'" style="padding:2px 9px">แก้</button></td></tr>'});
+ tw.innerHTML=h+'</tbody></table>';
+ document.getElementById('qqx').onclick=function(){QCV.q='';qcPage()};
+ tw.querySelectorAll('[data-qe2]').forEach(function(b){b.onclick=function(){var n=NCRS.filter(function(x){return x.id===b.dataset.qe2})[0];qcForm(JSON.parse(JSON.stringify(n)))}})}})();
+
 var h0=location.hash.slice(1);if(VALID.indexOf(h0)>-1)page=h0;
 draw();
 </script>
