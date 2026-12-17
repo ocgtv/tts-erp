@@ -1508,7 +1508,7 @@ function billPage(){
  document.querySelectorAll('[data-bs]').forEach(function(c){c.onchange=function(){BL.sel[c.dataset.bs]=c.checked;billPage()}});
  document.querySelectorAll('[data-bv]').forEach(function(b){b.onclick=function(){BL.view=b.dataset.bv;billPage()}});
  e=$('#bm');if(e)e.onclick=function(){var no=nextBlNo();sel.forEach(function(j){if(!j.ivno){ivIssue(j);j.ivdate=j.ivdate||ZT}j.billNo=no});
-  var b={no:no,date:BL.date,cust:BL.cust,chq:BL.chq,inv:sel.map(function(j){return j.id}),tot:st};BILLS.push(b);BL.view=no;BL.sel={};billPage()}}
+  var b={no:no,date:BL.date,cust:BL.cust,chq:BL.chq,inv:sel.map(function(j){return j.id}),tot:st};BILLS.push(b);BL.view=no;BL.sel={};if(typeof blClaim==='function')blClaim(b);billPage()}}
 (function(){var a=APPS.filter(function(x){return x.k==='docs'})[0];a.m=[['docs','ทะเบียนเอกสาร'],['bill','ใบวางบิล']];a.d='ใบเสนอราคา · ใบสั่งผลิต · ใบกำกับภาษี · ใบส่งของชั่วคราว · ใบวางบิล';PAPP.bill='docs';VALID.push('bill');
  var nav=document.querySelector('nav'),fb=nav.querySelector('button[data-p="docs"]'),b=document.createElement('button');b.dataset.p='bill';b.dataset.a='docs';b.textContent='ใบวางบิล';b.onclick=function(){go('bill')};fb.insertAdjacentElement('afterend',b);
  var _q=draw;draw=function(){if(page==='bill'){document.body.classList.remove('apps');var n=document.querySelector('nav');n.dataset.app='docs';$('#appn').textContent='เอกสาร';n.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x.dataset.p===page)});billPage();return}_q()}})();
@@ -2667,7 +2667,7 @@ var _d2_27b=docs2;docs2=function(){_d2_27b();
 function delBill(no){var b=BILLS.filter(function(x){return x.no===no})[0];if(!b)return;
  if(!confirm('ลบใบวางบิล '+no+' ?\nใบกำกับภาษี '+b.inv.length+' ฉบับในใบนี้จะกลับไปอยู่ในรายการรอวางบิล\nเลข '+no+' จะถูกนำกลับมาใช้กับใบวางบิลใบถัดไป'))return;
  J.forEach(function(j){if(j.billNo===no)j.billNo=''});
- BILLS.splice(BILLS.indexOf(b),1);stSave();BL.view=null;toast('ลบใบวางบิล '+no+' แล้ว');billPage()}
+ BILLS.splice(BILLS.indexOf(b),1);stSave();(function(m){if(m&&SB&&SBU)SB.rpc('release_no',{p_series:'bl:'+m[1],p_no:+m[2]}).then(function(){},function(){})})(/^BL(\d{2})-(\d+)$/.exec(no));BL.view=null;toast('ลบใบวางบิล '+no+' แล้ว');billPage()}
 
 /* ===== add27c: เลือก ตัด/เลเซอร์ ตอนนำเข้า · ใบสั่งผลิตช่องว่างให้ติ๊กด้วยปากกา · เลขใบวางบิลใช้ซ้ำได้ ===== */
 var LANES={'ตัด':['ตัด','กลึง','CNC','ต๊าป','เชื่อม','QC'],'เลเซอร์':['เลเซอร์','พับ','กลึง','CNC','ต๊าป','เชื่อม','QC']};
@@ -2974,6 +2974,75 @@ rptPage=function(){var ym=ZR,cm=ZT.slice(0,7);if(ym>cm)ym=ZR=cm;
  h+='</div>';
  $('#v').innerHTML=h;$('#zm').onchange=function(){ZR=this.value;rptPage()};$('#zp').onclick=function(){window.print()};
  if(!document.getElementById('rp2css')){var st=document.createElement('style');st.id='rp2css';st.textContent='@media (max-width:760px){.rp2{grid-template-columns:1fr!important}}@media print{.rpt{font-size:10pt}.rpt table{font-size:9.5pt;width:100%}.rpt th,.rpt td{padding:4px 6px!important}.rpt td{white-space:normal}.rpt .kp{padding:7px 9px}.rpt .kv{font-size:18px!important}.rpt .tw{overflow:visible!important}.rpt tr{break-inside:avoid}.rpt h3{break-after:avoid}.rpt .kg{grid-template-columns:repeat(4,1fr)!important}.rp2{grid-template-columns:1.4fr 1fr!important}}';document.head.appendChild(st)}};
+
+/* ===== add29a: กันข้อมูลทับกันเมื่อใช้หลายเครื่อง =====
+   1) รวมข้อมูลแบบ 3 ทาง (base/ของเรา/ของเครื่องอื่น) ก่อนบันทึก และตอนรับข้อมูลจากเครื่องอื่น — แก้คนละส่วนไม่ทับกัน
+   2) เลขใบกำกับ/ใบวางบิล จองที่ฐานข้อมูล (doc_claims) ไม่ซ้ำข้ามเครื่อง */
+var SBB={},SBT={};
+function mgEq(a,b){return canon(a)===canon(b)}
+function mgKey(o){return o&&typeof o==='object'&&!Array.isArray(o)?(o.id!=null?'i:'+o.id:o.no!=null?'n:'+o.no:null):null}
+function mg3(b,l,r){if(mgEq(l,r))return l;if(mgEq(b,l))return r;if(mgEq(b,r))return l;
+ var isO=function(x){return x&&typeof x==='object'};
+ if(Array.isArray(l)&&Array.isArray(r)){
+  var keyed=l.concat(r).every(function(x){return mgKey(x)!=null});
+  if(keyed){var B={},L={},R={},ord=[];(Array.isArray(b)?b:[]).forEach(function(x){if(mgKey(x))B[mgKey(x)]=x});
+   r.forEach(function(x){var k=mgKey(x);R[k]=x;ord.push(k)});l.forEach(function(x){var k=mgKey(x);L[k]=x;if(!(k in R))ord.push(k)});
+   var out=[];ord.forEach(function(k){var bi=B[k],li=L[k],ri=R[k];
+    if(li===undefined){if(bi!==undefined&&mgEq(bi,ri))return;out.push(ri);return}
+    if(ri===undefined){if(bi!==undefined&&mgEq(bi,li))return;out.push(li);return}
+    out.push(mg3(bi,li,ri))});return out}
+  if(Array.isArray(b)&&b.length===l.length&&l.length===r.length)return l.map(function(x,i){return mg3(b[i],x,r[i])});
+  return l}
+ if(isO(l)&&isO(r)&&!Array.isArray(l)&&!Array.isArray(r)){var bb=isO(b)&&!Array.isArray(b)?b:{},o={};
+  Object.keys(r).concat(Object.keys(l)).forEach(function(k){if(k in o)return;var bi=bb[k],li=l[k],ri=r[k],inL=k in l,inR=k in r;
+   if(!inL){if(k in bb&&mgEq(bi,ri))return;o[k]=ri;return}
+   if(!inR){if(k in bb&&mgEq(bi,li))return;o[k]=li;return}
+   o[k]=mg3(bi,li,ri)});return o}
+ return l}
+function sbParse(c){try{return c==null?undefined:JSON.parse(c)}catch(e){return undefined}}
+/* รับข้อมูลจากเครื่องอื่น: รวมกับที่เราแก้อยู่ ไม่เขียนทับทั้งก้อน */
+sbOnChange=function(p){var n=p.new,o=p.old,e;
+ if(p.eventType==='DELETE'){var k=o.kind+'|'+o.id;if(!(k in SBL))return;delete SBL[k];e={kind:o.kind,id:o.id,del:true}}
+ else{var k2=n.kind+'|'+n.id,c=canon(n.data);if(SBL[k2]===c)return;if(n.updated_at&&SBT[k2]&&n.updated_at<=SBT[k2])return;SBL[k2]=c;if(n.updated_at)SBT[k2]=n.updated_at;e={kind:n.kind,id:n.id,d:n.data}}
+ SBQ.push(e);sbFlush()};
+sbFlush=function(){if(!SBQ.length)return;if(sbEditing())return;var q=SBQ;SBQ=[];var dirty=false,rows=sbRows(stGet());
+ q.forEach(function(e){var k=e.kind+'|'+e.id;if(e.del){sbApplyKey(e.kind,e.id,null,true);delete SBB[k];return}
+  if(SBL[k]!==canon(e.d))return; /* มีของใหม่กว่ามาแล้ว */
+  var base=sbParse(SBB[k]),loc=rows[k],m=(loc===undefined||base===undefined)?e.d:mg3(base,loc,e.d);
+  sbApplyKey(e.kind,e.id,m,false);SBB[k]=canon(e.d);if(canon(m)!==SBL[k])dirty=true});
+ draw();if(dirty)sbPush()};
+/* บันทึก: ถ้าเครื่องอื่นเพิ่งแก้แถวเดียวกัน ให้รวมก่อนส่ง · แถวรวม (เงินเดือน/บิล/ค่าใช้จ่าย/ลูกค้า/คลังแบบ) ดึงของล่าสุดจากฐานข้อมูลก่อนทุกครั้ง */
+var SB_WHOLE=/^(pay|bills|mcost|cust|lib|tpl|rmem)\|/;
+sbPush=function(){
+ if(!SBU||!SB||!SBREADY)return;if(SBBUSY){SBPEND=true;return}
+ var rows=sbRows(stGet()),keys=Object.keys(rows).filter(function(k){return SBL[k]!==canon(rows[k])}),del=Object.keys(SBL).filter(function(k){return !(k in rows)&&/^(job|email)\|/.test(k)});
+ if(!keys.length&&!del.length){sbSet('ok');return}
+ SBBUSY=true;sbSet('saving');
+ var whole=keys.filter(function(k){return SB_WHOLE.test(k)}),pre=Promise.resolve();
+ whole.forEach(function(k){var s=sbSplit(k);pre=pre.then(function(){return SB.from('docs').select('data,updated_at').eq('kind',s.kind).eq('id',s.id).maybeSingle()}).then(function(r){if(r&&r.data){var c=canon(r.data.data);if(c!==SBL[k]){SBL[k]=c;SBT[k]=r.data.updated_at}}}).catch(function(){})});
+ pre.then(function(){var changed=false,now=new Date().toISOString(),up=[];
+  keys.forEach(function(k){var d=rows[k],srv=SBL[k],base=SBB[k];
+   if(srv!==undefined&&base!==undefined&&srv!==base){var m=mg3(sbParse(base),d,sbParse(srv));var s=sbSplit(k);sbApplyKey(s.kind,s.id,m,false);d=m;changed=true}
+   if(canon(d)!==srv)up.push({k:k,d:d,old:srv,oldB:base})});
+  if(changed)try{localStorage.setItem(STK,JSON.stringify(stGet()))}catch(e){}
+  up.forEach(function(u){var c=canon(u.d);SBL[u.k]=c;SBB[u.k]=c;SBT[u.k]=now});del.forEach(function(k){delete SBL[k];delete SBB[k]});
+  var p=Promise.resolve();
+  if(up.length)p=p.then(function(){return SB.from('docs').upsert(up.map(function(u){var s=sbSplit(u.k);return{kind:s.kind,id:s.id,data:u.d,updated_at:now}}),{onConflict:'kind,id'})}).then(function(r){if(r&&r.error)throw r.error});
+  del.forEach(function(k){p=p.then(function(){var s=sbSplit(k);return SB.from('docs').delete().eq('kind',s.kind).eq('id',s.id)}).then(function(r){if(r&&r.error)throw r.error})});
+  return p.then(function(){sbSet('ok');if(changed)draw()}).catch(function(){up.forEach(function(u){if(u.old===undefined)delete SBL[u.k];else SBL[u.k]=u.old;if(u.oldB===undefined)delete SBB[u.k];else SBB[u.k]=u.oldB});sbSet('err')})})
+ .then(function(){SBBUSY=false;if(SBPEND){SBPEND=false;sbPush()}})};
+(function(){var _b=sbBoot;sbBoot=function(){var r=_b();return r&&r.then?r.then(function(x){Object.keys(SBL).forEach(function(k){if(!(k in SBB))SBB[k]=SBL[k]});return x}):r}})();
+/* จองเลขที่ฐานข้อมูล */
+function claimNo(series,n,ref){if(!SB||!SBU)return Promise.resolve(n);
+ return SB.from('doc_claims').select('ref').eq('series',series).eq('no',n).maybeSingle().then(function(r){var row=r&&r.data;if(row&&row.ref===ref)return n;
+  return SB.rpc('claim_no',{p_series:series,p_from:row?n+1:n,p_ref:ref}).then(function(x){if(x.error)throw x.error;return x.data})}).catch(function(){return n})}
+function ivClaim(j){var m=/^(?:IV)?(\d{2}-\d{2})(\d+)$/.exec(j.ivno||'');if(!m)return;var pf=m[1],n=+m[2],old=j.ivno;
+ claimNo('iv:'+pf,n,j.id).then(function(g){if(g===n||j.ivno!==old)return;
+  if(j.ivAuto){j.ivno=pf+(g<10?'0':'')+g;ivNote(j.ivno);stSave();toast('เลขใบกำกับ '+old+' ถูกเครื่องอื่นใช้แล้ว เปลี่ยนเป็น '+j.ivno);draw()}
+  else toast('เลขใบกำกับ '+old+' ซ้ำกับที่ออกจากเครื่องอื่นแล้ว ตรวจเลขอีกครั้ง')})}
+(function(){var _iv=ivIssue;ivIssue=function(j){var had=j.ivno,r=_iv(j);if(r&&(!had||j.ivAuto))ivClaim(j);return r}})();
+function blClaim(b){var m=/^BL(\d{2})-(\d+)$/.exec(b.no||'');if(!m)return;var n=+m[2],old=b.no;
+ claimNo('bl:'+m[1],n,old).then(function(g){if(g===n||b.no!==old)return;var nn='BL'+m[1]+'-'+pad(g,3);b.no=nn;J.forEach(function(j){if(j.billNo===old)j.billNo=nn});if(BL.view===old)BL.view=nn;stSave();toast('เลขใบวางบิล '+old+' ถูกเครื่องอื่นใช้แล้ว เปลี่ยนเป็น '+nn);draw()})}
 
 var h0=location.hash.slice(1);if(VALID.indexOf(h0)>-1)page=h0;
 draw();
