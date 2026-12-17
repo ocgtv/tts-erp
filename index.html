@@ -2677,7 +2677,8 @@ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.c
 /* เลขใบวางบิล: ใช้เลขที่ว่างต่ำสุด → ลบใบแล้วเลขกลับมาใช้ได้ */
 function nextBlNo(){var u={};BILLS.forEach(function(b){var m=/^BL69-(\d+)$/.exec(b.no||'');if(m)u[+m[1]]=1});var n=1;while(u[n])n++;NEXTBL=Math.max(NEXTBL,n+1);return 'BL69-'+pad(n,3)}
 /* ใบสั่งผลิต: ช่องว่างให้ติ๊กด้วยปากกา (ไม่พิมพ์ ☐) · ช่องที่ไม่ใช้เทาไว้ · "ต่อไป" ดูบนจอเท่านั้น */
-pkCell=function(j,it,k,g){var req=IR(j,it).indexOf(g)>-1,dn=req&&stDone(j,it,g);
+function pkReq(j,it,g){if(it.ln)return IR(j,it).indexOf(g)>-1;var l=laneOf(it);return l?LANES[l].indexOf(g)>-1:true}
+pkCell=function(j,it,k,g){var req=pkReq(j,it,g),dn=req&&stDone(j,it,g);
  return '<td class="c pk '+(req?(dn?'dn':'req'):'no')+'" data-pk="'+k+'" data-g="'+g+'" title="'+esc(g)+'">'+(dn?'☑':'')+'</td>'};
 poBanner=function(po){var t=String(po||'–');
  return '<div style="margin:0 0 3mm;padding:1.5mm 3.5mm;border:.5mm solid #000;border-radius:1.5mm;display:flex;gap:5mm;align-items:baseline;font-size:15pt;line-height:1.3"><b style="white-space:nowrap">PO ลูกค้า</b><b style="word-break:break-all">'+esc(t)+'</b></div>'};
