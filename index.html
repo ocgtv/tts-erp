@@ -1768,8 +1768,13 @@ function aiMapFile(path){if(AIMAP[path])return Promise.resolve(AIMAP[path]);if(A
 function aiApply(path,m){var ch=0,set=function(it){if(it.pm)return;for(var i=0;i<m.length;i++)if(nameEq(m[i].name,it.n)){if(it.pf!==path||it.pg!==m[i].page){it.pf=path;it.pg=m[i].page;ch=1}return}};
  J.forEach(function(j){(j.items||[]).forEach(set)});EM.forEach(function(e){(e.items||[]).forEach(set)});(LIB||[]).forEach(function(d){if(d.pm)return;for(var i=0;i<m.length;i++)if(nameEq(m[i].name,d.no)){d.pf=path;d.pg=m[i].page;ch=1;return}});
  if(ch)try{stSave()}catch(e){}}
+var AIRETRY={};
 function aiFind(name,paths){var dr=paths.filter(isDrawFile);if(!dr.length)return Promise.resolve(null);var seq=Promise.resolve(null);
- dr.forEach(function(p){seq=seq.then(function(f){if(f)return f;return aiMapFile(p).then(function(m){for(var i=0;i<m.length;i++)if(nameEq(m[i].name,name))return{path:p,page:m[i].page};return null}).catch(function(){return null})})});return seq}
+ function hit(m,p){for(var i=0;i<m.length;i++)if(nameEq(m[i].name,name))return{path:p,page:m[i].page};return null}
+ dr.forEach(function(p){seq=seq.then(function(f){if(f)return f;var cached=!!AIMAP[p];return aiMapFile(p).then(function(m){var h=hit(m,p);
+  /* ผลที่จำไว้เดิมไม่มีชื่อนี้ → ให้ AI อ่านไฟล์นี้ใหม่ 1 ครั้งต่อการเปิดเว็บ (กันผลเก่าที่อ่านพลาดค้างอยู่) */
+  if(h||!cached||AIRETRY[p])return h;AIRETRY[p]=1;delete AIMAP[p];try{localStorage.setItem('tts_aimap',JSON.stringify(AIMAP))}catch(e){}
+  return aiMapFile(p).then(function(m2){return hit(m2,p)})}).catch(function(){return null})})});return seq}
 function mountViewer(el,ctx,big){
  el.dataset.h='1';
  el.innerHTML='<div class="pv'+(big?' pvbig':'')+'"><div class="pvt"><button data-v="pr" title="หน้าก่อน">◀</button><span>หน้า <input class="pvp" type="number" min="1" value="1"> / <b class="pvn">–</b></span><button data-v="nx" title="หน้าถัดไป">▶</button><select class="pvf" style="max-width:220px"></select><span class="sp"></span><button data-v="zo" title="ซูมออก">−</button><span class="pvz">–</span><button data-v="zi" title="ซูมเข้า">+</button><button data-v="rt" title="หมุนรูป: อัตโนมัติ → กลับหัว → ตามไฟล์เดิม">↻ หมุน</button><button data-v="ft">พอดี</button>'+(big?'':'<button data-v="fu">⛶ เต็มจอ</button>')+'<button data-v="sv" title="จำหน้านี้เป็นแบบของรายการนี้">📌 จำหน้านี้</button></div><div class="pvb"><div class="pvm">กำลังโหลดแบบ…</div></div><div class="pvs mute"></div></div>';
