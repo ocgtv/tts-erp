@@ -132,8 +132,8 @@ function drawing(it){
 function job(){
  var j=J[cur],lock=j.st!=='pricing',h='';
  h+='<div class="top"><div><h1>'+j.id+' · '+pill(j.st)+'</h1><p class="sub">'+j.cust+' — '+esc(j.ref)+' · เอกสารตอนส่งมอบ <select class="tx" style="width:auto;display:inline-block;padding:3px 8px" onchange="J[cur].doc=this.value">'+['tax','cash','none'].map(function(k){return '<option value="'+k+'"'+((j.doc||'tax')===k?' selected':'')+'>'+DOCN[k]+'</option>'}).join('')+'</select></p></div><button class="btn" onclick="go(\'home\')">← กลับภาพรวม</button></div>';
- h+='<div class="grid"><div class="card">'+bulkRoute(j)+'<div class="tw"><table><thead><tr><th>#</th><th style="min-width:360px">ชื่อแบบ</th><th class="r">จำนวน</th><th class="r">ราคา/หน่วย</th><th class="r">รวม</th></tr></thead><tbody>';
- j.items.forEach(function(it,k){h+='<tr class="click '+(k===sel?'sel':'')+'" data-k="'+k+'"><td>'+(it.no||(k+1))+'</td><td><b>'+esc(it.n)+'</b>'+(it.th?'<div class="mute">'+esc(it.th)+'</div>':'')+matchHtml(it)+'</td><td class="r">'+it.q+'</td><td class="r">'+(lock?(it.p==null?'–':fmt(it.p)):'<input class="in '+(it.p==null?'empty':'')+'" inputmode="decimal" data-k="'+k+'" placeholder="พิมพ์ราคา" value="'+(it.p==null?'':it.p)+'">')+'</td><td class="r">'+(it.p==null?'–':fmt(it.p*it.q))+'</td></tr>'});
+ h+='<div class="grid"><div class="card">'+bulkRoute(j)+'<div class="tw"><table><thead><tr><th>#</th><th style="min-width:360px">ชื่อแบบ</th><th>เริ่มที่</th><th class="r">จำนวน</th><th class="r">ราคา/หน่วย</th><th class="r">รวม</th></tr></thead><tbody>';
+ j.items.forEach(function(it,k){h+='<tr class="click '+(k===sel?'sel':'')+'" data-k="'+k+'"><td>'+(it.no||(k+1))+'</td><td><b>'+esc(it.n)+'</b>'+(it.th?'<div class="mute">'+esc(it.th)+'</div>':'')+matchHtml(it)+'</td><td>'+laneCell(it,k,j,'j')+'</td><td class="r">'+it.q+'</td><td class="r">'+(lock?(it.p==null?'–':fmt(it.p)):'<input class="in '+(it.p==null?'empty':'')+'" inputmode="decimal" data-k="'+k+'" placeholder="พิมพ์ราคา" value="'+(it.p==null?'':it.p)+'">')+'</td><td class="r">'+(it.p==null?'–':fmt(it.p*it.q))+'</td></tr>'});
  var sm=sum(j),vat=sm*.07,miss=j.items.filter(function(i){return i.p==null}).length,missR=0;
  h+='</tbody></table></div><div class="bar"><div class="mute">'+(lock?'':(miss?'ยังไม่ใส่ราคา '+miss+' รายการ':'ใส่ราคาครบแล้ว')+(missR?' · ยังไม่เลือกขั้นตอนผลิต '+missR+' รายการ':''))+'</div><div class="tot">ก่อน VAT '+fmt(sm)+'<br>VAT 7% '+fmt(vat)+'<br><b>รวม '+fmt(sm+vat)+' บาท</b></div></div></div>';
  h+='<div class="card draw"><b>แบบ: '+esc(j.items[sel].n)+'</b><div class="mute" style="margin-bottom:8px">คลิกแถวเพื่อดูแบบของแต่ละรายการ</div>'+drawing(j.items[sel])+'</div></div>';
@@ -269,8 +269,8 @@ function newJob(){
  h+='<div class="card" style="padding:16px"><div class="mute" style="margin-bottom:6px">งานนี้มาจากไหน</div><div class="chips">';
  Object.keys(SRC).forEach(function(k){h+='<button class="chip '+(N.src===k?'on':'')+'" data-s="'+k+'">'+SRC[k]+'</button>'});
  h+='</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px" class="fg"><div><label class="mute">ชื่อลูกค้า (พิมพ์แล้วเลือกจากรายการ)</label><div style="position:relative"><input class="tx" id="cu" autocomplete="off" placeholder="เริ่มพิมพ์ชื่อลูกค้า..." value="'+esc(N.cust)+'"><div class="dd" id="dd" hidden></div></div><div id="ch" class="mute" style="margin-top:4px"></div></div><div><label class="mute">อ้างอิง / รายละเอียดสั้นๆ (ไม่บังคับ)</label><input class="tx" id="rf" placeholder="เช่น คุณสมชายมาสั่งเอง" value="'+esc(N.ref)+'"></div></div>';
- h+=impHtml();h+='<div class="mute" style="margin:16px 0 6px">รายการชิ้นงาน</div><div class="tw"><table><thead><tr><th>ชื่อแบบ (DWG)</th><th class="r">จำนวน</th><th class="r">ราคา/หน่วย (ถ้ามี)</th><th>ไฟล์แบบ</th><th></th></tr></thead><tbody>';
- N.items.forEach(function(it,k){h+='<tr><td><input class="tx" data-k="'+k+'" data-f="n" value="'+esc(it.n)+'" placeholder="เช่น DWG.BS25006-014"></td><td class="r"><input class="in" style="width:80px" inputmode="numeric" data-k="'+k+'" data-f="q" value="'+it.q+'"></td><td class="r"><input class="in" inputmode="decimal" data-k="'+k+'" data-f="p" value="'+esc(it.p)+'" placeholder="ไม่บังคับ"></td><td><label class="btn" style="cursor:pointer;padding:7px 12px">'+(it.f?esc(it.f):'แนบแบบ')+'<input type="file" style="display:none" data-k="'+k+'" accept="image/*,.pdf,.dwg,.dxf"></label></td><td>'+(N.items.length>1?'<button class="btn d" data-x="'+k+'" aria-label="ลบรายการ">ลบ</button>':'')+'</td></tr>'});
+ h+=impHtml();h+='<div class="mute" style="margin:16px 0 6px">รายการชิ้นงาน</div><div class="tw"><table><thead><tr><th>ชื่อแบบ (DWG)</th><th class="r">จำนวน</th><th class="r">ราคา/หน่วย (ถ้ามี)</th><th>เริ่มที่</th><th>ไฟล์แบบ</th><th></th></tr></thead><tbody>';
+ N.items.forEach(function(it,k){h+='<tr><td><input class="tx" data-k="'+k+'" data-f="n" value="'+esc(it.n)+'" placeholder="เช่น DWG.BS25006-014"></td><td class="r"><input class="in" style="width:80px" inputmode="numeric" data-k="'+k+'" data-f="q" value="'+it.q+'"></td><td class="r"><input class="in" inputmode="decimal" data-k="'+k+'" data-f="p" value="'+esc(it.p)+'" placeholder="ไม่บังคับ"></td><td>'+laneCell(it,k,null,'n')+'</td><td><label class="btn" style="cursor:pointer;padding:7px 12px">'+(it.f?esc(it.f):'แนบแบบ')+'<input type="file" style="display:none" data-k="'+k+'" accept="image/*,.pdf,.dwg,.dxf"></label></td><td>'+(N.items.length>1?'<button class="btn d" data-x="'+k+'" aria-label="ลบรายการ">ลบ</button>':'')+'</td></tr>'});
  h+='</tbody></table></div><button class="btn" id="ad" style="margin-top:10px">+ เพิ่มรายการ</button>'+pasteHtml();
  h+='<div class="mute" style="margin:18px 0 6px">ขั้นตอน</div><div class="chips"><button class="chip '+(N.direct?'on':'')+'" data-m="1">ลูกค้าสั่งผลิตเลย (ไม่ใช้ใบเสนอราคา)</button><button class="chip '+(N.direct?'':'on')+'" data-m="0">ต้องเสนอราคาก่อน</button></div>';
  h+=routeHtml();h+=finHtml();if(N.direct)h+='<div class="panel"><div><label>เลขที่ PO / อ้างอิงลูกค้า (ถ้ามี)</label><input class="tx" id="po" value="'+esc(N.po)+'" placeholder="ถ้าไม่มี ระบบใส่ สั่งหน้าโรงงาน"></div><div><label>กำหนดส่งมอบ (จำเป็น)</label><input class="tx" id="du" type="date" value="'+N.due+'"></div><div class="mute">งานจะเข้ากระดานโรงงานทันที</div></div>';
@@ -822,8 +822,8 @@ function bulkRoute(j){
 function jobRouteBind(j){
  document.querySelectorAll('select[data-jr]').forEach(function(s){s.onclick=function(e){e.stopPropagation()};s.onchange=function(){var it=j.items[+s.dataset.jr];it.r=s.value===''?null:PRESETS[+s.value][1].slice();if(it.r)RMEM[it.n.trim().toLowerCase()]=it.r.slice();job()}});
  var bp=$('#bap');if(bp)bp.onclick=function(){var r=PRESETS[+$('#bsel').value][1];j.items.forEach(function(it){if(!(it.r&&it.r.length)){it.r=r.slice();RMEM[it.n.trim().toLowerCase()]=r.slice()}});job()};
- var ap=$('#ap');if(ap){var old=ap.onclick;ap.onclick=function(){var m=0;
-  if(m){var pn=ap.closest('.panel');if(pn&&!document.getElementById('rerr'))pn.insertAdjacentHTML('beforebegin','<div class="note" id="rerr">ยังไม่ได้เลือกขั้นตอนผลิต '+m+' รายการ เลือกในตารางก่อน Approve</div>');return}
+ var ap=$('#ap');if(ap){var old=ap.onclick;ap.onclick=function(){var m=j.items.filter(function(i){return !(i.r&&i.r.length)}).length;
+  if(m){var pn=ap.closest('.panel');if(pn&&!document.getElementById('rerr'))pn.insertAdjacentHTML('beforebegin','<div class="note" id="rerr">ยังไม่ได้เลือก ตัด/เลเซอร์ '+m+' รายการ เลือกที่คอลัมน์ "เริ่มที่" ก่อน Approve</div>');return}
   old()}}}
 function matchHtml(it){
  if(!it.m)return '';
@@ -853,8 +853,8 @@ function jobRouteBind(j){
   var it=j.items[+box.dataset.jr],r=rtToggle(it.r,b.dataset.g);it.r=r.length?r:null;if(it.r)RMEM[it.n.trim().toLowerCase()]=it.r.slice();keep()}});
  var bc=$('#bch');if(bc)bc.onclick=function(e){var b=e.target.closest('.rc');if(!b)return;BR=rtToggle(BR,b.dataset.g);bc.innerHTML=chipsHtml(BR)};
  var bp=$('#bap');if(bp)bp.onclick=function(){if(!BR.length)return;j.items.forEach(function(it){if(!(it.r&&it.r.length)){it.r=BR.slice();RMEM[it.n.trim().toLowerCase()]=BR.slice()}});keep()};
- var ap=$('#ap');if(ap){var old=ap.onclick;ap.onclick=function(){var m=0;
-  if(m){var pn=ap.closest('.panel');if(pn&&!document.getElementById('rerr'))pn.insertAdjacentHTML('beforebegin','<div class="note" id="rerr">ยังไม่ได้เลือกขั้นตอนผลิต '+m+' รายการ เลือกในตารางก่อน Approve</div>');return}
+ var ap=$('#ap');if(ap){var old=ap.onclick;ap.onclick=function(){var m=j.items.filter(function(i){return !(i.r&&i.r.length)}).length;
+  if(m){var pn=ap.closest('.panel');if(pn&&!document.getElementById('rerr'))pn.insertAdjacentHTML('beforebegin','<div class="note" id="rerr">ยังไม่ได้เลือก ตัด/เลเซอร์ '+m+' รายการ เลือกที่คอลัมน์ "เริ่มที่" ก่อน Approve</div>');return}
   old()}}}
 function routeHtml(){return '<div class="mute" style="margin:18px 0 6px">ขั้นตอนผลิตเริ่มต้นของใบนี้ (ใช้กับแบบที่ไม่ได้เลือกเอง · ระบบจำขั้นตอนของแต่ละแบบไว้ให้ครั้งต่อไป)</div><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><div class="rchips" id="rdefc">'+chipsHtml(N.route||ROUTE_DEF)+'</div><button type="button" class="btn" id="rall">ใช้กับทุกแบบที่ยังว่าง</button></div>'}
 function routeBind(){
@@ -1387,8 +1387,9 @@ function a4Pack(rows,cap,lastCap){var pages=[[]],cnt=0;
 function coName(){return TPL.co.split('\n')[0]}
 function a4Head(o,c,pi,np){var info=o.info.map(function(r){return '<tr><td>'+r[0]+'</td><td><b>'+esc(r[1])+'</b></td></tr>'}).join('');
  var tax=c.tax?'เลขประจำตัวผู้เสียภาษีอากร '+esc(c.tax)+(c.br?'  '+esc(c.br):''):'';
- return '<div class="ah"><div><div class="an">'+esc(coName())+'</div><div class="aa">'+esc(TPL.co.split('\n').slice(1).join('\n'))+'</div></div><div class="ar"><div class="at" style="color:'+TPL.ac+'">'+esc(o.title)+'</div><div class="ae">'+o.en+'</div><table class="ai">'+info+'</table></div></div>'
- +'<div class="ac"><div style="flex:1"><div><b>'+(o.who||'ลูกค้า')+'</b>  '+esc(c.legal||o.cust)+'</div><div>'+esc((c.addr||'').replace(/\n/g,' '))+'</div><div>'+tax+'</div>'+((c.tel||c.contact)?'<div>'+(c.contact?'ติดต่อ '+esc(c.contact)+'  ':'')+(c.tel?'โทร '+esc(c.tel):'')+'</div>':'')+'</div>'+(np>1?'<div style="text-align:right;white-space:nowrap">หน้า '+(pi+1)+'/'+np+'</div>':'')+'</div>'}
+ var hd='<div class="ah"><div><div class="an">'+esc(coName())+'</div><div class="aa">'+esc(TPL.co.split('\n').slice(1).join('\n'))+'</div></div><div class="ar"><div class="at" style="color:'+TPL.ac+'">'+esc(o.title)+'</div><div class="ae">'+o.en+'</div><table class="ai">'+info+'</table></div></div>';
+ if(o.only)return hd+'<div class="ac" style="align-items:center"><div style="flex:1;font-size:15pt;font-weight:700;line-height:1.3">'+esc(c.legal||o.cust)+'</div>'+(np>1?'<div style="text-align:right;white-space:nowrap">หน้า '+(pi+1)+'/'+np+'</div>':'')+'</div>';
+ return hd+'<div class="ac"><div style="flex:1"><div><b>'+(o.who||'ลูกค้า')+'</b>  '+esc(c.legal||o.cust)+'</div><div>'+esc((c.addr||'').replace(/\n/g,' '))+'</div><div>'+tax+'</div>'+((c.tel||c.contact)?'<div>'+(c.contact?'ติดต่อ '+esc(c.contact)+'  ':'')+(c.tel?'โทร '+esc(c.tel):'')+'</div>':'')+'</div>'+(np>1?'<div style="text-align:right;white-space:nowrap">หน้า '+(pi+1)+'/'+np+'</div>':'')+'</div>'}
 function a4Table(cols,rows,startNo){var h='<table class="at2"><colgroup>'+cols.map(function(c){return '<col style="width:'+c[1]+'">'}).join('')+'</colgroup><thead><tr>'+cols.map(function(c){return '<th>'+c[0]+'</th>'}).join('')+'</tr></thead><tbody>';
  rows.forEach(function(r,i){h+='<tr'+(i===rows.length-1?' class="last"':'')+'>'+r.cells.join('')+'</tr>'});return h+'</tbody></table><div class="sp"></div>'}
 function sigBlock(arr){return '<div class="sg2">'+arr.map(function(t){return '<div><i></i>'+t+'<br><span style="color:#666">วันที่ ____ / ____ / ________</span></div>'}).join('')+'</div>'}
@@ -1417,15 +1418,16 @@ function a4Html(j,kind){var c=custOf(j),T=tots(j),cash=j.doc==='cash',price=kind
   else{var now=dn.q[k],rem=it.q-(j.dsent[k]||0)-now;d+='<td class="c">'+it.q+'</td><td class="c"><b>'+now+'</b></td><td class="c">'+u+'</td><td class="c">'+(rem>0?rem:'–')+'</td>'+(price?'<td class="r">'+(it.p==null?'':fmt(it.p))+'</td><td class="r">'+(it.p==null?'':fmt(it.p*now))+'</td>':'')}
   rows.push({lines:n,cells:[d]})});
  if(kind==='q'||kind==='i')cols=[['ลำดับ','11mm'],['รายการ','auto'],['จำนวน','17mm'],['หน่วย','15mm'],['ราคา/หน่วย','25mm'],['ส่วนลด','18mm'],['จำนวนเงิน','28mm']];
- else if(kind==='p')cols=[['ลำดับ','11mm'],['ชื่อแบบ (DWG)','auto'],['จำนวน','15mm']].concat(ROUTE_ALL.map(function(g){return [g,'11.5mm']})).concat([['ต่อไป','19mm']]);
+ else if(kind==='p')cols=[['ลำดับ','11mm'],['ชื่อแบบ (DWG)','auto'],['จำนวน','15mm']].concat(ROUTE_ALL.map(function(g){return [g,'13.5mm']})).concat([['ต่อไป','19mm']]);
  else cols=price?[['ลำดับ','10mm'],['รายการ','auto'],['สั่ง','13mm'],['ส่งครั้งนี้','17mm'],['หน่วย','12mm'],['ค้างส่ง','14mm'],['ราคา/หน่วย','23mm'],['จำนวนเงิน','26mm']]:[['ลำดับ','11mm'],['รายการ','auto'],['จำนวนสั่ง','22mm'],['ส่งครั้งนี้','22mm'],['หน่วย','17mm'],['ค้างส่ง','22mm']];
  /* แถวเซลล์: แปลง cells[0] (สตริง td) ให้ตรงกับ a4Table */
  rows.forEach(function(r){r.cells=[r.cells[0]]});
- var withTot=kind==='q'||kind==='i'||(kind==='d'&&price),CAP=kind==='p'?24:kind==='d'&&!price?30:28,LAST=withTot?((T.dp>0||T.db>0)?(T.dp>0&&T.db>0?11:12):14):18;
+ var withTot=kind==='q'||kind==='i'||(kind==='d'&&price),CAP=kind==='p'?18:kind==='d'&&!price?30:28,LAST=withTot?((T.dp>0||T.db>0)?(T.dp>0&&T.db>0?11:12):14):18;
+ if(kind==='p'){var nb=Math.max(0,10-rows.length);for(var bi=0;bi<nb;bi++)rows.push({lines:1,cells:['<td class="c"></td><td></td><td></td>'+ROUTE_ALL.map(function(g){return '<td class="pk"></td>'}).join('')+'<td class="nx"></td>']})}
  var pages=a4Pack(rows,CAP,LAST),out='<div class="apw">';
- pages.forEach(function(pl,pi){var last=pi===pages.length-1,h='<div class="ap">'+a4Head({title:title,en:en,info:info,cust:j.cust,who:kind==='p'?'ลูกค้า':'ลูกค้า'},c,pi,pages.length);
+ pages.forEach(function(pl,pi){var last=pi===pages.length-1,h='<div class="ap">'+a4Head({title:title,en:en,info:info,cust:j.cust,who:'ลูกค้า',only:kind==='p'},c,pi,pages.length);
   if(kind==='p')h+=poBanner(po);
-  h+=a4Table(cols,pl.length?pl:[{cells:['<td></td>'.repeat(cols.length)]}]);
+  var tb=a4Table(cols,pl.length?pl:[{cells:['<td></td>'.repeat(cols.length)]}]);if(kind==='p')tb=tb.replace('<table class="at2">','<table class="at2 potb">');h+=tb;
   if(last){var left='',right='';
    if(withTot){var t=kind==='d'?tots({items:j.items.map(function(it,k){return{p:it.p,q:dn.q[k]}}),disc:j.disc,doc:j.doc}):T;
     left='<div style="flex:1"><div class="bt">ตัวอักษร  <b>('+bahtText(t.tot)+')</b></div><div style="margin-top:2.5mm;font-size:10pt;white-space:pre-line">'+esc(TPL.n[kind]||'')+(kind==='q'?'\nยืนยันราคา '+(j.qvalid||30)+' วัน นับจากวันที่เสนอราคา'+(cr?'  ·  เครดิต '+cr:''):'')+'</div></div>';
@@ -1503,7 +1505,7 @@ function billPage(){
  var e=$('#bc');if(e)e.onchange=function(){BL.cust=e.value;billPage()};e=$('#bd');if(e)e.onchange=function(){BL.date=e.value||ZT};e=$('#bq');if(e)e.onchange=function(){BL.chq=e.value};
  document.querySelectorAll('[data-bs]').forEach(function(c){c.onchange=function(){BL.sel[c.dataset.bs]=c.checked;billPage()}});
  document.querySelectorAll('[data-bv]').forEach(function(b){b.onclick=function(){BL.view=b.dataset.bv;billPage()}});
- e=$('#bm');if(e)e.onclick=function(){var no='BL69-'+pad(NEXTBL++,3);sel.forEach(function(j){if(!j.ivno){ivIssue(j);j.ivdate=j.ivdate||ZT}j.billNo=no});
+ e=$('#bm');if(e)e.onclick=function(){var no=nextBlNo();sel.forEach(function(j){if(!j.ivno){ivIssue(j);j.ivdate=j.ivdate||ZT}j.billNo=no});
   var b={no:no,date:BL.date,cust:BL.cust,chq:BL.chq,inv:sel.map(function(j){return j.id}),tot:st};BILLS.push(b);BL.view=no;BL.sel={};billPage()}}
 (function(){var a=APPS.filter(function(x){return x.k==='docs'})[0];a.m=[['docs','ทะเบียนเอกสาร'],['bill','ใบวางบิล']];a.d='ใบเสนอราคา · ใบสั่งผลิต · ใบกำกับภาษี · ใบส่งของชั่วคราว · ใบวางบิล';PAPP.bill='docs';VALID.push('bill');
  var nav=document.querySelector('nav'),fb=nav.querySelector('button[data-p="docs"]'),b=document.createElement('button');b.dataset.p='bill';b.dataset.a='docs';b.textContent='ใบวางบิล';b.onclick=function(){go('bill')};fb.insertAdjacentElement('afterend',b);
@@ -2004,10 +2006,10 @@ function priceDetail(j){
  var K=Math.max(0,Math.min(A26.sel||0,j.items.length-1));A26.sel=K;
  var rt=RT(j).join(' → ');
  var h='<div class="top"><div><h1>ตีราคา · '+esc(j.id)+'</h1><p class="sub">'+esc(j.cust)+' — '+esc(j.ref)+'</p></div><div style="display:flex;gap:8px"><button class="btn d" id="pdel">ลบงานนี้</button><button class="btn" id="pbk">← เลือกเมลอื่น</button></div></div>';
- h+='<div class="pr2"><div class="card"><div class="tw"><table><thead><tr><th>#</th><th style="min-width:200px">ชื่อแบบ</th><th class="r">จำนวน</th><th class="r">ราคา/หน่วย</th><th class="r">ลด %</th><th class="r">รวม</th></tr></thead><tbody>';
+ h+='<div class="pr2"><div class="card">'+laneBulk('p',j)+'<div class="tw"><table><thead><tr><th>#</th><th style="min-width:200px">ชื่อแบบ</th><th>เริ่มที่</th><th class="r">จำนวน</th><th class="r">ราคา/หน่วย</th><th class="r">ลด %</th><th class="r">รวม</th></tr></thead><tbody>';
  j.items.forEach(function(it,k){var d=LIBf(it.n),hi=d?libHist(d):[],hint=hi.length?'<div class="hint">เคยทำ '+fmt(hi[0][4])+' บาท (PO '+esc(hi[0][2]||'–')+') <button class="btn" data-use="'+k+'" data-v="'+hi[0][4]+'" style="padding:0 8px;font-size:12px">ใช้ราคานี้</button></div>':'';
   var ri=it.r&&it.r.length?pIdx(it.r):'';
-  h+='<tr class="prow click '+(k===K?'sel':'')+'" data-k="'+k+'"><td>'+(k+1)+'</td><td><b>'+esc(it.n)+'</b>'+hint+'</td><td class="r">'+it.q+'</td><td class="r"><input class="in '+(it.p==null?'empty':'')+'" inputmode="decimal" data-pp="'+k+'" placeholder="พิมพ์ราคา" value="'+(it.p==null?'':it.p)+'"></td><td class="r"><input class="in" style="width:60px" inputmode="decimal" data-pds="'+k+'" value="'+(+it.ds?it.ds:'')+'" placeholder="0"></td><td class="r" id="pt'+k+'">'+(it.p==null?'–':fmt(lnAmt(it)))+'</td></tr>'});
+  h+='<tr class="prow click '+(k===K?'sel':'')+'" data-k="'+k+'"><td>'+(k+1)+'</td><td><b>'+esc(it.n)+'</b>'+hint+'</td><td>'+laneCell(it,k,j,'p')+'</td><td class="r">'+it.q+'</td><td class="r"><input class="in '+(it.p==null?'empty':'')+'" inputmode="decimal" data-pp="'+k+'" placeholder="พิมพ์ราคา" value="'+(it.p==null?'':it.p)+'"></td><td class="r"><input class="in" style="width:60px" inputmode="decimal" data-pds="'+k+'" value="'+(+it.ds?it.ds:'')+'" placeholder="0"></td><td class="r" id="pt'+k+'">'+(it.p==null?'–':fmt(lnAmt(it)))+'</td></tr>'});
  h+='</tbody></table></div><div class="bar"><div class="mute" id="pmiss"></div><div class="tot" id="ptot"></div></div><div class="bar noprint" style="border:0"><span class="mute">กด Enter เพื่อไปแบบถัดไป · ราคาบันทึกอัตโนมัติ</span><button class="btn p" id="pok">ยืนยันราคา → รอเสนอราคา</button></div></div>';
  h+='<div class="stk"><div class="card" style="padding:10px"><b id="pvt"></b><div id="pvm" style="margin-top:6px"></div></div></div></div>';
  $('#v').innerHTML=h;
@@ -2027,7 +2029,7 @@ function priceDetail(j){
  document.querySelectorAll('[data-use]').forEach(function(b){b.onclick=function(e){e.stopPropagation();var k=+b.dataset.use;j.items[k].p=+b.dataset.v;stSave();priceDetail(j)}});
  $('#pbk').onclick=function(){A26.pq=null;go('price')};
  $('#pdel').onclick=function(){delJob(j)};
- $('#pok').onclick=function(){if(j.items.some(function(i){return i.p==null}))return;
+ $('#pok').onclick=function(){if(j.items.some(function(i){return i.p==null}))return;if(j.items.some(function(i){return !(i.r&&i.r.length)})){toast('ยังไม่ได้เลือก ตัด/เลเซอร์ ให้ครบทุกแบบ (คอลัมน์ "เริ่มที่")');return}
   j.st='waitpo';j.qs='tosend';var idx=J.indexOf(j);A26.pq=null;stSave();
   toast('ตีราคา '+j.id+' ('+j.cust+') แล้ว · รอเสนอราคา',{btn:'ออกใบเสนอราคา',ms:20000,fn:function(){cur=idx;doc='q';DVL=false;go('docs')}});go('price')};
  upd();pick(K)}
@@ -2641,7 +2643,7 @@ var _d2_27b=docs2;docs2=function(){_d2_27b();
   var q={};j.items.forEach(function(it){var n=nextSt(j,it);if(n)q[n]=(q[n]||0)+1});
   var qs=ROUTE_ALL.filter(function(g){return q[g]}).map(function(g){return '<b>'+g+'</b> '+q[g]+' แบบ'}).join(' · ');
   var un=j.items.filter(function(it){return !IR(j,it).length}).length;
-  top.insertAdjacentHTML('afterend','<div class="card noprint" id="pk-hint" style="padding:12px 14px;margin-bottom:12px"><div>'+(PKEDIT?'<b>โหมดแก้ขั้นตอนผลิต</b> · กดช่องเพื่อเลือกว่าแบบนั้นต้องผ่านขั้นตอนไหน (☐ = ต้องทำ, – = ไม่ต้องทำ) เสร็จแล้วกด "เสร็จสิ้นการแก้"':'กดช่อง ☐ เพื่อติ๊ก ☑ เมื่อทำขั้นตอนนั้นเสร็จ · คอลัมน์ "ต่อไป" บอกว่าแบบนั้นต้องส่งไปขั้นไหนต่อ')+'</div>'
+  top.insertAdjacentHTML('afterend','<div class="card noprint" id="pk-hint" style="padding:12px 14px;margin-bottom:12px"><div>'+(PKEDIT?'<b>โหมดแก้ขั้นตอนผลิต</b> · กดช่องเพื่อเลือกว่าแบบนั้นต้องผ่านขั้นตอนไหน (ช่องขาว = ต้องทำ, ช่องเทา = ไม่ต้องทำ · กดช่องตัด/เลเซอร์ของอีกสายเพื่อเปลี่ยนสาย) เสร็จแล้วกด "เสร็จสิ้นการแก้"':'กดช่องว่างเพื่อติ๊ก ☑ เมื่อทำขั้นตอนนั้นเสร็จ (ช่องเทา = ไม่ต้องผ่าน) · ใบที่พิมพ์ออกเป็นช่องว่างให้ติ๊กด้วยปากกา · คอลัมน์ "ต่อไป" บอกว่าแบบนั้นต้องส่งไปขั้นไหนต่อ')+'</div>'
    +'<div class="mute" style="margin-top:4px">'+(un?'ยังไม่กำหนดขั้นตอน '+un+' แบบ · ':'')+(qs?'รอที่: '+qs:(un?'':'ทุกแบบครบทุกขั้นตอนแล้ว'))+'</div></div>')}
  var pb=[].slice.call(document.querySelectorAll('#v .top .btn.p')).filter(function(b){return /พิมพ์/.test(b.textContent)})[0];
  if(pb&&!document.getElementById('pk-ed')){var b=document.createElement('button');b.id='pk-ed';b.className='btn';b.textContent=PKEDIT?'เสร็จสิ้นการแก้':'✏️ แก้ขั้นตอนผลิต';
@@ -2653,9 +2655,36 @@ var _d2_27b=docs2;docs2=function(){_d2_27b();
   fSync(j);stSave();docs2();window.scrollTo(0,y)}})};
 /* ===== ลบใบวางบิล: ใบกำกับในใบนั้นกลับไปรอวางบิล เลขใบวางบิลไม่ถูกนำกลับมาใช้ ===== */
 function delBill(no){var b=BILLS.filter(function(x){return x.no===no})[0];if(!b)return;
- if(!confirm('ลบใบวางบิล '+no+' ?\nใบกำกับภาษี '+b.inv.length+' ฉบับในใบนี้จะกลับไปอยู่ในรายการรอวางบิล\nเลข '+no+' จะไม่ถูกนำกลับมาใช้'))return;
+ if(!confirm('ลบใบวางบิล '+no+' ?\nใบกำกับภาษี '+b.inv.length+' ฉบับในใบนี้จะกลับไปอยู่ในรายการรอวางบิล\nเลข '+no+' จะถูกนำกลับมาใช้กับใบวางบิลใบถัดไป'))return;
  J.forEach(function(j){if(j.billNo===no)j.billNo=''});
  BILLS.splice(BILLS.indexOf(b),1);stSave();BL.view=null;toast('ลบใบวางบิล '+no+' แล้ว');billPage()}
+
+/* ===== add27c: เลือก ตัด/เลเซอร์ ตอนนำเข้า · ใบสั่งผลิตช่องว่างให้ติ๊กด้วยปากกา · เลขใบวางบิลใช้ซ้ำได้ ===== */
+var LANES={'ตัด':['ตัด','กลึง','CNC','ต๊าป','เชื่อม','QC'],'เลเซอร์':['เลเซอร์','พับ','กลึง','CNC','ต๊าป','QC']};
+function laneOf(it){if(it.ln&&LANES[it.ln])return it.ln;var f=it.r&&it.r[0];return LANES[f]?f:''}
+function setLane(it,g){it.ln=g;it.r=LANES[g].slice();if(it.dn){Object.keys(it.dn).forEach(function(x){if(it.r.indexOf(x)<0)delete it.dn[x]});it.s=it.r.filter(function(x){return it.dn[x]}).length}else it.s=Math.min(it.s||0,it.r.length)}
+function laneBtns(it,w,k,jid){var on=laneOf(it);return '<div class="rchips lane'+(on?'':' unset')+'" role="group" aria-label="เริ่มที่">'+['ตัด','เลเซอร์'].map(function(g){return '<button type="button" class="rc ln'+(on===g?' on':'')+'" data-w="'+w+'" data-k="'+k+'" data-jid="'+esc(jid||'')+'" data-g="'+g+'" aria-pressed="'+(on===g)+'">'+g+'</button>'}).join('')+'</div>'}
+function laneCell(it,k,j,w){if(j&&w==='j'&&!jobEditable(j)){var l=laneOf(it);return '<span class="mute">'+(l||'–')+'</span>'}return laneBtns(it,w,k,j?j.id:'')}
+function laneBulk(w,j){var items=w==='n'?N.items:j.items,jid=j?j.id:'';
+ return '<div class="noprint" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:12px 14px;border-bottom:1px solid var(--line)"><span class="mute">เริ่มที่ (เลือกต่อแบบ หรือใส่ให้ทุกแบบที่ยังไม่เลือก)</span><div class="rchips">'+['ตัด','เลเซอร์'].map(function(g){return '<button type="button" class="rc ln" data-w="'+w+'" data-k="*" data-jid="'+esc(jid)+'" data-g="'+g+'">ทุกแบบ: '+g+'</button>'}).join('')+'</div></div>'}
+bulkRoute=function(j){return jobEditable(j)?laneBulk('j',j):''};
+routeHtml=function(){return '<div style="margin-top:14px">'+laneBulk('n',null)+'</div>'};
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('button.ln');if(!b)return;e.stopPropagation();e.preventDefault();
+ var w=b.dataset.w,g=b.dataset.g,k=b.dataset.k,j=w==='n'?null:J.filter(function(x){return x.id===b.dataset.jid})[0],items=w==='n'?N.items:(j?j.items:[]),y=window.scrollY;
+ if(k==='*')items.forEach(function(it){if(!laneOf(it))setLane(it,g)});else{var it=items[+k];if(!it)return;setLane(it,g)}
+ if(j){fSync(j);cur=J.indexOf(j)}stSave();
+ if(w==='n')newJob();else if(w==='j')job();else priceDetail(j);window.scrollTo(0,y)},true);
+/* เลขใบวางบิล: ใช้เลขที่ว่างต่ำสุด → ลบใบแล้วเลขกลับมาใช้ได้ */
+function nextBlNo(){var u={};BILLS.forEach(function(b){var m=/^BL69-(\d+)$/.exec(b.no||'');if(m)u[+m[1]]=1});var n=1;while(u[n])n++;NEXTBL=Math.max(NEXTBL,n+1);return 'BL69-'+pad(n,3)}
+/* ใบสั่งผลิต: ช่องว่างให้ติ๊กด้วยปากกา (ไม่พิมพ์ ☐) · ช่องที่ไม่ใช้เทาไว้ · "ต่อไป" ดูบนจอเท่านั้น */
+pkCell=function(j,it,k,g){var req=IR(j,it).indexOf(g)>-1,dn=req&&stDone(j,it,g);
+ return '<td class="c pk '+(req?(dn?'dn':'req'):'no')+'" data-pk="'+k+'" data-g="'+g+'" title="'+esc(g)+'">'+(dn?'☑':'')+'</td>'};
+poBanner=function(po){var t=String(po||'–');
+ return '<div style="margin:0 0 3mm;padding:1.5mm 3.5mm;border:.5mm solid #000;border-radius:1.5mm;display:flex;gap:5mm;align-items:baseline;font-size:15pt;line-height:1.3"><b style="white-space:nowrap">PO ลูกค้า</b><b style="word-break:break-all">'+esc(t)+'</b></div>'};
+(function(){var st=document.createElement('style');st.id='pkcss2';st.textContent='.at2 td.pk{height:8mm;vertical-align:middle;text-align:center;font-size:14pt;border-bottom:1px solid #999!important}.at2 td.pk.no{background:#e4e7eb}.pkedit .pk.no{background:#cfd4da}.pk.req:hover{background:#fff7d6}.at2.potb td{border-bottom:1px solid #999!important}.potb td.nx{font-size:9pt;text-align:center}@media print{.potb th:last-child,.potb td:last-child,.potb col:last-child{display:none}.pk.req:hover{background:none}.at2 td.pk.no{background:#e4e7eb!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}}';document.head.appendChild(st)})();
+document.addEventListener('click',function(e){var td=e.target.closest&&e.target.closest('td[data-pk]');if(!td||!PKEDIT)return;var j=J[cur];if(!j||doc!=='p')return;var it=j.items[+td.dataset.pk],g=td.dataset.g;if(!it)return;
+ var l=laneOf(it);if(!l||(LANES[g]&&g!==l&&(g==='ตัด'||g==='เลเซอร์'))){e.stopPropagation();if(g==='ตัด'||g==='เลเซอร์'){var y=window.scrollY;setLane(it,g);fSync(j);stSave();docs2();window.scrollTo(0,y)}return}
+ if(LANES[l].indexOf(g)<0){e.stopPropagation()}},true);
 
 var h0=location.hash.slice(1);if(VALID.indexOf(h0)>-1)page=h0;
 draw();
