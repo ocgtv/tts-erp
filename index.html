@@ -2798,7 +2798,7 @@ function dwMake(j){var po=(j.po&&j.po!=='สั่งหน้าโรงงา
 var PLM=ZT.slice(0,7),PLAI=null;
 var MC_CATS=['วัสดุ','วัสดุสิ้นเปลือง','ส่งนอก (ชุบ/ขัด/อื่น)','ค่าไฟ','ค่าน้ำ/โทรศัพท์/เน็ต','ค่าน้ำมัน/ขนส่ง','ซ่อมบำรุงเครื่องจักร','ค่าเช่า/ผ่อน','อื่นๆ'];
 /* หมวดที่แสดงแต่ไม่นับเป็นต้นทุน (กันนับซ้ำ) */
-var MC_EXCL=['เงินเดือน/ประกันสังคม (นับในค่าแรงแล้ว)','ภาษี/VAT (ไม่ใช่ต้นทุน)','โอนระหว่างบัญชี/เจ้าของถอน (ไม่นับ)','ซื้อเครื่องจักร (คิดเป็นค่าเสื่อม)'];
+var MC_EXCL=['เงินเดือน/ประกันสังคม (นับในค่าแรงแล้ว)','ภาษี/VAT (ไม่ใช่ต้นทุน)','โอนระหว่างบัญชี/เจ้าของถอน (ไม่นับ)','ซื้อเครื่องจักร (ไม่นับ)'];
 var MC_ALL=MC_CATS.concat(MC_EXCL);
 function mcCounted(c){return MC_EXCL.indexOf(c)<0}
 function mcGuess(t,amt){t=String(t||'');
@@ -2828,7 +2828,7 @@ function plLab(ym){var mn=MC.lab&&MC.lab[ym];if(mn!=null&&mn!=='')return{src:'ma
  var es=typeof pAct==='function'?pAct(ym):[],t={src:'live',n:0,inc:0,sso:0};es.forEach(function(e){var r=pCalc(e,ym);if(!r.inc)return;t.n++;t.inc+=r.inc;t.sso+=r.sso});t.tot=t.inc+t.sso;return t}
 function plCalc(ym){var R=plRev(ym),rev=R.reduce(function(a,x){return a+x.net},0),Lb=plLab(ym),B=(MC.bills||[]).filter(function(b){return String(b.d||'').slice(0,7)===ym}),byc={},bt=0,bx=0;
  B.forEach(function(b){var a=+b.a||0;if(mcCounted(b.c)){bt+=a;byc[b.c]=(byc[b.c]||0)+a}else bx+=a});
- var M=mcMach(),mt=M.reduce(function(a,m){return a+mcMachMonth(m,ym)},0),cost=Lb.tot+bt+mt,pf=rev-cost;
+ var M=[],mt=0,cost=Lb.tot+bt,pf=rev-cost;
  return{ym:ym,R:R,rev:rev,Lb:Lb,B:B,bt:bt,bx:bx,byc:byc,M:M,mt:mt,cost:cost,pf:pf,mg:rev?Math.round(pf*1000/rev)/10:null}}
 function plMonths(n){var o=[];for(var i=0;i<n;i++){var d=new Date(Date.UTC(+ZT.slice(0,4),+ZT.slice(5,7)-1-i,1));o.push(d.toISOString().slice(0,7))}return o}
 function labSrc(Lb){return Lb.src==='man'?'กรอกยอดเอง':Lb.src==='closed'?'จากงวดเงินเดือนที่บันทึก ('+Lb.n+' คน)':Lb.n?'คิดสดจากลงเวลา '+Lb.n+' คน (ยังไม่บันทึกงวด)':'<span style="color:var(--red)">ยังไม่มีข้อมูลเงินเดือน</span>'}
@@ -2842,11 +2842,10 @@ function plKpis(c){return '<div class="kg" style="margin-bottom:14px">'
   +'<div class="kp"><div class="mute">รายได้ (ก่อน VAT)</div><div class="kv">'+fmt(c.rev)+'</div><div class="mute">ใบกำกับ '+c.R.length+' ใบ</div></div>'
   +'<div class="kp"><div class="mute">ค่าแรง</div><div class="kv">'+fmt(c.Lb.tot)+'</div><div class="mute">'+labSrc(c.Lb)+'</div></div>'
   +'<div class="kp"><div class="mute">ค่าใช้จ่าย (statement/บิล)</div><div class="kv">'+fmt(c.bt)+'</div><div class="mute">'+c.B.length+' รายการ'+(c.bx?' · ไม่นับ '+z0(c.bx):'')+'</div></div>'
-  +'<div class="kp"><div class="mute">ค่าเครื่องจักร (ค่าเสื่อม)</div><div class="kv">'+fmt(c.mt)+'</div><div class="mute">ประมาณการ</div></div>'
   +'<div class="kp"><div class="mute">กำไรจริง</div><div class="kv '+(c.pf<0?'bad':'ok')+'">'+fmt(c.pf)+'</div><div class="mute">'+(c.mg==null?'–':'กำไร '+c.mg+'% ของรายได้')+'</div></div></div>'}
 function plPage(){var ym=PLM,c=plCalc(ym),M=c.M,B=c.B,Lb=c.Lb;
  var opts=plMonths(12).map(function(k){return '<option value="'+k+'"'+(k===ym?' selected':'')+'>'+zym(k)+'</option>'}).join('');
- var h='<div class="top"><div><h1>กำไรรายเดือน</h1><p class="sub">รายได้จากใบกำกับที่ออกในเดือน − ค่าแรง − ค่าใช้จ่าย (เงินออกใน statement) − ค่าเสื่อมเครื่องจักร · ตัวเลขก่อน VAT</p></div><select class="tx" id="plm" style="width:auto">'+opts+'</select></div>';
+ var h='<div class="top"><div><h1>กำไรรายเดือน</h1><p class="sub">รายได้จากใบกำกับที่ออกในเดือน − ค่าแรง − ค่าใช้จ่าย (เงินออกใน statement) · ตัวเลขก่อน VAT</p></div><select class="tx" id="plm" style="width:auto">'+opts+'</select></div>';
  h+=plKpis(c);
  /* statement / บิล */
  h+='<div class="card" style="padding:14px;margin-bottom:14px"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><b>ค่าใช้จ่ายเดือนนี้</b><span class="mute">ส่ง statement ธนาคารทีเดียว เงินออกทุกรายการนับเป็นค่าใช้จ่าย</span><span style="flex:1"></span>'
@@ -2866,12 +2865,6 @@ function plPage(){var ym=PLM,c=plCalc(ym),M=c.M,B=c.B,Lb=c.Lb;
   +'<div style="margin-top:6px">เงินที่จ่ายลูกน้อง <b>'+fmt(Lb.inc)+'</b> · ประกันสังคมส่วนนายจ้าง <b>'+fmt(Lb.sso)+'</b> · รวม <b>'+fmt(Lb.tot)+'</b></div>'
   +'<div class="mute" style="margin-top:4px">ตอนออกใบเงินเดือน ให้กด "บันทึกงวดนี้ (ใช้คิดกำไร)" ที่หน้า เงินเดือน → คิดเงินเดือน ตัวเลขงวดนั้นจะมาลงที่นี่ · ถ้าลงใน statement จะจัดหมวดเงินเดือนให้ไม่นับซ้ำ</div>'
   +'<div style="margin-top:8px;display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span>หรือกรอกยอดค่าแรงรวมเอง</span><input class="in" id="plab" inputmode="decimal" style="width:130px" placeholder="บาท" value="'+(Lb.src==='man'?Lb.tot:'')+'"><span class="mute">เว้นว่าง = ใช้จากเงินเดือน</span></div></div>';
- /* เครื่องจักร */
- var mset=M.filter(function(m){return mcMachMonth(m,ym)>0}).length;
- h+='<details class="card" style="padding:14px"><summary style="cursor:pointer"><b>ค่าเครื่องจักร (ค่าเสื่อม)</b> <span class="mute">ต่อเดือน = ราคาซื้อ ÷ (อายุใช้งาน × 12) ถ้ายังไม่เกินอายุ · เครื่องเก่าเกินอายุ ค่าเสื่อม = 0 · ค่าไฟ/ซ่อมจริงมาจาก statement · มีค่าเสื่อม '+mset+'/'+M.length+' เครื่อง</span></summary>'
-  +'<div class="tw" style="margin-top:8px"><table><thead><tr><th>กลุ่ม</th><th>เครื่อง</th><th class="r">ราคาซื้อ (บาท)</th><th class="r">ปีที่ซื้อ (พ.ศ.)</th><th class="r">อายุใช้งาน (ปี)</th><th class="r">ซ่อมเฉลี่ย/เดือน</th><th class="r">ต่อเดือน</th></tr></thead><tbody>'
-  +M.map(function(m,i){var a=mcAge(m,ym),over=a!=null&&+m.life>0&&a>=+m.life;return '<tr><td class="mute">'+esc(m.g)+'</td><td><input class="tx" data-mn="'+i+'" value="'+esc(m.n)+'"></td><td class="r"><input class="in" data-mp="'+i+'" inputmode="decimal" style="width:120px" value="'+(m.price==null?'':m.price)+'" placeholder="ไม่ทราบ"></td><td class="r"><input class="in" data-my="'+i+'" inputmode="numeric" style="width:70px" value="'+(m.y==null?'':m.y)+'" placeholder="?"></td><td class="r"><input class="in" data-ml="'+i+'" inputmode="decimal" style="width:60px" value="'+(m.life==null?'':m.life)+'"></td><td class="r"><input class="in" data-mt="'+i+'" inputmode="decimal" style="width:90px" value="'+(m.mt==null?'':m.mt)+'"></td><td class="r">'+fmt(mcMachMonth(m,ym))+(over?' <span class="mute">เกินอายุ</span>':'')+'</td></tr>'}).join('')
-  +'</tbody><tfoot><tr><td colspan="6">รวมต่อเดือน</td><td class="r"><b>'+fmt(c.mt)+'</b></td></tr></tfoot></table></div><div style="margin-top:8px;display:flex;gap:8px"><button class="btn" id="pmadd">+ เพิ่มเครื่อง</button><span class="mute">รายชื่อจากเอกสาร "ศักยภาพเครื่องจักรและการผลิต" · ปีที่ซื้อของเครื่องเก่าใส่ไว้คร่าวๆ แก้ได้</span></div></details>';
  /* รายได้ */
  h+='<details class="card" style="padding:14px;margin-top:14px"><summary style="cursor:pointer"><b>รายได้เดือนนี้</b> <span class="mute">ใบกำกับภาษี/บิลเงินสดที่ออกวันที่ในเดือนนี้ (หลังส่วนลด ก่อน VAT)</span></summary><div class="tw" style="margin-top:8px"><table><thead><tr><th>เลขที่</th><th>ลูกค้า</th><th>PO</th><th class="r">บาท</th></tr></thead><tbody>'
   +(c.R.length?c.R.map(function(x){return '<tr><td>'+esc(x.j.ivno)+'</td><td>'+esc(x.j.cust)+'</td><td>'+esc(x.j.po||'')+'</td><td class="r">'+fmt(x.net)+'</td></tr>'}).join(''):'<tr><td colspan="4" class="mute" style="text-align:center;padding:14px">ยังไม่มีใบกำกับที่ออกในเดือนนี้</td></tr>')+'</tbody></table></div></details>';
@@ -2883,8 +2876,6 @@ function plPage(){var ym=PLM,c=plCalc(ym),M=c.M,B=c.B,Lb=c.Lb;
  var cl=$('#pbclr');if(cl)cl.onclick=function(){if(!confirm('ลบรายการที่มาจาก statement ของเดือน '+zym(ym)+' ทั้งหมด?'))return;MC.bills=MC.bills.filter(function(b){return !(b.src==='stmt'&&String(b.d).slice(0,7)===ym)});sv()};
  document.querySelectorAll('[data-pbx]').forEach(function(b){b.onclick=function(){var i=MC.bills.findIndex(function(x){return String(x.id)===b.dataset.pbx});if(i>-1){MC.bills.splice(i,1);sv()}}});
  document.querySelectorAll('[data-pbc]').forEach(function(s){s.onchange=function(){var b=MC.bills.filter(function(x){return String(x.id)===s.dataset.pbc})[0];if(b){b.c=s.value;sv()}}});
- document.querySelectorAll('[data-mp],[data-ml],[data-mt],[data-mn],[data-my]').forEach(function(e){e.onchange=function(){var D=e.dataset,k=D.mp||D.ml||D.mt||D.mn||D.my,m=M[+k];if(D.mn!=null)m.n=e.value;else if(D.mp!=null)m.price=num(e.value);else if(D.ml!=null)m.life=num(e.value);else if(D.my!=null)m.y=num(e.value);else m.mt=num(e.value);sv()}});
- $('#pmadd').onclick=function(){M.push({id:'M'+Date.now(),g:'อื่นๆ',n:'เครื่องใหม่',price:null,y:null,life:10,mt:null});sv()};
  function readAi(fl,stmt){PLAI={busy:1,fn:fl.name,rows:[]};re();
   var ctx=stmt?'ไฟล์นี้คือ statement บัญชีธนาคารของบริษัท ไม่ใช่บิล ให้ใส่ใน lines เฉพาะรายการ "เงินออก" ทุกรายการ (ถอน โอนออก จ่ายบิล หักบัญชี ค่าธรรมเนียม) ห้ามใส่รายการเงินเข้า/ฝาก/ยอดคงเหลือ · desc ให้เขียนเป็น "YYYY-MM-DD | รายละเอียดรายการตามที่พิมพ์ (ชื่อผู้รับโอน/คำอธิบาย)" แปลงปี พ.ศ. เป็น ค.ศ. · amount = จำนวนเงินที่ออก เป็นบวก ไม่ใส่ comma · supplier = ชื่อธนาคาร · date = วันที่สิ้นงวดของ statement · ห้ามใส่เลขที่บัญชี · ตัวเลขที่อ่านไม่ออกให้ null':'';
   aiB64(fl).then(function(b){return aiCall('bill_read',{context:ctx,file:{data:b,mime:fl.type||'application/pdf'}})}).then(function(r){
@@ -2906,13 +2897,13 @@ function plPage(){var ym=PLM,c=plCalc(ym),M=c.M,B=c.B,Lb=c.Lb;
    top.insertAdjacentHTML('afterend','<div id="dfin" class="card" style="padding:14px;margin-bottom:14px"><div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px"><b style="font-size:16px">การเงินเดือน '+zym(c.ym)+'</b><button class="btn" onclick="PLM=\''+c.ym+'\';go(\'pl\')">ดูรายละเอียด / ใส่ statement</button></div>'+plKpis(c)
     +'<div style="display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:14px" class="dfin2"><div><div class="mute" style="margin-bottom:4px">6 เดือนล่าสุด</div>'+plBars(6)+'</div><div><div class="mute" style="margin-bottom:4px">ต้นทุนเดือนนี้แยกตามหมวด</div>'+plBreak(c)+'</div></div></div>')}}}
  var st=document.createElement('style');st.textContent='@media (max-width:760px){.dfin2{grid-template-columns:1fr!important}}';document.head.appendChild(st)})();
-function plBreak(c){var L=[['ค่าแรง',c.Lb.tot],['ค่าเครื่องจักร (ค่าเสื่อม)',c.mt]].concat(Object.keys(c.byc).map(function(k){return[k,c.byc[k]]})).filter(function(x){return x[1]>0}).sort(function(a,b){return b[1]-a[1]}),t=c.cost||1;
+function plBreak(c){var L=[['ค่าแรง',c.Lb.tot]].concat(Object.keys(c.byc).map(function(k){return[k,c.byc[k]]})).filter(function(x){return x[1]>0}).sort(function(a,b){return b[1]-a[1]}),t=c.cost||1;
  if(!L.length)return '<div class="mute">ยังไม่มีข้อมูลต้นทุน</div>';
  return L.map(function(x){var p=Math.round(x[1]*100/t);return '<div style="display:flex;justify-content:space-between;font-size:13px"><span>'+esc(x[0])+'</span><b>'+z0(x[1])+'</b></div><div style="height:6px;background:var(--bg);border-radius:3px;margin:2px 0 7px"><div style="width:'+p+'%;height:6px;background:#e08a3c;border-radius:3px"></div></div>'}).join('')}
 /* รายงานประจำเดือน: ส่วนกำไร-ขาดทุนจริง */
 (function(){var _r=rptPage;rptPage=function(){_r();var c=plCalc(ZR),rp=document.querySelector('#v .rpt');if(!rp)return;
  [].forEach.call(rp.querySelectorAll('.kp'),function(k){if(/กำไรก่อนหักค่าแรง/.test(k.textContent))k.innerHTML='<div class="mute">กำไรจริง</div><div class="kv '+(c.pf<0?'bad':'ok')+'">'+z0(c.pf)+'</div><div class="mute">'+(c.mg==null?'–':c.mg+'% ของรายได้')+'</div>'});
- var h3=rp.querySelector('h3');var rows=[['รายได้ (ใบกำกับที่ออกในเดือน ก่อน VAT)',c.rev,1],['ค่าแรง ('+labSrc(c.Lb).replace(/<[^>]+>/g,'')+')',-c.Lb.tot]].concat(Object.keys(c.byc).map(function(k){return['ค่าใช้จ่าย: '+k,-c.byc[k]]})).concat([['ค่าเสื่อมเครื่องจักร (ประมาณ)',-c.mt]]);
+ var h3=rp.querySelector('h3');var rows=[['รายได้ (ใบกำกับที่ออกในเดือน ก่อน VAT)',c.rev,1],['ค่าแรง ('+labSrc(c.Lb).replace(/<[^>]+>/g,'')+')',-c.Lb.tot]].concat(Object.keys(c.byc).map(function(k){return['ค่าใช้จ่าย: '+k,-c.byc[k]]}));
  var html='<h3>กำไร-ขาดทุนจริง</h3><div class="tw"><table><tbody>'+rows.map(function(r){return '<tr><td>'+esc(r[0])+'</td><td class="r"'+(r[2]?' style="font-weight:700"':'')+'>'+fmt(r[1])+'</td></tr>'}).join('')+'</tbody><tfoot><tr><td><b>กำไรจริง</b>'+(c.mg==null?'':' ('+c.mg+'%)')+'</td><td class="r" style="font-weight:700;color:'+(c.pf<0?'var(--red)':'var(--pri-d)')+'">'+fmt(c.pf)+'</td></tr></tfoot></table></div>'+(c.bx?'<p class="mute">รายการเงินออกที่ไม่นับเป็นต้นทุน (เงินเดือน/ภาษี/โอนระหว่างบัญชี/ซื้อเครื่อง) '+fmt(c.bx)+' บาท</p>':'');
  if(h3)h3.insertAdjacentHTML('beforebegin',html);else rp.insertAdjacentHTML('beforeend',html)}})();
 /* เงินเดือน: บันทึกงวดตอนออกใบเงินเดือน → ใช้เป็นค่าแรงในกำไรรายเดือน */
