@@ -116,8 +116,8 @@ function home(){
  var h='<div class="top"><div><h1>ภาพรวมงาน</h1><p class="sub">ทุกใบขอราคาและ PO ที่เข้ามา อยู่ในที่เดียว ไม่ตกหล่น</p></div><button class="btn p" id="nw">+ สร้างงานใหม่</button></div><div class="chips">';
  h+='<button class="chip '+(filt==='all'?'on':'')+'" data-f="all">ทั้งหมด<b>'+cnt.all+'</b></button>';
  Object.keys(ST).forEach(function(k){h+='<button class="chip '+(filt===k?'on':'')+'" data-f="'+k+'">'+ST[k][0]+'<b>'+cnt[k]+'</b></button>'});
- h+='</div><div class="card tw"><table><thead><tr><th>เลขที่</th><th>ลูกค้า</th><th>ที่มา</th><th class="r">รายการ</th><th class="r">มูลค่า (ก่อน VAT)</th><th>สถานะ</th><th>กำหนดส่ง</th></tr></thead><tbody>';
- rows.forEach(function(j){var i=J.indexOf(j);var sm=sum(j);h+='<tr class="click" data-i="'+i+'"><td><b>'+j.id+'</b></td><td>'+j.cust+'</td><td class="mute">'+esc(j.ref)+'</td><td class="r">'+j.items.length+'</td><td class="r">'+(j.st==='pricing'?'<span class="mute">รอตีราคา</span>':fmt(sm))+'</td><td>'+pill(j.st)+'</td><td>'+dleft(j.due)+'</td></tr>'});
+ h+='</div><div class="card tw"><table><thead><tr><th>PO ลูกค้า · เลขที่</th><th>ลูกค้า</th><th>ที่มา</th><th class="r">รายการ</th><th class="r">มูลค่า (ก่อน VAT)</th><th>สถานะ</th><th>กำหนดส่ง</th></tr></thead><tbody>';
+ rows.forEach(function(j){var i=J.indexOf(j);var sm=sum(j);var rp=j.po&&j.po!=='สั่งหน้าโรงงาน'&&j.po!=='สั่งทางอีเมล'?j.po:'';h+='<tr class="click" data-i="'+i+'"><td>'+(rp?'<b>'+esc(rp)+'</b> <span style="white-space:nowrap">· '+j.id+'</span>':j.id)+'</td><td>'+j.cust+'</td><td class="mute">'+esc(j.ref)+'</td><td class="r">'+j.items.length+'</td><td class="r">'+(j.st==='pricing'?'<span class="mute">รอตีราคา</span>':fmt(sm))+'</td><td>'+pill(j.st)+'</td><td>'+dleft(j.due)+'</td></tr>'});
  if(!rows.length)h+='<tr><td colspan="7" class="mute">ยังไม่มีงานในสถานะนี้</td></tr>';
  $('#v').innerHTML=h+'</tbody></table></div>';
  document.querySelectorAll('.chip').forEach(function(c){c.onclick=function(){filt=c.dataset.f;home()}});
