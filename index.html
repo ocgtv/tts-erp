@@ -2750,23 +2750,29 @@ function dwAnnot(cv,info){var g=cv.getContext('2d'),W=cv.width,H=cv.height,ink=d
  var font=function(px){return '700 '+Math.round(px)+'px "Sarabun","Noto Sans Thai",Arial,sans-serif'};
  if(info.po){var t=String(info.po),fs=H*.032;g.font=font(fs);var tw=g.measureText(t).width+fs*.8,r=dwSpot(ink,used,.5,0,1,.14,tw/W,fs*1.5/H,.95,.04);plate(r);g.fillText(t,(r[0]+r[2])/2*W,(r[1]+r[3])/2*H)}
  if(info.no!=null){var d=H*.1,r2=dwSpot(ink,used,.68,.08,1,.42,d/W,d/H,.92,.16);plate(r2,d/2);var cx=(r2[0]+r2[2])/2*W,cy=(r2[1]+r2[3])/2*H;g.lineWidth=Math.max(3,H*.005);g.beginPath();g.arc(cx,cy,d*.45,0,Math.PI*2);g.stroke();g.font=font(d*.55);g.fillText(String(info.no),cx,cy+d*.03)}
- if(info.q!=null){var qt=String(info.q),fq=H*.04;g.font=font(fq);var qw=Math.max(g.measureText(qt).width,fq*.6)+fq*.8,r3=dwSpot(ink,used,.6,.36,1,.8,qw/W,fq*1.15/H,.88,.6);plate(r3);g.fillText(qt,(r3[0]+r3[2])/2*W,(r3[1]+r3[3])/2*H+fq*.04)}
+ if(info.q!=null&&info.q!==''){var qt=String(info.q),fq=H*.1;g.font=font(fq);var qw=Math.max(g.measureText(qt).width,fq*.6)+fq*.8,r3=dwSpot(ink,used,.6,.36,1,.8,qw/W,fq*1.15/H,.88,.6);plate(r3);g.fillText(qt,(r3[0]+r3[2])/2*W,(r3[1]+r3[3])/2*H+fq*.04)}
  {var mt=String(info.mat||'').trim().slice(0,22),fm=H*.026;g.font=font(fm);var mw=Math.max(g.measureText(mt||'วัสดุ ______').width,fm*3)+fm*1.6,r4=dwSpot(ink,used,.5,.6,1,.9,mw/W,fm*2/H,.82,.8);plate(r4,fm);
   var ex=(r4[0]+r4[2])/2*W,ey=(r4[1]+r4[3])/2*H;g.lineWidth=Math.max(3,H*.004);g.beginPath();g.ellipse(ex,ey,(r4[2]-r4[0])*W/2-2,(r4[3]-r4[1])*H/2-2,0,0,Math.PI*2);g.stroke();g.fillText(mt||'วัสดุ ______',ex,ey+fm*.04)}}
 function dwRender(loc,man){return pdfDoc(loc.path).then(function(d){return d.getPage(Math.min(loc.page,d.numPages))}).then(function(pg){
  var rt=orientRot(pg,loc.path,man||''),v1=pg.getViewport({scale:1,rotation:rt}),sc=2200/Math.max(v1.width,v1.height),v=pg.getViewport({scale:sc,rotation:rt}),cv=document.createElement('canvas');
  cv.width=Math.floor(v.width);cv.height=Math.floor(v.height);var g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);
  return pg.render({canvasContext:g,viewport:v}).promise.then(function(){return cv})})}
+var DWPO={};
+function dwPoFile(j){var em=jobEm(j),fs=((em&&em.files)||[]).concat(j.pofiles||[]);return fs.filter(function(p){return !isDrawFile(p)})[0]||null}
+function dwPoLines(j){var f=dwPoFile(j);if(!f)return Promise.resolve(null);if(DWPO[f])return Promise.resolve(DWPO[f]);
+ return pdfBuf(f).then(function(buf){return aiCall('po_read',{file:{data:b64(buf),mime:'application/pdf'}})}).then(function(r){var L=(r&&r.lines)||[];if(!L.length)return null;DWPO[f]={file:f,lines:L,po:r.po_no||''};return DWPO[f]}).catch(function(){return null})}
 function dwMake(j){var po=(j.po&&j.po!=='สั่งหน้าโรงงาน'&&j.po!=='สั่งทางอีเมล')?j.po:'';
  var out=openModal('แบบพร้อมเลข PO · '+(po||j.id),'<p class="mute">AI หาหน้าแบบของแต่ละรายการ แล้วเขียน เลขที่ PO (บน) · ลำดับในใบ PO (วงกลม) · จำนวน (ตัวใหญ่) · วัสดุ (วงรีล่าง) ลงบนแบบ ตรวจก่อนพิมพ์ทุกครั้ง</p><div id="dw-p" class="mute">กำลังเริ่ม…</div><div id="dw-a" style="margin:8px 0;display:flex;gap:8px;flex-wrap:wrap"></div><div id="dw-l" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px"></div>');
- var P=out.querySelector('#dw-p'),A=out.querySelector('#dw-a'),L=out.querySelector('#dw-l'),pages=[],miss=[],seq=Promise.resolve();
+ var P=out.querySelector('#dw-p'),A=out.querySelector('#dw-a'),L=out.querySelector('#dw-l'),pages=[],miss=[],noq=[],PL=null,MP=null;
+ P.textContent='AI กำลังอ่านจำนวนจากใบ PO …';
+ var seq=dwPoLines(j).then(function(r){PL=r;if(r)MP=poMatch(j,r.lines).mp});
  j.items.forEach(function(it,k){seq=seq.then(function(){P.textContent='กำลังทำแบบ '+(k+1)+'/'+j.items.length+' : '+it.n+' …';
   return dwLocate(j,it).then(function(loc){if(!loc){miss.push(it.n);return}
-   return dwMat(it,loc).then(function(mat){return dwRender(loc,it.trot||'').then(function(cv){var info={po:po,no:it.no||(k+1),q:it.q,mat:mat};dwAnnot(cv,info);
+   return dwMat(it,loc).then(function(mat){return dwRender(loc,it.trot||'').then(function(cv){var l=PL&&MP&&MP[k]>-1?PL.lines[MP[k]]:null,q=l&&l.qty!=null?l.qty:'',no=l?(l.no!=null?l.no:MP[k]+1):(it.no||(k+1));if(q==='')noq.push(it.n);var info={po:po,no:no,q:q,mat:mat};dwAnnot(cv,info);
     var url=cv.toDataURL('image/jpeg',.85);pages.push({url:url,w:cv.width,h:cv.height});
-    L.insertAdjacentHTML('beforeend','<div class="card" style="padding:6px"><img src="'+url+'" style="width:100%;display:block;border:1px solid var(--line)"><div class="mute" style="font-size:12px;margin-top:4px">'+(k+1)+'. '+esc(it.n)+' · '+it.q+' ชิ้น · '+esc(mat||'ไม่พบวัสดุ (เขียนเอง)')+'</div></div>')})})}).catch(function(e){miss.push(it.n+' ('+(e&&e.message||e)+')')})})});
+    L.insertAdjacentHTML('beforeend','<div class="card" style="padding:6px"><img src="'+url+'" style="width:100%;display:block;border:1px solid var(--line)"><div class="mute" style="font-size:12px;margin-top:4px">'+(k+1)+'. '+esc(it.n)+' · '+(info.q===''?'<b style="color:var(--red)">ไม่พบจำนวนใน PO</b>':'PO '+info.q+' ชิ้น'+(+info.q!==+it.q?' <b style="color:var(--red)">(ในงาน '+it.q+')</b>':''))+' · '+esc(mat||'ไม่พบวัสดุ (เขียนเอง)')+'</div></div>')})})}).catch(function(e){miss.push(it.n+' ('+(e&&e.message||e)+')')})})});
  seq.then(function(){try{stSave()}catch(e){}
-  P.innerHTML='ทำแล้ว '+pages.length+'/'+j.items.length+' แบบ'+(miss.length?'<div class="note" style="margin-top:6px">หาแบบไม่เจอ: '+esc(miss.join(', '))+' — เปิดดูแบบรายการนั้นแล้วกด "📌 จำหน้านี้" ก่อน แล้วกดทำใหม่</div>':'');
+  P.innerHTML='ทำแล้ว '+pages.length+'/'+j.items.length+' แบบ'+(PL?'':'<div class="note" style="margin-top:6px">อ่านจำนวนจากใบ PO ไม่ได้ (ไม่มีไฟล์ PO ในงานนี้ หรือ AI อ่านไม่ออก) จึงเว้นช่องจำนวนไว้ให้เขียนเอง</div>')+(PL&&noq.length?'<div class="note" style="margin-top:6px">ไม่พบรายการนี้ในใบ PO จึงไม่ได้เขียนจำนวน: '+esc(noq.join(', '))+'</div>':'')+(miss.length?'<div class="note" style="margin-top:6px">หาแบบไม่เจอ: '+esc(miss.join(', '))+' — เปิดดูแบบรายการนั้นแล้วกด "📌 จำหน้านี้" ก่อน แล้วกดทำใหม่</div>':'');
   if(!pages.length)return;
   function build(){return loadJsPdf().then(function(JP){var doc=new JP({orientation:'landscape',unit:'mm',format:'a4'});pages.forEach(function(p,i){if(i)doc.addPage('a4','landscape');var s=Math.min(297/p.w,210/p.h),w=p.w*s,h=p.h*s;doc.addImage(p.url,'JPEG',(297-w)/2,(210-h)/2,w,h)});return doc})}
   var fn='drawings-'+String(po||j.id).replace(/[^A-Za-z0-9ก-๙._-]+/g,'-')+'.pdf';
