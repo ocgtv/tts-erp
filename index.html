@@ -3044,6 +3044,68 @@ function ivClaim(j){var m=/^(?:IV)?(\d{2}-\d{2})(\d+)$/.exec(j.ivno||'');if(!m)r
 function blClaim(b){var m=/^BL(\d{2})-(\d+)$/.exec(b.no||'');if(!m)return;var n=+m[2],old=b.no;
  claimNo('bl:'+m[1],n,old).then(function(g){if(g===n||b.no!==old)return;var nn='BL'+m[1]+'-'+pad(g,3);b.no=nn;J.forEach(function(j){if(j.billNo===old)j.billNo=nn});if(BL.view===old)BL.view=nn;stSave();toast('เลขใบวางบิล '+old+' ถูกเครื่องอื่นใช้แล้ว เปลี่ยนเป็น '+nn);draw()})}
 
+/* ===== add29b: ติดตามรับเงิน — ใบกำกับ/ใบวางบิล ครบกำหนดตามเครดิต บันทึกรับเงิน (หัก ณ ที่จ่ายได้) จับคู่เงินเข้าจาก statement ===== */
+var AR={f:'open',ai:null};
+function arBill(j){return j.billNo?BILLS.filter(function(b){return b.no===j.billNo})[0]||null:null}
+function arCredit(j){var c=parseInt(custOf(j).credit,10);return isNaN(c)?30:c}
+function arDue(j){var b=arBill(j),d0=(b&&b.date)||j.ivdate||ZT;return zadd(d0,arCredit(j))}
+function arWht(j){return Math.round(tots(j).net*3)/100}
+function arList(){return J.filter(function(j){return j.ivno&&(j.doc||'tax')!=='none'}).map(function(j){var t=tots(j).tot,p=j.paid,due=arDue(j),od=Math.round((new Date(ZT)-new Date(due))/864e5);
+ return{j:j,tot:t,paid:p,due:due,od:p?0:od,st:p?'paid':(!j.billNo?'nobill':od>0?'over':od>-7?'soon':'wait')}})}
+var AR_ST={paid:['รับเงินแล้ว','green'],nobill:['ยังไม่วางบิล','gray'],over:['เกินกำหนด','red'],soon:['ใกล้ครบกำหนด','amber'],wait:['รอรับเงิน','blue']};
+function arPay(j,d,a,wht,src){j.paid={d:d,a:+a,wht:+wht||0,src:src||'man'};j.st=j.st==='active'?j.st:j.st}
+function arPage(){var L=arList(),open=L.filter(function(x){return !x.paid}),sumA=function(a){return a.reduce(function(s,x){return s+x.tot},0)};
+ var over=open.filter(function(x){return x.st==='over'}),soon=open.filter(function(x){return x.st==='soon'}),nob=open.filter(function(x){return x.st==='nobill'}),ym=ZT.slice(0,7),paidM=L.filter(function(x){return x.paid&&String(x.paid.d).slice(0,7)===ym});
+ var V={open:open,over:over,soon:soon,nobill:nob,paid:L.filter(function(x){return x.paid})}[AR.f]||open;
+ var h='<div class="top"><div><h1>ติดตามรับเงิน</h1><p class="sub">ใบกำกับที่ยังไม่ได้รับเงิน · ครบกำหนด = วันที่วางบิล (หรือวันที่ใบกำกับ) + เครดิตของลูกค้า · ยอดรวม VAT</p></div><label class="btn p" style="cursor:pointer">🏦 จับคู่เงินเข้าจาก statement<input type="file" id="ars" accept="application/pdf,image/*" hidden></label></div>';
+ h+='<div class="kg" style="margin-bottom:12px">'
+  +'<div class="kp"><div class="mute">ค้างรับทั้งหมด</div><div class="kv">'+fmt(sumA(open))+'</div><div class="mute">'+open.length+' ใบ</div></div>'
+  +'<div class="kp"><div class="mute">เกินกำหนด</div><div class="kv '+(over.length?'bad':'')+'">'+fmt(sumA(over))+'</div><div class="mute">'+over.length+' ใบ</div></div>'
+  +'<div class="kp"><div class="mute">ครบกำหนดใน 7 วัน</div><div class="kv">'+fmt(sumA(soon))+'</div><div class="mute">'+soon.length+' ใบ</div></div>'
+  +'<div class="kp"><div class="mute">ยังไม่วางบิล</div><div class="kv">'+fmt(sumA(nob))+'</div><div class="mute">'+nob.length+' ใบ</div></div>'
+  +'<div class="kp"><div class="mute">รับเงินแล้วเดือนนี้</div><div class="kv ok">'+fmt(paidM.reduce(function(s,x){return s+x.paid.a},0))+'</div><div class="mute">'+paidM.length+' ใบ</div></div></div>';
+ if(AR.ai){h+='<div class="card" style="padding:14px;margin-bottom:12px">'+(AR.ai.busy?'AI กำลังอ่านเงินเข้าจาก '+esc(AR.ai.fn)+' …':AR.ai.err?'<div class="note">อ่านไม่สำเร็จ: '+esc(AR.ai.err)+'</div>':
+  '<b>เงินเข้าจาก '+esc(AR.ai.fn)+'</b> <span class="mute">จับคู่จากยอดเงิน (ตรงกับยอดใบกำกับ/ใบวางบิล หรือหลังหัก ณ ที่จ่าย 3%) · ตรวจก่อนกดยืนยัน</span><div class="tw" style="margin-top:8px"><table><thead><tr><th></th><th>วันที่</th><th>รายการ</th><th class="r">เงินเข้า</th><th>จับคู่กับ</th></tr></thead><tbody>'
+  +AR.ai.rows.map(function(r,i){return '<tr><td><input type="checkbox" data-mc="'+i+'" '+(r.on?'checked':'')+(r.opts.length?'':' disabled')+'></td><td>'+zdm(r.d)+'</td><td>'+esc(r.x)+'</td><td class="r">'+fmt(r.a)+'</td><td>'+(r.opts.length?'<select class="tx" data-mo="'+i+'" style="width:auto;max-width:420px">'+r.opts.map(function(o,k){return '<option value="'+k+'"'+(k===r.sel?' selected':'')+'>'+esc(o.label)+'</option>'}).join('')+'</select>':'<span class="mute">ไม่พบใบที่ยอดตรง</span>')+'</td></tr>'}).join('')
+  +'</tbody></table></div><div style="margin-top:8px;display:flex;gap:8px"><button class="btn p" id="armok">ยืนยันรับเงินที่ติ๊ก</button><button class="btn" id="armno">ปิด</button></div>')+'</div>'}
+ h+='<div class="chips">'+[['open','ค้างรับทั้งหมด',open.length],['over','เกินกำหนด',over.length],['soon','ใกล้ครบกำหนด',soon.length],['nobill','ยังไม่วางบิล',nob.length],['paid','รับเงินแล้ว',L.length-open.length]].map(function(c){return '<button class="chip '+(AR.f===c[0]?'on':'')+'" data-af="'+c[0]+'">'+c[1]+'<b>'+c[2]+'</b></button>'}).join('')+'</div>';
+ var cu={};V.forEach(function(x){(cu[x.j.cust]=cu[x.j.cust]||[]).push(x)});var CK=Object.keys(cu).sort(function(a,b){return sumA(cu[b])-sumA(cu[a])});
+ h+='<div class="card tw"><table><thead><tr><th>ลูกค้า / ใบกำกับ</th><th>PO</th><th>ใบวางบิล</th><th>ครบกำหนด</th><th>สถานะ</th><th class="r">ยอด (รวม VAT)</th><th></th></tr></thead><tbody>';
+ if(!V.length)h+='<tr><td colspan="7" class="mute" style="text-align:center;padding:16px">ไม่มีรายการ</td></tr>';
+ CK.forEach(function(k){var g=cu[k];h+='<tr style="background:var(--bg)"><td colspan="5"><b>'+esc(k)+'</b> <span class="mute">เครดิต '+arCredit(g[0].j)+' วัน</span></td><td class="r"><b>'+fmt(sumA(g))+'</b></td><td></td></tr>';
+  g.sort(function(a,b){return a.due<b.due?-1:1}).forEach(function(x){var j=x.j,s=AR_ST[x.st],i=J.indexOf(j);
+   h+='<tr><td style="padding-left:22px">'+esc(j.ivno)+' <span class="mute">'+zdm(j.ivdate)+'</span></td><td>'+esc(j.po||'')+'</td><td>'+esc(j.billNo||'–')+'</td><td>'+zdm(x.due)+'</td><td><span class="pill '+s[1]+'">'+s[0]+(x.st==='over'?' '+x.od+' วัน':'')+'</span>'+(x.paid?' <span class="mute">'+zdm(x.paid.d)+(x.paid.wht?' · หัก ณ ที่จ่าย '+fmt(x.paid.wht):'')+'</span>':'')+'</td><td class="r">'+fmt(x.tot)+'</td><td class="r" style="white-space:nowrap">'+(x.paid?'<button class="btn" data-aru="'+i+'" style="padding:2px 10px">ยกเลิก</button>':'<button class="btn p" data-arp="'+i+'" style="padding:2px 10px">รับเงิน</button>')+'</td></tr>'})});
+ h+='</tbody></table></div><p class="mute" style="margin-top:8px">ลูกค้าที่ไม่ได้ตั้งเครดิตไว้ คิด 30 วัน · ลูกค้านิติบุคคลมักหัก ณ ที่จ่าย 3% ของยอดก่อน VAT ตอนจ่าย</p>';
+ $('#v').innerHTML=h;
+ var re=function(){var y=window.scrollY;arPage();window.scrollTo(0,y)};
+ document.querySelectorAll('[data-af]').forEach(function(b){b.onclick=function(){AR.f=b.dataset.af;arPage()}});
+ document.querySelectorAll('[data-arp]').forEach(function(b){b.onclick=function(){var j=J[+b.dataset.arp],t=tots(j).tot,w=arWht(j);
+  var m=openModal('บันทึกรับเงิน '+j.ivno+' · '+j.cust,'<div style="display:grid;gap:10px;max-width:420px"><label>วันที่รับเงิน<input class="tx" type="date" id="apd" value="'+ZT+'"></label><label><input type="checkbox" id="apw"> ลูกค้าหัก ณ ที่จ่าย 3% ('+fmt(w)+' บาท)</label><label>ยอดเงินที่ได้รับจริง<input class="in" id="apa" inputmode="decimal" value="'+t+'"></label><button class="btn p" id="apok">บันทึก</button></div>');
+  var cw=m.querySelector('#apw'),ca=m.querySelector('#apa');cw.onchange=function(){ca.value=cw.checked?Math.round((t-w)*100)/100:t};
+  m.querySelector('#apok').onclick=function(){var a=parseFloat(String(ca.value).replace(/,/g,''));if(isNaN(a)){toast('ใส่ยอดเงิน');return}arPay(j,m.querySelector('#apd').value||ZT,a,cw.checked?w:0,'man');stSave();var mm=document.getElementById('pvmod');if(mm)mm.remove();toast('บันทึกรับเงิน '+j.ivno+' แล้ว');re()}}});
+ document.querySelectorAll('[data-aru]').forEach(function(b){b.onclick=function(){var j=J[+b.dataset.aru];if(!confirm('ยกเลิกการรับเงินของ '+j.ivno+' ?'))return;delete j.paid;stSave();re()}});
+ $('#ars').onchange=function(){var fl=this.files[0];if(!fl)return;AR.ai={busy:1,fn:fl.name};re();
+  var ctx='ไฟล์นี้คือ statement บัญชีธนาคารของบริษัท ไม่ใช่บิล ให้ใส่ใน lines เฉพาะรายการ "เงินเข้า" ทุกรายการ (ฝาก โอนเข้า รับชำระ เช็คเข้า) ห้ามใส่เงินออกและยอดคงเหลือ · desc เขียนเป็น "YYYY-MM-DD | รายละเอียด/ชื่อผู้โอน" แปลงปี พ.ศ. เป็น ค.ศ. · amount = จำนวนเงินที่เข้า เป็นบวก ไม่ใส่ comma · ห้ามใส่เลขที่บัญชี · อ่านไม่ออกให้ null';
+  aiB64(fl).then(function(b64){return aiCall('bill_read',{context:ctx,file:{data:b64,mime:fl.type||'application/pdf'}})}).then(function(r){
+   var openI=arList().filter(function(x){return !x.paid}),used={};
+   var rows=((r&&r.lines)||[]).map(function(l){var t=String(l.desc||''),d=ZT,m=/^\s*(\d{4}-\d{2}-\d{2})\s*\|\s*(.*)$/.exec(t);if(m){d=m[1];t=m[2]}var a=l.amount==null?null:Math.abs(+l.amount);return{d:d,x:t,a:a}}).filter(function(x){return x.a>0});
+   rows.forEach(function(r){var opts=[],near=function(v){return Math.abs(v-r.a)<=1};
+    openI.forEach(function(x){var w=arWht(x.j);if(near(x.tot))opts.push({label:x.j.ivno+' · '+x.j.cust+' · '+fmt(x.tot),inv:[x.j],wht:0});else if(near(x.tot-w))opts.push({label:x.j.ivno+' · '+x.j.cust+' · '+fmt(x.tot)+' หัก ณ ที่จ่าย 3%',inv:[x.j],wht:w})});
+    BILLS.forEach(function(b){var js=J.filter(function(j){return j.billNo===b.no&&!j.paid&&j.ivno});if(js.length<2)return;var t=js.reduce(function(s,j){return s+tots(j).tot},0),w=js.reduce(function(s,j){return s+arWht(j)},0);
+     if(near(t))opts.push({label:'ใบวางบิล '+b.no+' · '+b.cust+' · '+js.length+' ใบ · '+fmt(t),inv:js,wht:0});else if(near(t-w))opts.push({label:'ใบวางบิล '+b.no+' · '+b.cust+' · '+js.length+' ใบ หัก ณ ที่จ่าย 3%',inv:js,wht:w})});
+    r.opts=opts;r.sel=0;r.on=opts.length===1});
+   AR.ai={fn:fl.name,rows:rows};re()}).catch(function(e){AR.ai={fn:fl.name,err:e&&e.message||String(e)};re()})};
+ document.querySelectorAll('[data-mc]').forEach(function(c){c.onchange=function(){AR.ai.rows[+c.dataset.mc].on=c.checked}});
+ document.querySelectorAll('[data-mo]').forEach(function(s){s.onchange=function(){AR.ai.rows[+s.dataset.mo].sel=+s.value}});
+ var ok=$('#armok');if(ok)ok.onclick=function(){var n=0;AR.ai.rows.forEach(function(r){if(!r.on||!r.opts.length)return;var o=r.opts[r.sel];o.inv.forEach(function(j){var w=o.wht?arWht(j):0;arPay(j,r.d,tots(j).tot-w,w,'stmt');n++})});AR.ai=null;stSave();toast('บันทึกรับเงินแล้ว '+n+' ใบ');re()};
+ var no=$('#armno');if(no)no.onclick=function(){AR.ai=null;re()}}
+(function(){var a=APPS.filter(function(x){return x.k==='docs'})[0];a.m.push(['ar','ติดตามรับเงิน']);PAPP.ar='docs';VALID.push('ar');
+ var nav=document.querySelector('nav'),fb=nav.querySelector('button[data-p="bill"]'),b=document.createElement('button');b.dataset.p='ar';b.dataset.a='docs';b.textContent='ติดตามรับเงิน';b.onclick=function(){go('ar')};if(fb)fb.insertAdjacentElement('afterend',b);
+ var _q=draw;draw=function(){if(page==='ar'){document.body.classList.remove('apps');var n=document.querySelector('nav');n.dataset.app='docs';$('#appn').textContent='เอกสาร';n.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x.dataset.p===page)});arPage();return}_q();
+  /* แดชบอร์ด: เตือนเงินค้างรับเกินกำหนด */
+  if(page==='sum'){var df=document.getElementById('dfin');if(df&&!document.getElementById('dar')){var L=arList().filter(function(x){return !x.paid}),ov=L.filter(function(x){return x.st==='over'});
+   if(L.length)df.insertAdjacentHTML('afterend','<div id="dar" class="note" style="cursor:pointer;'+(ov.length?'background:var(--red-bg);color:var(--red)':'')+'" onclick="go(\'ar\')">ค้างรับเงิน '+L.length+' ใบ รวม '+fmt(L.reduce(function(s,x){return s+x.tot},0))+' บาท'+(ov.length?' · เกินกำหนด '+ov.length+' ใบ '+fmt(ov.reduce(function(s,x){return s+x.tot},0))+' บาท':'')+' → ดูที่ ติดตามรับเงิน</div>')}}}})();
+
 var h0=location.hash.slice(1);if(VALID.indexOf(h0)>-1)page=h0;
 draw();
 </script>
