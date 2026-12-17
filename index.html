@@ -3333,6 +3333,152 @@ var _libDeco31d=libDeco;libDeco=function(){_libDeco31d();var tot=0;
   var b=card.querySelector('[data-a="h"]');if(b){var s=document.createElement('span');s.style.cssText='color:#b26a00;font-weight:600;margin-left:4px';s.textContent='· รอตรวจ '+k;b.appendChild(s)}});
  var up=document.querySelector('#libup');if(up&&tot)up.insertAdjacentHTML('afterend','<div style="color:#b26a00;margin-top:4px">ราคาจาก PO ที่ AI ดึงจากเมลเก่า รอตรวจ '+tot+' รายการ (กด "บันทึกราคาที่เคยทำ" ที่แบบนั้นเพื่อตรวจ)</div>')};
 
+/* ===== add32a: เตือนเมื่อแบบเปลี่ยน Rev — เลขแบบเดียวกันแต่ Rev ต่างจากที่เคยมี (คลังแบบ / งานอื่น) ขึ้นเตือนใต้ชื่อแบบในหน้าอีเมล ตีราคา และหน้างาน (ไม่พิมพ์) ===== */
+function revOf(n){var s=String(n==null?'':n).trim(),m=/^(.*?)[\s_\-.(\[]+rev(?:ision)?\s*[.:#_\-]?\s*([a-z0-9]{1,3})\s*[\)\]]?$/i.exec(s);
+ if(m&&lkey(m[1]))return{b:lkey(m[1]),r:m[2].toUpperCase().replace(/^0+(?=\d)/,'')};return{b:lkey(s),r:''}}
+function revOthers(it){if(!it||!it.n)return[];var me=revOf(it.n);if(!me.b)return[];var by={},o=[];
+ function chk(n,src){if(!n)return;var x=revOf(n);if(x.b!==me.b||x.r===me.r)return;if(!by[x.r]){by[x.r]={r:x.r,src:[]};o.push(by[x.r])}if(by[x.r].src.indexOf(src)<0)by[x.r].src.push(src)}
+ LIB.forEach(function(d){[d.no].concat(d.alt||[]).forEach(function(n){chk(n,'คลังแบบ')})});
+ J.forEach(function(j){(j.items||[]).forEach(function(x){if(x!==it)chk(x.n,j.qno||j.id)})});
+ return o.sort(function(a,b){return a.r<b.r?-1:1})}
+function revWarn(it){var o=revOthers(it);if(!o.length)return '';var me=revOf(it.n).r;
+ var list=o.map(function(x){return '<b>'+(x.r?'Rev '+esc(x.r):'แบบไม่ระบุ Rev')+'</b> ('+esc(x.src.slice(0,3).join(', ')+(x.src.length>3?' …':''))+')'}).join(', ');
+ return '<div class="noprint" style="font-size:12px;margin-top:3px;padding:3px 8px;border-radius:6px;background:var(--amber-bg,#fff4d6);color:#8a5a00">⚠ '+(me?'รายการนี้ Rev '+esc(me)+' แต่':'รายการนี้ไม่ระบุ Rev แต่')+'เลขแบบเดียวกันเคยมี '+list+' · ตรวจว่าใช้แบบ Rev ล่าสุดก่อนตีราคา/ผลิต</div>'}
+(function(){var _ph=partsHtml;partsHtml=function(it){return _ph(it)+revWarn(it)}})();
+
+/* ===== add32b: ซ่อมบำรุงเครื่องจักร + สอบเทียบเครื่องมือวัด (หน้าโรงงาน) — ตั้งรอบ แล้วเตือนเมื่อถึงกำหนด กด "ทำแล้ว" เริ่มรอบใหม่ ===== */
+var MNT=[];
+var MNTV={f:'all',q:''};
+var MNT_U={d:['วัน',1],w:['สัปดาห์',7],m:['เดือน',0],y:['ปี',0]};
+(function(){var _g=stGet;stGet=function(){var o=_g();o.MNT=MNT;return o};
+ var _a=stApply;stApply=function(o){_a(o);if(o.MNT){MNT.length=0;[].push.apply(MNT,o.MNT)}};
+ var _r=sbRows;sbRows=function(o){var r=_r(o);(o.MNT||[]).forEach(function(it){r['mnt|'+it.id]=it});return r};
+ var _k=sbApplyKey;sbApplyKey=function(kind,id,d,del){if(kind!=='mnt')return _k(kind,id,d,del);
+  var i=MNT.findIndex(function(x){return String(x.id)===String(id)});if(del){if(i>-1)MNT.splice(i,1)}else if(i>-1)MNT[i]=d;else MNT.push(d)};
+ var src=sbPush.toString();if(src.indexOf('|cons)\\|')>-1)sbPush=eval('('+src.split('|cons)\\|').join('|cons|mnt)\\|')+')')})();
+function mntAdd(d,n,u){if(!d||!(+n>0))return '';var t=new Date(d+'T00:00:00');n=+n;
+ if(u==='m'||u==='y'){var dd=t.getDate();t.setDate(1);t.setMonth(t.getMonth()+(u==='y'?12*n:n));var last=new Date(t.getFullYear(),t.getMonth()+1,0).getDate();t.setDate(Math.min(dd,last))}else t.setDate(t.getDate()+n*(MNT_U[u]||MNT_U.d)[1]);
+ return t.getFullYear()+'-'+pad(t.getMonth()+1,2)+'-'+pad(t.getDate(),2)}
+function mntNext(x){return x.last?mntAdd(x.last,x.ev,x.eu):''}
+function mntDays(x){var n=mntNext(x);if(!n)return null;return Math.round((new Date(n+'T00:00:00')-new Date(ZT+'T00:00:00'))/864e5)}
+function mntSt(x){if(x.off)return 'off';var d=mntDays(x);if(d==null)return 'new';if(d<0)return 'late';if(d<=(x.t==='g'?14:7))return 'soon';return 'ok'}
+function mntDue(){return MNT.filter(function(x){var s=mntSt(x);return s==='late'||s==='soon'})}
+function mntEvery(x){return +x.ev>0?'ทุก '+x.ev+' '+(MNT_U[x.eu]||MNT_U.d)[0]:'–'}
+function mntPage(){var q=MNTV.q.trim().toLowerCase(),f=MNTV.f;
+ var L=MNT.filter(function(x){if(f==='mc'&&x.t!=='mc')return false;if(f==='g'&&x.t!=='g')return false;if(f==='due'&&['late','soon','new'].indexOf(mntSt(x))<0)return false;
+  if(q&&[x.n,x.task,x.code,x.loc,x.note].join(' ').toLowerCase().indexOf(q)<0)return false;return true})
+  .sort(function(a,b){var r={late:0,soon:1,new:2,ok:3,off:4},s=r[mntSt(a)]-r[mntSt(b)];if(s)return s;var da=mntDays(a),db=mntDays(b);if(da!=null&&db!=null&&da!==db)return da-db;return String(a.n)<String(b.n)?-1:1});
+ var due=mntDue(),cnt=function(t){return MNT.filter(function(x){return x.t===t}).length};
+ var h='<div class="top"><div><h1>ซ่อมบำรุง / สอบเทียบ</h1><p class="sub">ตั้งรอบดูแลเครื่องจักร และรอบสอบเทียบเครื่องมือวัด ระบบเตือนเมื่อถึงกำหนด · กด "ทำแล้ว" เพื่อเริ่มรอบใหม่</p></div><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="mnew-g">+ เครื่องมือวัด</button><button class="btn p" id="mnew-m">+ เครื่องจักร</button></div></div>';
+ if(due.length)h+='<div class="note" style="background:var(--red-bg);color:var(--red)">ถึงกำหนด / ใกล้ถึง '+due.length+' รายการ</div>';
+ h+='<input class="tx" id="mq" value="'+esc(MNTV.q)+'" placeholder="ค้นหา เช่น CNC, เวอร์เนียร์, เปลี่ยนน้ำมัน" style="margin-bottom:8px">';
+ h+='<div class="chips">'+[['all','ทั้งหมด',MNT.length],['due','ต้องทำ',MNT.filter(function(x){return ['late','soon','new'].indexOf(mntSt(x))>-1}).length],['mc','เครื่องจักร',cnt('mc')],['g','เครื่องมือวัด',cnt('g')]].map(function(c){return '<button class="chip '+(f===c[0]?'on':'')+'" data-mf="'+c[0]+'">'+c[1]+'<b>'+c[2]+'</b></button>'}).join('')+'</div>';
+ h+='<div class="card tw"><table><thead><tr><th>เครื่อง / เครื่องมือ</th><th>ทำอะไร</th><th>รอบ</th><th>ทำล่าสุด</th><th>ครั้งถัดไป</th><th>สถานะ</th><th></th></tr></thead><tbody>';
+ if(!L.length)h+='<tr><td colspan="7" class="mute" style="text-align:center;padding:16px">'+(MNT.length?'ไม่พบรายการ':'ยังไม่มีรายการ · กด "+ เครื่องจักร" หรือ "+ เครื่องมือวัด"')+'</td></tr>';
+ L.forEach(function(x){var s=mntSt(x),d=mntDays(x),id=esc(x.id),lg=(x.log||[]),fx=lg.filter(function(e){return e.k==='fix'}).length;
+  var pill=s==='late'?'<span class="pill red">เลยกำหนด '+(-d)+' วัน</span>':s==='soon'?'<span class="pill amber">'+(d===0?'ครบวันนี้':'อีก '+d+' วัน')+'</span>':s==='new'?'<span class="pill gray">ยังไม่เคยบันทึก</span>':s==='off'?'<span class="pill gray">พักใช้</span>':'<span class="pill green">ปกติ</span>';
+  h+='<tr'+(s==='late'?' style="background:var(--red-bg)"':'')+'><td><b>'+esc(x.n)+'</b>'+(x.code?' <span class="mute">'+esc(x.code)+'</span>':'')+'<div class="mute" style="font-size:12px">'+(x.t==='g'?'เครื่องมือวัด':'เครื่องจักร')+(x.loc?' · '+esc(x.loc):'')+(fx?' · ซ่อม '+fx+' ครั้ง':'')+'</div></td>'
+   +'<td>'+esc(x.task||'')+(x.note?'<div class="mute" style="font-size:12px">'+esc(x.note)+'</div>':'')+'</td><td>'+mntEvery(x)+'</td><td>'+(x.last?zdm(x.last):'–')+'</td><td>'+(mntNext(x)?zdm(mntNext(x)):'–')+'</td><td>'+pill+'</td>'
+   +'<td class="r" style="white-space:nowrap"><button class="btn p" data-md="'+id+'" style="padding:2px 9px">✓ ทำแล้ว</button> '+(x.t==='mc'?'<button class="btn" data-mx="'+id+'" style="padding:2px 9px" title="บันทึกเครื่องเสีย/ซ่อม">🔧 ซ่อม</button> ':'')+'<button class="btn" data-mh="'+id+'" style="padding:2px 9px">ประวัติ'+(lg.length?' ('+lg.length+')':'')+'</button> <button class="btn" data-me="'+id+'" style="padding:2px 9px">แก้</button></td></tr>'});
+ $('#v').innerHTML=h+'</tbody></table></div><p class="mute" style="margin-top:8px">เครื่องเดียวมีหลายงานได้ เช่น CNC: เปลี่ยนน้ำมันทุก 3 เดือน, ล้างกรองทุก 1 เดือน (เพิ่มเป็นคนละรายการ) · เครื่องมือวัดเตือนก่อน 14 วัน เครื่องจักรเตือนก่อน 7 วัน · ปุ่ม 🔧 ซ่อม บันทึกเครื่องเสียโดยไม่เลื่อนรอบ</p>';
+ var F=function(id){return MNT.filter(function(x){return x.id===id})[0]};
+ var mq=$('#mq');mq.oninput=function(){MNTV.q=mq.value;var p=mq.selectionStart;mntPage();var n=$('#mq');n.focus();n.setSelectionRange(p,p)};
+ document.querySelectorAll('[data-mf]').forEach(function(b){b.onclick=function(){MNTV.f=b.dataset.mf;mntPage()}});
+ document.querySelectorAll('[data-md]').forEach(function(b){b.onclick=function(){mntDone(F(b.dataset.md),'done')}});
+ document.querySelectorAll('[data-mx]').forEach(function(b){b.onclick=function(){mntDone(F(b.dataset.mx),'fix')}});
+ document.querySelectorAll('[data-mh]').forEach(function(b){b.onclick=function(){mntHist(F(b.dataset.mh))}});
+ document.querySelectorAll('[data-me]').forEach(function(b){b.onclick=function(){mntForm(F(b.dataset.me))}});
+ $('#mnew-m').onclick=function(){mntForm({t:'mc',ev:3,eu:'m'})};
+ $('#mnew-g').onclick=function(){mntForm({t:'g',ev:1,eu:'y',task:'สอบเทียบ'})}}
+function mntClose(){var mm=document.getElementById('pvmod');if(mm)mm.remove()}
+function mntForm(x){var g=x.t==='g';
+ var m=openModal((x.id?'แก้ไข':'เพิ่ม')+(g?'เครื่องมือวัด':'งานดูแลเครื่องจักร'),'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;max-width:560px">'
+  +'<label>'+(g?'เครื่องมือวัด':'เครื่องจักร')+' *<input class="tx" data-mk="n" value="'+esc(x.n||'')+'" placeholder="'+(g?'เช่น เวอร์เนียร์ 0-150 มม.':'เช่น CNC 8 แกน, เลเซอร์ Bodor')+'"></label>'
+  +'<label>รหัส / เลขเครื่อง<input class="tx" data-mk="code" value="'+esc(x.code||'')+'" placeholder="'+(g?'เช่น VN-01':'ไม่ใส่ก็ได้')+'"></label>'
+  +'<label style="grid-column:1/-1">ทำอะไร *<input class="tx" data-mk="task" value="'+esc(x.task||'')+'" placeholder="'+(g?'เช่น สอบเทียบ (ส่งแล็บ / เทียบเกจบล็อก)':'เช่น เปลี่ยนน้ำมันหล่อลื่น, ล้างกรองน้ำหล่อเย็น, เช็คเลนส์')+'"></label>'
+  +'<label>ทำทุก<input class="in" data-mk="ev" value="'+(x.ev||'')+'" style="width:80px"> <select class="tx" data-mk="eu" style="width:auto">'+Object.keys(MNT_U).map(function(k){return '<option value="'+k+'"'+(x.eu===k?' selected':'')+'>'+MNT_U[k][0]+'</option>'}).join('')+'</select></label>'
+  +'<label>ทำล่าสุดเมื่อ<input class="tx" type="date" data-mk="last" value="'+esc(x.last||'')+'"></label>'
+  +'<label>ที่ตั้ง / ผู้ดูแล<input class="tx" data-mk="loc" value="'+esc(x.loc||'')+'"></label>'
+  +'<label>หมายเหตุ<input class="tx" data-mk="note" value="'+esc(x.note||'')+'" placeholder="เช่น น้ำมันเบอร์ 68, แล็บที่ส่ง"></label>'
+  +'<label style="grid-column:1/-1"><input type="checkbox" data-mk="off"'+(x.off?' checked':'')+'> พักใช้ (ไม่ต้องเตือน)</label>'
+  +'<div style="display:flex;gap:8px"><button class="btn p" id="mok">บันทึก</button>'+(x.id?'<button class="btn" id="mcp">ทำสำเนา</button><button class="btn d" id="mdel">ลบ</button>':'')+'</div></div>');
+ var read=function(o){m.querySelectorAll('[data-mk]').forEach(function(i){var k=i.dataset.mk;o[k]=i.type==='checkbox'?i.checked:k==='ev'?(consNum(i.value)===''?'':+consNum(i.value)):i.value.trim()});return o};
+ m.querySelector('#mok').onclick=function(){read(x);if(!x.n||!x.task){toast('ใส่ชื่อและสิ่งที่ต้องทำ');return}if(!x.id){x.id=uid('M');x.log=[];MNT.push(x)}stSave();mntClose();mntPage()};
+ var c=m.querySelector('#mcp');if(c)c.onclick=function(){var y=read(JSON.parse(JSON.stringify(x)));y.id='';y.task='';y.last='';y.log=[];mntForm(y)};
+ var d=m.querySelector('#mdel');if(d)d.onclick=function(){if(!confirm('ลบ '+x.n+' · '+x.task+' ?'))return;MNT.splice(MNT.indexOf(x),1);stSave();mntClose();mntPage()}}
+function mntDone(x,k){if(!x)return;var fix=k==='fix',g=x.t==='g';
+ var m=openModal(fix?'บันทึกซ่อม: '+x.n:'ทำแล้ว: '+x.n+' · '+x.task,'<div style="display:grid;gap:8px;max-width:420px">'
+  +'<label>วันที่<input class="tx" type="date" id="mdd" value="'+ZT+'"></label>'
+  +(g&&!fix?'<label>ผลสอบเทียบ<select class="tx" id="mdr"><option>ผ่าน</option><option>ไม่ผ่าน</option></select></label><label>เลขใบรับรอง (ถ้ามี)<input class="tx" id="mdc"></label>':'')
+  +'<label>'+(fix?'อาการ / ซ่อมอะไร':'หมายเหตุ')+'<input class="tx" id="mdn" placeholder="'+(fix?'เช่น สายพานขาด เปลี่ยนใหม่':'ไม่ใส่ก็ได้')+'"></label>'
+  +'<label>ค่าใช้จ่าย (บาท)<input class="in" id="mdm" placeholder="ไม่ใส่ก็ได้"></label>'
+  +'<div><button class="btn p" id="mdok">บันทึก</button></div>'+(fix?'<p class="mute" style="margin:0">บันทึกซ่อมไม่เลื่อนรอบดูแลปกติ</p>':'<p class="mute" style="margin:0">รอบถัดไปจะนับจากวันที่นี้</p>')+'</div>');
+ m.querySelector('#mdok').onclick=function(){var v=function(i){var e=m.querySelector('#'+i);return e?e.value.trim():''},dt=v('mdd')||ZT;
+  var e={k:fix?'fix':'done',d:dt,n:v('mdn'),c:consNum(v('mdm'))};if(g&&!fix){e.r=v('mdr');e.cert=v('mdc')}
+  x.log=x.log||[];x.log.push(e);if(!fix&&(!x.last||dt>=x.last))x.last=dt;stSave();mntClose();mntPage();
+  toast(fix?'บันทึกซ่อมแล้ว':'บันทึกแล้ว · ครั้งถัดไป '+zdm(mntNext(x)));if(e.r==='ไม่ผ่าน')toast('เครื่องมือไม่ผ่านสอบเทียบ · อย่าใช้วัดงานจนกว่าจะแก้/เปลี่ยน')}}
+function mntHist(x){if(!x)return;var L=(x.log||[]).map(function(e,i){return{e:e,i:i}}).sort(function(a,b){return a.e.d<b.e.d?1:-1}),tot=0;
+ var h='<div style="max-width:640px"><div class="mute" style="margin-bottom:6px">'+esc(x.task||'')+' · '+mntEvery(x)+'</div><div class="tw"><table><thead><tr><th>วันที่</th><th>ประเภท</th><th>รายละเอียด</th><th class="r">ค่าใช้จ่าย</th><th></th></tr></thead><tbody>';
+ if(!L.length)h+='<tr><td colspan="5" class="mute" style="text-align:center;padding:12px">ยังไม่มีประวัติ</td></tr>';
+ L.forEach(function(o){var e=o.e;tot+=+e.c||0;h+='<tr><td>'+zdm(e.d)+'</td><td>'+(e.k==='fix'?'<span class="pill amber">ซ่อม</span>':'<span class="pill green">ตามรอบ</span>')+'</td><td>'+(e.r?'ผล: <b>'+esc(e.r)+'</b> ':'')+(e.cert?'ใบรับรอง '+esc(e.cert)+' ':'')+esc(e.n||'')+'</td><td class="r">'+(e.c!==''&&e.c!=null?fmt(e.c):'')+'</td><td><button class="btn d" data-mlx="'+o.i+'" style="padding:1px 8px">ลบ</button></td></tr>'});
+ h+='</tbody></table></div>'+(tot?'<p style="margin-top:6px">รวมค่าใช้จ่าย <b>'+fmt(tot)+'</b> บาท</p>':'')+'</div>';
+ var m=openModal('ประวัติ: '+x.n,h);
+ m.querySelectorAll('[data-mlx]').forEach(function(b){b.onclick=function(){if(!confirm('ลบประวัติรายการนี้?'))return;x.log.splice(+b.dataset.mlx,1);var d=x.log.filter(function(e){return e.k==='done'}).map(function(e){return e.d}).sort();x.last=d.length?d[d.length-1]:'';stSave();mntHist(x);if(page==='mnt')mntPage()}})}
+
+/* ===== add32c: ค้นหาทั้งหมด — ช่องเดียวค้น งาน / ใบกำกับ / PO / แบบ / อีเมล / ลูกค้า / ใบสั่งซื้อ / งานนอก / งานเสีย / ของสิ้นเปลือง / เครื่องจักร ===== */
+var FINDV={q:''};
+function findNorm(s){return String(s==null?'':s).toLowerCase().replace(/[\s\-_.\/]+/g,'')}
+function findRun(q){var k=findNorm(q),G=[];if(k.length<2)return G;
+ var hit=function(a){return findNorm(a.filter(function(v){return v!=null&&v!==''}).join(' ')).indexOf(k)>=0};
+ var add=function(t,rows){if(rows.length)G.push({t:t,r:rows})};
+ add('งาน / ใบเสนอราคา / ใบกำกับ',J.filter(function(j){return hit([j.id,j.qno,j.ivno,j.po,j.cust,j.ref,j.billNo,j.bill].concat((j.items||[]).map(function(i){return i.n+' '+(i.th||'')})))}).sort(function(a,b){return String(b.recv||b.qdate||b.id)<String(a.recv||a.qdate||a.id)?-1:1}).map(function(j){
+  var its=(j.items||[]).filter(function(i){return findNorm(i.n+' '+(i.th||'')).indexOf(k)>=0}).map(function(i){return i.n});
+  return{h:'<b>'+esc(jobLabel(j))+'</b> <span class="pill '+((ST[j.st]&&ST[j.st][1])||'gray')+'">'+esc((ST[j.st]&&ST[j.st][0])||j.st||'')+'</span>',s:[j.qno?'ใบเสนอราคา '+j.qno:'',j.ivno?'ใบกำกับ '+j.ivno:'',j.billNo?'ใบวางบิล '+j.billNo:'',its.length?'แบบ: '+its.slice(0,4).join(', ')+(its.length>4?' …':''):(j.items||[]).length+' รายการ'].filter(Boolean).join(' · '),go:function(){cur=J.indexOf(j);sel=0;go('job')}}}));
+ add('คลังแบบ',LIB.filter(function(d){return hit([d.no,d.nm].concat(d.alt||[],[d.cu],(d.h||[]).map(function(h){return (h[1]||'')+' '+(h[2]||'')})))}).slice(0,30).map(function(d){
+  return{h:'<b>'+esc(d.no)+'</b>'+(d.nm&&d.nm!==d.no?' <span class="mute">'+esc(d.nm)+'</span>':''),s:[d.cu,(d.h||[]).length?'เคยทำ '+d.h.length+' ครั้ง':''].filter(Boolean).join(' · '),go:function(){q1=q;go('lib')}}}));
+ add('อีเมลเข้า',EM.filter(function(e){return hit([e.subj,e.from,e.cust,e.po].concat((e.items||[]).map(function(i){return i.n})))}).slice(0,20).map(function(e){
+  return{h:'<b>'+esc(e.subj||'(ไม่มีหัวเรื่อง)')+'</b>',s:[e.cust||e.from,e.po?'PO '+e.po:'',e.done?'ทำแล้ว':'รอดำเนินการ'].filter(Boolean).join(' · '),go:function(){var j=e.jid&&J.filter(function(x){return x.id===e.jid})[0];if(j){cur=J.indexOf(j);sel=0;go('job')}else go('mail')}}}));
+ add('ลูกค้า',CU.filter(function(c){var d=CUD[c]||{};return hit([c,d.tax,d.addr,d.ppl&&JSON.stringify(d.ppl)])}).map(function(c){var d=CUD[c]||{};
+  return{h:'<b>'+esc(c)+'</b>',s:[d.tax?'เลขภาษี '+d.tax:'',d.credit?'เครดิต '+d.credit+' วัน':'',J.filter(function(j){return j.cust===c}).length+' งาน'].filter(Boolean).join(' · '),go:function(){go('cust')}}}));
+ add('ใบสั่งซื้อ',PURS.filter(function(p){return hit([p.no,supName(p.sup),p.note,p.job].concat((p.items||[]).map(function(i){return i.d})))}).map(function(p){
+  return{h:'<b>'+esc(p.no)+'</b> '+esc(supName(p.sup)||''),s:[zdm(p.date),(p.items||[]).slice(0,3).map(function(i){return i.d}).join(', ')].filter(Boolean).join(' · '),go:function(){BUY.v=p.id;go('pur')}}}));
+ add('ส่งงานนอก',OUTS.filter(function(o){return hit([o.item,o.job,o.n,o.d,supName(o.sup),o.note])}).map(function(o){
+  return{h:'<b>'+esc(o.item||o.n||'')+'</b> → '+esc(supName(o.sup)||''),s:[o.job,o.due?'กำหนดรับ '+zdm(o.due):''].filter(Boolean).join(' · '),go:function(){BUY.of='all';go('outs')}}}));
+ add('งานเสีย (NCR)',NCRS.filter(function(n){return hit([n.item,n.job,n.cust,n.cause,n.note])}).map(function(n){
+  return{h:'<b>'+esc(n.item||'')+'</b> '+(+n.qty||0)+' ชิ้น',s:[zdm(n.date),n.cause,n.job].filter(Boolean).join(' · '),go:function(){QCV.q=q;go('qc')}}}));
+ add('ของสิ้นเปลือง',CONS.filter(function(c){return hit([c.n,c.sz,c.loc,c.note,c.cat])}).map(function(c){
+  return{h:'<b>'+esc(consLabel(c))+'</b>',s:[c.cat,c.loc,c.q!==''&&c.q!=null?'คงเหลือ '+c.q+' '+(c.u||''):''].filter(Boolean).join(' · '),go:function(){CONV.q=q;CONV.f='all';go('cons')}}}));
+ add('ซ่อมบำรุง / สอบเทียบ',MNT.filter(function(x){return hit([x.n,x.code,x.task,x.loc,x.note])}).map(function(x){
+  return{h:'<b>'+esc(x.n)+'</b> · '+esc(x.task||''),s:[mntEvery(x),mntNext(x)?'ครั้งถัดไป '+zdm(mntNext(x)):''].filter(Boolean).join(' · '),go:function(){MNTV.q=q;MNTV.f='all';go('mnt')}}}));
+ return G}
+function findPg(){var q=FINDV.q,G=findRun(q),n=G.reduce(function(s,g){return s+g.r.length},0),R=[];
+ var h='<div class="top"><div><h1>ค้นหาทั้งหมด</h1><p class="sub">เลข PO · เลขแบบ · เลขใบเสนอราคา/ใบกำกับ/ใบวางบิล · ชื่อลูกค้า · ร้านค้า · ของในสต็อก · เครื่องจักร</p></div></div>';
+ h+='<input class="tx" id="fq" value="'+esc(q)+'" placeholder="🔍 พิมพ์อย่างน้อย 2 ตัวอักษร" autocomplete="off" style="margin-bottom:12px;font-size:16px;padding:10px 12px">';
+ if(findNorm(q).length>=2)h+='<p class="mute" style="margin:0 0 8px">'+(n?'พบ '+n+' รายการ':'ไม่พบ "'+esc(q)+'"')+'</p>';
+ G.forEach(function(g){h+='<div class="card" style="margin-bottom:10px;padding:0"><div style="padding:8px 12px;font-weight:700;border-bottom:1px solid var(--line)">'+esc(g.t)+' <span class="mute">('+g.r.length+')</span></div>';
+  g.r.forEach(function(r){R.push(r);h+='<div class="click" data-fi="'+(R.length-1)+'" style="padding:8px 12px;border-bottom:1px solid var(--line);cursor:pointer">'+r.h+(r.s?'<div class="mute" style="font-size:12px">'+esc(r.s)+'</div>':'')+'</div>'});h+='</div>'});
+ $('#v').innerHTML=h;
+ var fq=$('#fq');fq.oninput=function(){FINDV.q=fq.value;clearTimeout(FINDV.t);FINDV.t=setTimeout(function(){var p=$('#fq')?$('#fq').selectionStart:0;findPg();var e=$('#fq');e.focus();e.setSelectionRange(p,p)},200)};
+ fq.onkeydown=function(e){if(e.key==='Enter'&&R.length){e.preventDefault();R[0].go()}};
+ document.querySelectorAll('[data-fi]').forEach(function(d){d.onclick=function(){R[+d.dataset.fi].go()}});
+ if(document.activeElement!==fq)setTimeout(function(){fq.focus();fq.setSelectionRange(fq.value.length,fq.value.length)},20)}
+
+/* เมนู: หน้าโรงงาน + ซ่อมบำรุง · ปุ่ม 🔍 บนแถบเมนู + ช่องค้นหาในหน้ารวมแอป · Ctrl+K / "/" เปิดค้นหา · เตือนบนแดชบอร์ด */
+(function(){var a=APPS.filter(function(x){return x.k==='shop'})[0];if(a){a.m.push(['mnt','ซ่อมบำรุง / สอบเทียบ']);a.d+=' · ซ่อมบำรุง/สอบเทียบ'}PAPP.mnt='shop';VALID.push('mnt','find');
+ var nav=document.querySelector('nav'),qb=nav.querySelector('button[data-p="qc"]')||[].slice.call(nav.querySelectorAll('button[data-a="shop"]')).pop(),b=document.createElement('button');b.dataset.p='mnt';b.dataset.a='shop';b.textContent='ซ่อมบำรุง / สอบเทียบ';b.onclick=function(){go('mnt')};
+ if(qb)qb.insertAdjacentElement('afterend',b);else nav.insertBefore(b,nav.querySelector('.co'));
+ var lau=nav.querySelector('.lau'),fb=document.createElement('button');fb.className='lau';fb.dataset.p='find';fb.title='ค้นหาทั้งหมด (Ctrl+K)';fb.setAttribute('aria-label','ค้นหาทั้งหมด');fb.textContent='🔍';fb.style.fontSize='17px';fb.onclick=function(){go('find')};
+ if(lau)lau.insertAdjacentElement('afterend',fb);
+ document.addEventListener('keydown',function(e){var t=e.target&&e.target.tagName;if(((e.ctrlKey||e.metaKey)&&(e.key==='k'||e.key==='K'))||(e.key==='/'&&!/^(INPUT|TEXTAREA|SELECT)$/.test(t)&&!(e.target&&e.target.isContentEditable))){e.preventDefault();if(page==='find'){var f=$('#fq');if(f)f.focus()}else go('find')}});
+ var _ap=appsPage;appsPage=function(){_ap();var l=document.querySelector('#v .launch');if(!l)return;
+  var due=mntDue().length;l.insertAdjacentHTML('afterbegin','<input class="tx" id="lfq" placeholder="🔍 ค้นหาทุกอย่าง: เลข PO, เลขแบบ, ลูกค้า, ใบกำกับ …" autocomplete="off" style="width:100%;max-width:560px;display:block;margin:0 auto 6px;font-size:16px;padding:10px 14px;border-radius:12px">');
+  var i=$('#lfq');i.oninput=function(){FINDV.q=i.value;if(findNorm(i.value).length>=2)go('find')};
+  if(due){var t=document.querySelector('.tile[data-app="shop"]');if(t&&!t.querySelector('.bdg'))t.insertAdjacentHTML('afterbegin','<span class="bdg">'+due+'</span>')}};
+ var _q=draw;draw=function(){if(page==='mnt'||page==='find'){document.body.classList.remove('apps');var n=document.querySelector('nav');n.dataset.app=page==='mnt'?'shop':'';$('#appn').textContent=page==='mnt'?'หน้าโรงงาน':'ค้นหาทั้งหมด';n.querySelectorAll('button').forEach(function(x){x.classList.toggle('on',x.dataset.p===page)});if(page==='mnt')mntPage();else findPg();return}
+  _q();
+  if(page==='sum'&&!document.getElementById('dmnt')){var du=mntDue(),df=document.getElementById('dcons')||document.getElementById('dbuy')||document.getElementById('dar')||document.getElementById('dfin');
+   if(du.length&&df){var lt=du.filter(function(x){return mntSt(x)==='late'}).length;df.insertAdjacentHTML('afterend','<div id="dmnt" class="note" style="background:'+(lt?'var(--red-bg)':'var(--amber-bg)')+';cursor:pointer" onclick="MNTV.f=\'due\';go(\'mnt\')">ซ่อมบำรุง/สอบเทียบ ถึงกำหนด '+du.length+' รายการ'+(lt?' (เลยกำหนด '+lt+')':'')+': '+du.slice(0,4).map(function(x){return esc(x.n+' · '+x.task)}).join(', ')+(du.length>4?' …':'')+' →</div>')}}}})();
+
 var h0=location.hash.slice(1);if(VALID.indexOf(h0)>-1)page=h0;
 draw();
 </script>
