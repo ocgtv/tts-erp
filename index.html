@@ -1390,7 +1390,7 @@ var _bp=billPage;billPage=function(){_bp();dlAdd()};
 
 /* ===== เวอร์ชันหน้าเปล่า: ล้างข้อมูลตัวอย่างทั้งหมด ===== */
 (function(){J.length=0;LIB.length=0;CU.length=0;Object.keys(CUD).forEach(function(k){delete CUD[k]});EM.length=0;DARCH=[];ZBILLS.length=0;PAY.emps.length=0;PAY.att={};PAY.adj={};BILLS.length=0;
-var d=new Date(Date.now()+7*3600e3).toISOString().slice(0,10);ZT=d;ZR=d.slice(0,7);PM=ZR;BL.date=ZT;NEXTIV=1;cur=0;ZC=0;PAY.set.hols='';})();
+var d=new Date(Date.now()+7*3600e3).toISOString().slice(0,10);ZT=d;TODAY=new Date(d);ZR=d.slice(0,7);PM=ZR;BL.date=ZT;NEXTIV=1;cur=0;ZC=0;PAY.set.hols='';})();
 function emptyMsg(t){$('#v').innerHTML='<div class="top"><div><h1>'+t+'</h1></div></div><div class="card" style="padding:30px;text-align:center"><p class="mute">ยังไม่มีงานในระบบ</p><button class="btn p" onclick="go(\'new\')">+ สร้างงานใหม่</button> <button class="btn" onclick="go(\'mail\')">ไปที่อีเมลเข้า</button></div>'}
 (function(){var _dr=draw,_d2=docs2,_cp=costPage;
  draw=function(){if(!J[cur]&&(page==='job'||page==='cost')){document.body.classList.remove('apps');document.querySelectorAll('nav button').forEach(function(b){b.classList.toggle('on',b.dataset.p===page)});emptyMsg(page==='job'?'รายละเอียดงาน':'ต้นทุนงาน');return}_dr()};
