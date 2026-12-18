@@ -806,22 +806,23 @@ function dRows(t){var rows=[];
 var DST={pricing:['รอตีราคา','amber'],sent:['ส่งแล้ว รอลูกค้า','blue'],won:['ลูกค้าสั่งแล้ว','green'],lost:['ไม่ได้งาน','red'],active:['กำลังผลิต','blue'],done:['ผลิตเสร็จ','green'],billed:['ออกบิลแล้ว','green'],billed2:['วางบิลแล้ว','blue']};
 function dPill(s){var x=DST[s]||[s,''];return '<span class="pill '+x[1]+'">'+x[0]+'</span>'}
 function dMonth(d){var m=['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'];return m[+d.slice(5,7)-1]+' '+(+d.slice(0,4)+543)}
+function dPo(r){var j=r.i!=null&&!r.old?J[r.i]:null,p=String(j?(j.po||j.pono||''):(r.po||'')).trim();return /^สั่ง(หน้าโรงงาน|ทางอีเมล)$/.test(p)?'':p}
 function docsHub(){
  if(!DVL){docs2();var v=$('#v');v.insertAdjacentHTML('afterbegin','<button class="btn noprint" id="dbk" style="margin-bottom:12px">← กลับรายการเอกสาร</button>');$('#dbk').onclick=function(){DVL=true;docsHub()};return}
  var t=DQ.t,all=dRows(t),q=DQ.s.trim().toLowerCase();
  var months=[];all.forEach(function(r){var m=r.date.slice(0,7);if(months.indexOf(m)<0)months.push(m)});
  var sts=[];all.forEach(function(r){if(sts.indexOf(r.st)<0)sts.push(r.st)});
- var rows=all.filter(function(r){return(DQ.st==='all'||r.st===DQ.st)&&(DQ.m==='all'||r.date.slice(0,7)===DQ.m)&&(!q||(r.no+' '+r.cust).toLowerCase().indexOf(q)>-1)});
+ var rows=all.filter(function(r){return(DQ.st==='all'||r.st===DQ.st)&&(DQ.m==='all'||r.date.slice(0,7)===DQ.m)&&(!q||(dPo(r)+' '+r.no+' '+r.cust).toLowerCase().indexOf(q)>-1)});
  var pages=Math.max(1,Math.ceil(rows.length/DQ.per));if(DQ.pg>pages)DQ.pg=pages;
  var pr=rows.slice((DQ.pg-1)*DQ.per,DQ.pg*DQ.per),tot=rows.reduce(function(a,r){return a+r.amt},0);
- var h='<div class="top"><div><h1>เอกสาร</h1><p class="sub">แยกตามประเภท · ค้นหาเลขที่หรือชื่อลูกค้า · กดแถวเพื่อเปิด/พิมพ์</p></div></div><div class="tabs">';
+ var h='<div class="top"><div><h1>เอกสาร</h1><p class="sub">แยกตามประเภท · ค้นหาเลข PO เลขที่ หรือชื่อลูกค้า · กดแถวเพื่อเปิด/พิมพ์</p></div></div><div class="tabs">';
  Object.keys(DTN).forEach(function(k){h+='<button class="chip '+(t===k?'on':'')+'" data-t="'+k+'">'+DTN[k]+' <span class="mute">('+dRows(k).length+')</span></button>'});
- h+='</div><div class="card" style="padding:12px 14px;margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><input class="tx" id="dq" style="flex:1;min-width:220px" placeholder="ค้นหาเลขที่เอกสาร / ชื่อลูกค้า" value="'+esc(DQ.s)+'">';
+ h+='</div><div class="card" style="padding:12px 14px;margin-bottom:12px;display:flex;gap:10px;flex-wrap:wrap;align-items:center"><input class="tx" id="dq" style="flex:1;min-width:220px" placeholder="ค้นหาเลข PO / เลขที่เอกสาร / ชื่อลูกค้า" value="'+esc(DQ.s)+'">';
  h+='<select class="tx" id="dm" style="width:auto"><option value="all">ทุกเดือน</option>'+months.map(function(m){return '<option value="'+m+'"'+(DQ.m===m?' selected':'')+'>'+dMonth(m+'-01')+'</option>'}).join('')+'</select>';
  h+='<select class="tx" id="ds" style="width:auto"><option value="all">ทุกสถานะ</option>'+sts.map(function(s){return '<option value="'+s+'"'+(DQ.st===s?' selected':'')+'>'+DST[s][0]+'</option>'}).join('')+'</select></div>';
- h+='<div class="mute" style="margin:0 0 8px">พบ '+rows.length+' ใบ · รวม '+fmt(tot)+' บาท</div><div class="card"><div class="tw"><table><thead><tr><th>เลขที่</th><th>วันที่</th><th>ลูกค้า</th><th class="r">ยอดรวม</th><th>สถานะ</th></tr></thead><tbody>';
- pr.forEach(function(r,k){h+='<tr class="click" data-k="'+k+'"><td><b>'+esc(r.no)+'</b>'+(r.cash?' <span class="mute">บิลเงินสด</span>':'')+(r.bl?' <span class="mute">· ใบวางบิล '+esc(r.bl)+'</span>':'')+'</td><td>'+r.date.slice(8)+'/'+r.date.slice(5,7)+'/'+(+r.date.slice(0,4)+543)+'</td><td>'+esc(r.cust)+'</td><td class="r">'+(r.amt?fmt(r.amt):'–')+'</td><td>'+dPill(r.st)+'</td></tr>'});
- if(!pr.length)h+='<tr><td colspan="5" class="mute" style="padding:24px;text-align:center">ไม่พบเอกสาร</td></tr>';
+ h+='<div class="mute" style="margin:0 0 8px">พบ '+rows.length+' ใบ · รวม '+fmt(tot)+' บาท</div><div class="card"><div class="tw"><table><thead><tr><th>PO ลูกค้า</th><th>เลขที่</th><th>วันที่</th><th>ลูกค้า</th><th class="r">ยอดรวม</th><th>สถานะ</th></tr></thead><tbody>';
+ pr.forEach(function(r,k){var po=dPo(r);h+='<tr class="click" data-k="'+k+'"><td>'+(po?'<b>'+esc(po)+'</b>':'<span class="mute">–</span>')+'</td><td><b>'+esc(r.no)+'</b>'+(r.cash?' <span class="mute">บิลเงินสด</span>':'')+(r.bl?' <span class="mute">· ใบวางบิล '+esc(r.bl)+'</span>':'')+'</td><td>'+r.date.slice(8)+'/'+r.date.slice(5,7)+'/'+(+r.date.slice(0,4)+543)+'</td><td>'+esc(r.cust)+'</td><td class="r">'+(r.amt?fmt(r.amt):'–')+'</td><td>'+dPill(r.st)+'</td></tr>'});
+ if(!pr.length)h+='<tr><td colspan="6" class="mute" style="padding:24px;text-align:center">ไม่พบเอกสาร</td></tr>';
  h+='</tbody></table></div></div><div class="noprint" style="display:flex;gap:8px;align-items:center;justify-content:center;margin-top:14px"><button class="btn" id="dpv" '+(DQ.pg<=1?'disabled':'')+'>‹ ก่อนหน้า</button><span class="mute">หน้า '+DQ.pg+' / '+pages+'</span><button class="btn" id="dnx" '+(DQ.pg>=pages?'disabled':'')+'>ถัดไป ›</button></div>';
  var y=window.scrollY;$('#v').innerHTML=h;
  document.querySelectorAll('.tabs .chip').forEach(function(c){c.onclick=function(){DQ.t=c.dataset.t;DQ.st='all';DQ.m='all';DQ.pg=1;docsHub()}});
