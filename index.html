@@ -1185,12 +1185,12 @@ function repPage(){var act=J.filter(function(j){return j.st==='active'}),pcs=0;a
  h+='<h3>วันนี้ต้องทำอะไร</h3>';
  var rows=[];
  late.sort(function(a,b){return a.d-b.d}).forEach(function(o){rows.push(['ตัดสินใจ','<b>'+esc(o.j.id)+'</b> '+esc(o.j.cust)+' PO '+esc(o.j.po||'–'),'เลยกำหนด '+Math.abs(o.d)+' วันทำงาน · ทำแล้ว '+o.p+'%','โทรแจ้งลูกค้า / เร่งงาน / เลื่อนส่ง'])});
- soon.forEach(function(o){rows.push(['ตัดสินใจ','<b>'+esc(o.j.id)+'</b> '+esc(o.j.cust)+' PO '+esc(o.j.po||'–'),'ส่งใน '+o.d+' วัน · ทำแล้ว '+o.p+'%','เช็คคิวขั้นตอนที่ค้าง / เพิ่มคน'])});
+ soon.forEach(function(o){rows.push(['ตัดสินใจ','<b>'+esc(o.j.id)+'</b> '+esc(o.j.cust)+' PO '+esc(o.j.po||'–'),'ส่งใน '+o.d+' วัน · ทำแล้ว '+o.p+'%','เร่งงาน / เพิ่มคน'])});
  stale.forEach(function(s){rows.push(['ติดตาม','<b>'+esc(s.j.id)+'</b> '+esc(s.j.cust),'ส่งใบเสนอราคาแล้ว '+s.n+' วันทำงาน ยังไม่มี PO','โทรถามลูกค้า (ยังไม่ปิดงานเอง)'])});
  EM.filter(function(e){return !e.done&&e.type==='discount'}).forEach(function(e){rows.push(['ตัดสินใจ',esc(e.subj),'ลูกค้า '+esc(e.cust||'')+' ขอส่วนลด'+(e.dreq&&e.dreq.pct?' ~'+e.dreq.pct+'%':''),'เปิดอีเมลอ่าน แล้วตัดสินใจตอบลูกค้า'])});
  EM.filter(function(e){return !e.done&&e.type==='unsure'}).forEach(function(e){rows.push(['ตรวจสอบ',esc(e.subj),'AI ไม่แน่ใจว่าเป็นใบขอราคาหรือไม่','เปิดอ่านแล้วเลือก'])});
  h+=rows.length?'<div class="tw"><table><thead><tr><th>ประเภท</th><th>เรื่อง</th><th>สถานการณ์</th><th>ขั้นต่อไป</th></tr></thead><tbody>'+rows.map(function(r){return '<tr><td><span class="pill '+(r[0]==='ตัดสินใจ'?'red':'amber')+'">'+r[0]+'</span></td><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+r[3]+'</td></tr>'}).join('')+'</tbody></table></div>':'<div class="mute">ไม่มีเรื่องที่ต้องตัดสินใจวันนี้</div>';
- h+='<h3>คิวแต่ละขั้นตอน</h3><div class="tw"><table><thead><tr><th>ขั้นตอน</th><th class="r">ชิ้นค้าง</th><th class="r">คิว (วันทำงาน)</th></tr></thead><tbody>'+ROUTE_ALL.filter(function(g){return bl[g]>0}).map(function(g){return '<tr><td>'+g+'</td><td class="r">'+bl[g]+'</td><td class="r">'+(bl[g]/CAPS[g]).toFixed(1)+'</td></tr>'}).join('')+'</tbody></table></div>';
+ /* คิวแต่ละขั้นตอน: ผู้ใช้ไม่ใช้ เอาออก 18 ธ.ค. */
  h+='<h3>ตรวจแล้ว ไม่มีปัญหา</h3>'+(ok.length?'<div class="tw"><table><tbody>'+ok.map(function(o){return '<tr><td><b>'+esc(o.j.id)+'</b> '+esc(o.j.cust)+'</td><td>ส่ง '+zdm(o.j.due)+'</td><td class="r">ทำแล้ว '+o.p+'%</td></tr>'}).join('')+'</tbody></table></div>':'<div class="mute">ไม่มี</div>')+'<p class="mute" style="margin-top:12px">รายงานนี้ยังไม่มี OEE และเวลาเครื่องหยุด เพราะระบบนี้ไม่ได้เชื่อมกับเครื่อง (ไม่ใช้บาร์โค้ด/เซนเซอร์ตามที่ตกลง)</p></div>';
  $('#v').innerHTML=h;$('#rp').onclick=function(){window.print()}}
 /* ---- ข้อมูลที่ขาดในใบขอราคา + ร่างอีเมลถามลูกค้า ---- */
@@ -1211,7 +1211,7 @@ var _cp19=costPage;costPage=function(){_cp19();var j=J[ZC],v=$('#v'),b='<div cla
  var nav=document.querySelector('nav'),co=nav.querySelector('.co'),fb=nav.querySelector('button[data-p="floor"]');
  [['rep','รายงานเช้า'],['cap','ภาระงานโรงงาน']].forEach(function(m){var b=document.createElement('button');b.dataset.p=m[0];b.dataset.a='shop';b.textContent=m[1];b.onclick=function(){go(m[0])};fb.insertAdjacentElement('afterend',b);fb=b});
  var _q=draw;draw=function(){if(page==='rep'||page==='cap'){document.body.classList.remove('apps');var n=document.querySelector('nav');n.dataset.app='shop';$('#appn').textContent='หน้าโรงงาน';n.querySelectorAll('button').forEach(function(b){b.classList.toggle('on',b.dataset.p===page)});page==='rep'?repPage():capPage();return}
-  _q();if(page==='job'&&J[cur]&&(J[cur].st==='pricing'||J[cur].st==='waitpo')&&!document.getElementById('ltc')){var d=document.createElement('div');d.id='ltc';d.innerHTML=leadHtml(J[cur]);$('#v').appendChild(d)}}})();
+  _q();if(false&&page==='job'&&J[cur]&&(J[cur].st==='pricing'||J[cur].st==='waitpo')&&!document.getElementById('ltc')){var d=document.createElement('div');d.id='ltc';d.innerHTML=leadHtml(J[cur]);$('#v').appendChild(d)}}})();
 
 /* ===== add20: ใบกำกับตามไฟล์ตัวอย่าง (หลายหน้า) · A4 ใบเสนอราคา/ใบสั่งผลิต · ใบส่งของชั่วคราว · ใบวางบิล ===== */
 (function(){var s=document.createElement('style');s.textContent=
@@ -2522,7 +2522,7 @@ var _d2_27b=docs2;docs2=function(){_d2_27b();
   var qs=ROUTE_ALL.filter(function(g){return q[g]}).map(function(g){return '<b>'+g+'</b> '+q[g]+' แบบ'}).join(' · ');
   var un=j.items.filter(function(it){return !IR(j,it).length}).length;
   top.insertAdjacentHTML('afterend','<div class="card noprint" id="pk-hint" style="padding:12px 14px;margin-bottom:12px"><div>'+(PKEDIT?'<b>โหมดแก้ขั้นตอนผลิต</b> · (ช่องขาว = ต้องทำ, ช่องเทา = ไม่ต้องทำ · กดช่องตัด/เลเซอร์ของอีกสายเพื่อเปลี่ยนสาย) เสร็จแล้วกด "เสร็จสิ้นการแก้"':'ช่องว่างทุกช่องเปิดไว้ให้ลูกน้องติ๊กด้วยปากกา · บันทึกความคืบหน้าในระบบที่หน้าโรงงาน (ติ๊ก QC = แบบนั้นเสร็จ)')+'</div>'
-   +'<div class="mute" style="margin-top:4px">'+(un?'ยังไม่กำหนดขั้นตอน '+un+' แบบ · ':'')+(qs?'รอที่: '+qs:(un?'':'ทุกแบบครบทุกขั้นตอนแล้ว'))+'</div></div>')}
+   +'<div class="mute" style="margin-top:4px">'+(un?'ยังไม่กำหนดขั้นตอน '+un+' แบบ · ':'')+(!un&&!qs?'ทุกแบบครบทุกขั้นตอนแล้ว':'')+'</div></div>')}
  var pb=[].slice.call(document.querySelectorAll('#v .top .btn.p')).filter(function(b){return /พิมพ์/.test(b.textContent)})[0];
  if(false&&pb&&!document.getElementById('pk-ed')){var b=document.createElement('button');b.id='pk-ed';b.className='btn';b.textContent=PKEDIT?'เสร็จสิ้นการแก้':'✏️ แก้ขั้นตอนผลิต';
   b.onclick=function(){PKEDIT=!PKEDIT;var y=window.scrollY;docs2();window.scrollTo(0,y)};pb.parentNode.insertBefore(b,pb)}
