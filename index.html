@@ -1116,8 +1116,8 @@ function pcMatch(nm){var n=pcNorm(nm);if(!n)return '';var em=PAY.emps.filter(fun
   ||f(function(e){var k=pcNorm(e.nick);return k&&k.length>1&&(n.indexOf(k)>-1||k.indexOf(n)>-1)});return e?e.id:''}
 function pcTime(v){var m=String(v==null?'':v).trim().match(/^(\d{1,2})\s*[:.\s]\s*(\d{2})$/);if(!m)return '';var h=+m[1],mi=+m[2];if(h>23||mi>59)return '';return String(h).padStart(2,'0')+':'+m[2]}
 function pcMin(t){return t?(+t.slice(0,2))*60+(+t.slice(3)):null}
-/* OT ชม. จากช่องล่วงเวลา: ออก-เข้า ปัดลงทีละครึ่งชั่วโมง · ไม่มีเวลาเข้า OT ให้นับต่อจากเวลาออกบ่าย (หรือ 17:00) */
-function pcOt(t){var o=pcMin(t.oo);if(o==null)return 0;var i=pcMin(t.oi);if(i==null)i=Math.max(pcMin(t.ao)||0,17*60);if(o<i)o+=1440;return Math.max(0,Math.floor((o-i)/30)/2)}
+/* OT ชม.: ปกติตอกแค่เข้า 8:00 กับออก · เลิก 17:00 พัก 17:00-17:30 · OT นับจาก 17:30 (หรือเวลาเข้า OT ถ้าตอกช้ากว่า) ถึงเวลาออกสุดท้าย ปัดลงทีละครึ่ง ชม. เช่น ออก 20:00 = 2.5 ชม. */
+function pcOt(t){var o=pcMin(t.oo||t.ao||t.mo);if(o==null)return 0;var st=pcMin(PAY.set.ots||'17:30'),i=Math.max(st,pcMin(t.oi)||0);if(o<pcMin(t.mi||'06:00'))o+=1440;return Math.max(0,Math.floor((o-i)/30)/2)}
 function pcHas(t){return PCT.some(function(c){return t[c[0]]})}
 function pcImg(file){if(!/^image\//.test(file.type))return aiB64(file).then(function(d){return{mime:file.type||'application/pdf',data:d}});
  return new Promise(function(ok,no){var u=URL.createObjectURL(file),im=new Image();im.onload=function(){var s=Math.min(1,2400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok({mime:'image/jpeg',data:c.toDataURL('image/jpeg',.9).split(',')[1]})};im.onerror=function(){URL.revokeObjectURL(u);no(new Error('เปิดรูปไม่ได้'))};im.src=u})}
@@ -1153,7 +1153,7 @@ function pCardPage(){if(!PCD.ym)PCD.ym=ZT.slice(8)<'10'?zadd(ZT.slice(0,7)+'-01'
  document.querySelectorAll('[data-pcd]').forEach(function(b){b.onclick=function(){PCD.cards.splice(+b.dataset.pcd,1);re()}});
  document.querySelectorAll('[data-pce]').forEach(function(s){s.onchange=function(){PCD.cards[+s.dataset.pce].eid=s.value;re()}});
  document.querySelectorAll('[data-pcu]').forEach(function(i){i.onchange=function(){var a=at(i.dataset.pcu);a[0].days[a[1]].on=i.checked;re()}});
- document.querySelectorAll('[data-pct]').forEach(function(i){i.onchange=function(){var a=at(i.dataset.pct),r=a[0].days[a[1]],v=pcTime(i.value);if(v)r.t[a[2]]=v;else delete r.t[a[2]];i.value=v;if(a[2]==='oi'||a[2]==='oo'||a[2]==='ao'){r.ot=pcOt(r.t);re()}}});
+ document.querySelectorAll('[data-pct]').forEach(function(i){i.onchange=function(){var a=at(i.dataset.pct),r=a[0].days[a[1]],v=pcTime(i.value);if(v)r.t[a[2]]=v;else delete r.t[a[2]];i.value=v;{r.ot=pcOt(r.t);re()}}});
  document.querySelectorAll('[data-pco]').forEach(function(i){i.onchange=function(){var a=at(i.dataset.pco);a[0].days[a[1]].ot=parseFloat(i.value)||0}});
  var sv=$('#pcs');if(sv)sv.onclick=function(){var n=0,dn=[];PCD.cards.forEach(function(c){if(c.busy||c.err||!c.eid)return;Object.keys(c.days).forEach(function(k){var r=c.days[k],d=ym+'-'+String(+k).padStart(2,'0');if(!r.on||pDates(ym).indexOf(d)<0)return;
    (PAY.att[d]=PAY.att[d]||{})[c.eid]={s:'W',ot:+r.ot||0,t:Object.assign({},r.t),src:'card'};n++});dn.push(c)});
