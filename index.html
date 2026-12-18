@@ -1184,7 +1184,7 @@ function capPage(){var bl=stBacklog(),h='<div class="top"><div><h1>ภาระ�
 function jobProg(j){if(!j.items.length)return 0;var t=0;j.items.forEach(function(it){var r=IR(j,it);t+=r.length?Math.min(1,(it.s||0)/r.length):1});return Math.round(t*100/j.items.length)}
 function repPage(){var act=J.filter(function(j){return j.st==='active'}),pcs=0;act.forEach(function(j){j.items.forEach(function(it){pcs+=it.q})});
  var late=[],soon=[],ok=[],stale=[];
- act.forEach(function(j){var p=jobProg(j),d=j.due?wDiff(ZT,j.due):99,pcsj=j.items.reduce(function(s,i){return s+i.q},0),o={j:j,p:p,pcs:pcsj,d:j.due&&j.due<ZT?-wDiff(j.due,ZT):d};
+ act.forEach(function(j){var p=jobProg(j),d=j.due?Math.round((new Date(j.due)-new Date(ZT))/864e5):99,pcsj=j.items.reduce(function(s,i){return s+i.q},0),o={j:j,p:p,pcs:pcsj,d:d};
   if(j.due&&j.due<ZT)late.push(o);else if(d<=3&&p<100)soon.push(o);else ok.push(o)});
  J.forEach(function(j){if(j.st==='waitpo'){var n=wDiff(j.recv||ZT,ZT);if(n>STALE)stale.push({j:j,n:n})}});
  var bl=stBacklog(),kp=function(l,v,s,c){return '<div class="kp"><div class="mute">'+l+'</div><div class="kv '+(c||'')+'">'+v+'</div><div class="mute">'+(s||'&nbsp;')+'</div></div>'};
@@ -1192,7 +1192,7 @@ function repPage(){var act=J.filter(function(j){return j.st==='active'}),pcs=0;a
  h+='<div class="kg">'+kp('PO กำลังผลิต',act.length+' PO',pcs+' ชิ้นรวม')+kp('เลยกำหนดส่ง',late.length+' PO','',late.length?'bad':'ok')+kp('ครบกำหนดใน 3 วัน',soon.length+' PO','ยังไม่เสร็จ')+kp('ใบเสนอราคารอ PO นานเกิน '+STALE+' วัน',stale.length+' ใบ','ควรโทรติดตาม')+'</div>';
  h+='<h3>วันนี้ต้องทำอะไร</h3>';
  var rows=[];
- late.sort(function(a,b){return a.d-b.d}).forEach(function(o){rows.push(['ตัดสินใจ','<b>'+esc(o.j.id)+'</b> '+esc(o.j.cust)+' PO '+esc(o.j.po||'–'),'เลยกำหนด '+Math.abs(o.d)+' วันทำงาน · ทำแล้ว '+o.p+'%','โทรแจ้งลูกค้า / เร่งงาน / เลื่อนส่ง'])});
+ late.sort(function(a,b){return a.d-b.d}).forEach(function(o){rows.push(['ตัดสินใจ','<b>'+esc(o.j.id)+'</b> '+esc(o.j.cust)+' PO '+esc(o.j.po||'–'),'เลยกำหนด '+Math.abs(o.d)+' วัน · ทำแล้ว '+o.p+'%','โทรแจ้งลูกค้า / เร่งงาน / เลื่อนส่ง'])});
  soon.forEach(function(o){rows.push(['ตัดสินใจ','<b>'+esc(o.j.id)+'</b> '+esc(o.j.cust)+' PO '+esc(o.j.po||'–'),'ส่งใน '+o.d+' วัน · ทำแล้ว '+o.p+'%','เร่งงาน / เพิ่มคน'])});
  stale.forEach(function(s){rows.push(['ติดตาม','<b>'+esc(s.j.id)+'</b> '+esc(s.j.cust),'ส่งใบเสนอราคาแล้ว '+s.n+' วันทำงาน ยังไม่มี PO','โทรถามลูกค้า (ยังไม่ปิดงานเอง)'])});
  EM.filter(function(e){return !e.done&&e.type==='discount'}).forEach(function(e){rows.push(['ตัดสินใจ',esc(e.subj),'ลูกค้า '+esc(e.cust||'')+' ขอส่วนลด'+(e.dreq&&e.dreq.pct?' ~'+e.dreq.pct+'%':''),'เปิดอีเมลอ่าน แล้วตัดสินใจตอบลูกค้า'])});
