@@ -1589,7 +1589,11 @@ function pdfLib(){if(window.pdfjsLib)return Promise.resolve(window.pdfjsLib);if(
   document.head.appendChild(s)});return PDFP}
 function pdfBuf(path){if(window.PDF_HOOK)return Promise.resolve(window.PDF_HOOK(path));
  if(!SB||!SBU)return Promise.reject(new Error('ต้องเข้าสู่ระบบออนไลน์ก่อนถึงจะเปิดไฟล์แบบได้'));
- return SB.storage.from('drawings').download(path).then(function(r){if(r.error)throw new Error('เปิดไฟล์ไม่ได้: '+(r.error.message||r.error));return r.data.arrayBuffer()})}
+ return fileHdr().then(function(h){return fetch(fileUrl(path),{headers:h})}).then(function(r){if(!r.ok)return r.text().then(function(t){throw new Error('เปิดไฟล์ไม่ได้: '+(t||r.status))});return r.arrayBuffer()})}
+/* ไฟล์ PDF เก็บที่ Cloudflare R2 ผ่านฟังก์ชัน files (ต้องล็อกอิน) ไฟล์ที่ยังไม่ย้าย ฟังก์ชันจะไปอ่านจาก Supabase ให้เอง */
+function fileUrl(p){return SB_URL+'/functions/v1/files?p='+encodeURIComponent(p)}
+function fileHdr(){return SB.auth.getSession().then(function(r){var t=r&&r.data&&r.data.session&&r.data.session.access_token;if(!t)throw new Error('ต้องเข้าสู่ระบบออนไลน์ก่อน');return {Authorization:'Bearer '+t,apikey:SB_KEY}})}
+function fileUp(path,blob,o){return fileHdr().then(function(h){h['Content-Type']=(o&&o.contentType)||blob.type||'application/pdf';return fetch(fileUrl(path),{method:'PUT',headers:h,body:blob})}).then(function(r){return r.ok?{error:null}:r.text().then(function(t){return {error:new Error('อัปโหลดไฟล์ไม่ได้: '+(t||r.status).toString().slice(0,200))}})}).catch(function(e){return {error:e}})}
 function pdfDoc(path){if(!PDOCS[path])PDOCS[path]=Promise.all([pdfLib(),pdfBuf(path)]).then(function(a){return a[0].getDocument({data:new Uint8Array(a[1])}).promise}).catch(function(e){delete PDOCS[path];throw e});return PDOCS[path]}
 function pdfTexts(path){if(!PTXT[path])PTXT[path]=pdfDoc(path).then(function(d){var ps=[];for(var i=1;i<=d.numPages;i++)ps.push(d.getPage(i).then(function(p){return p.getTextContent()}).then(function(t){return t.items.map(function(x){return x.str}).join(' ')}));return Promise.all(ps)}).catch(function(e){delete PTXT[path];throw e});return PTXT[path]}
 function nrm(s){return String(s||'').toUpperCase().replace(/[–—−]/g,'-').replace(/\s*-\s*/g,'-').replace(/\s+/g,' ').trim()}
@@ -1817,7 +1821,7 @@ function ctxFor(j,it){var d=LIBf(it.n);
   save:function(p,g,auto){it.pf=p;it.pg=g;if(!auto)it.pm=1;var d2=LIBf(it.n);if(d2){d2.pf=p;d2.pg=g;if(!auto)d2.pm=1}stSave()},
   upload:function(f){if(!SB||!SBU)return Promise.reject(new Error('ต้องเข้าสู่ระบบออนไลน์ก่อน'));
    var path='manual/'+Date.now()+'-draw-'+String(f.name).replace(/[^A-Za-z0-9._-]+/g,'_');
-   return SB.storage.from('drawings').upload(path,f,{contentType:'application/pdf'}).then(function(r){if(r.error)throw r.error;it.files=(it.files||[]).concat([path]);var d2=LIBf(it.n);if(d2){d2.files=d2.files||[];d2.files.push(path)}stSave();return path})}}}
+   return fileUp(path,f,{contentType:'application/pdf'}).then(function(r){if(r.error)throw r.error;it.files=(it.files||[]).concat([path]);var d2=LIBf(it.n);if(d2){d2.files=d2.files||[];d2.files.push(path)}stSave();return path})}}}
 drawing=function(it){var j=J[cur],k=j?j.items.indexOf(it):-1;return '<div class="pdfv" data-vj="'+(j?esc(j.id):'')+'" data-vk="'+k+'"><div class="mute" style="padding:10px">กำลังโหลดแบบ…</div></div>'};
 function hydrateViewers(){document.querySelectorAll('.pdfv:not([data-h])').forEach(function(el){var j=J.filter(function(x){return x.id===el.dataset.vj})[0],it=j&&j.items[+el.dataset.vk];
  if(!it){el.dataset.h='1';el.innerHTML='<div class="mute">ไม่มีรายการ</div>';return}mountViewer(el,ctxFor(j,it))})}
@@ -2060,7 +2064,7 @@ function uploadDrawings(files){if(!SB||!SBU){toast('ต้องเข้าส�
  var seq=Promise.resolve();
  list.forEach(function(f){seq=seq.then(function(){
   var path='manual/'+Date.now()+'-draw-'+safeName(f.name)+'.pdf';
-  return SB.storage.from('drawings').upload(path,f,{contentType:'application/pdf'}).then(function(r){if(r.error)throw r.error;
+  return fileUp(path,f,{contentType:'application/pdf'}).then(function(r){if(r.error)throw r.error;
    return aiMapFile(path).then(function(m){added+=addLibFromMap(path,m)}).catch(function(e){
     var d=addLibFromMap(path,[{name:String(f.name).replace(/\.pdf$/i,''),page:1}]);added+=d;fail.push(f.name)})
   }).catch(function(e){fail.push(f.name+' (อัปโหลดไม่สำเร็จ)')}).then(function(){done++;var e2=document.getElementById('libup');if(e2)e2.textContent='กำลังอัปโหลดและให้ AI อ่านชื่อแบบ '+done+'/'+list.length+' ไฟล์…'})})});
@@ -2101,7 +2105,7 @@ impStart=function(fl){
  N.imp={file:fl.name,busy:true,pages:0,rows:[]};newJob();
  var path='manual/'+Date.now()+'-draw-'+safeName(fl.name)+'.pdf';
  N.dfiles=(N.dfiles||[]).concat([path]);
- SB.storage.from('drawings').upload(path,fl,{contentType:'application/pdf'}).then(function(r){if(r.error)throw r.error;return aiMapFile(path)}).then(function(m){
+ fileUp(path,fl,{contentType:'application/pdf'}).then(function(r){if(r.error)throw r.error;return aiMapFile(path)}).then(function(m){
   if(!N||!N.imp)return;m=m.slice().sort(function(a,b){return a.page-b.page});
   N.imp.pages=m.length;N.imp.rows=m.map(function(x){var d=LIBf(x.name),lp=null;if(d){var l=libHist(d)[0]||(d.h&&d.h[0]);if(l&&l[4]!=null)lp=l[4]}
    var po=N.items.filter(function(i){return i.n.trim()&&nameEq(i.n,x.name)})[0]||null;
@@ -2116,7 +2120,7 @@ function attachPo(fl){
  if(!SB||!SBU){alert('ต้องเข้าสู่ระบบออนไลน์ก่อน AI จึงจะอ่าน PO ได้');return}
  N.poBusy=fl.name;newJob();
  var path='manual/'+Date.now()+'-po-'+safeName(fl.name)+'.pdf',mime=fl.type||'application/pdf';
- SB.storage.from('drawings').upload(path,fl,{contentType:mime}).then(function(r){if(r.error)throw r.error;return aiB64(fl)})
+ fileUp(path,fl,{contentType:mime}).then(function(r){if(r.error)throw r.error;return aiB64(fl)})
  .then(function(b64){return aiCall('po_read',{file:{data:b64,mime:mime},context:'รายชื่อลูกค้าที่มีอยู่ในระบบ (ใช้กับช่อง customer_match เท่านั้น):\n'+CU.slice(0,300).join('\n')})}).then(function(res){
   if(!N)return;var its=poToItems(res);
   if(!its.length)throw new Error('AI ไม่พบรายการสินค้าในไฟล์ PO นี้');
@@ -2290,7 +2294,7 @@ function poApprove(j){
   +'<div style="margin:8px 0"><label class="mute">หรืออัปโหลดไฟล์ PO จากเครื่อง</label><br><input type="file" id="pa-u" accept="application/pdf,image/*"></div><div id="pa-r"></div>');
  var out=m.querySelector('#pa-r');
  function run(getBlob,path){out.innerHTML='<p class="mute">AI กำลังอ่าน PO… (ประมาณ 10-30 วินาที)</p>';
-  getBlob().then(function(bl){var np='manual/'+Date.now()+'-po-'+safeName(bl.name||'po')+'.pdf',up=path?Promise.resolve(path):((SB&&SBU)?SB.storage.from('drawings').upload(np,bl,{contentType:bl.type||'application/pdf'}).then(function(r){return r.error?null:np}).catch(function(){return null}):Promise.resolve(null));
+  getBlob().then(function(bl){var np='manual/'+Date.now()+'-po-'+safeName(bl.name||'po')+'.pdf',up=path?Promise.resolve(path):((SB&&SBU)?fileUp(np,bl,{contentType:bl.type||'application/pdf'}).then(function(r){return r.error?null:np}).catch(function(){return null}):Promise.resolve(null));
    return up.then(function(pth){return aiB64(bl).then(function(b64){return aiCall('po_read',{file:{data:b64,mime:bl.type||'application/pdf'}})}).then(function(res){show(res,pth)})})
   }).catch(function(e){out.innerHTML='<div class="note">อ่านไม่สำเร็จ: '+esc(e&&e.message||String(e))+'</div>'})}
  function show(res,pth){var lines=(res&&res.lines)||[];
