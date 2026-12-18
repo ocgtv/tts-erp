@@ -1601,7 +1601,8 @@ function pageHasName(txt,name){var h=nrm(txt),n=nrm(name);if(!n)return false;var
  while((i=h.indexOf(n,i+1))>-1){var pv=i>0?h.charAt(i-1):'',nx=h.charAt(i+n.length),n2=h.charAt(i+n.length+1);
   if(/[0-9A-Z]/.test(pv))continue;if(/[0-9A-Z]/.test(nx))continue;if(nx==='.'&&/[0-9]/.test(n2))continue;return true}return false}
 function fkOf(p){var d='';for(var i=0;i<EM.length;i++){var e=EM[i],f=e.fk;if(f&&f[p])return f[p];if(!d&&(e.type==='rfq'||e.type==='unsure')&&(e.files||[]).indexOf(p)>-1)d='drawing'}return d}
-function isDrawFile(p){var k=fkOf(p);if(k==='drawing')return true;if(k==='po'||k==='other')return false;return /(_-_|แบบ|dwg|draw)/i.test(String(p).split('/').pop())}
+/* ไฟล์จากการดึงเมลย้อนหลัง (mail/bf/) เก็บเฉพาะไฟล์แบบ */
+function isDrawFile(p){if(/^mail\/bf\//.test(p))return true;var k=fkOf(p);if(k==='drawing')return true;if(k==='po'||k==='other')return false;return /(_-_|แบบ|dwg|draw)/i.test(String(p).split('/').pop())}
 function fileLabel(p){var n=String(p).split('/').pop();return isDrawFile(p)?n.replace(/_-_/g,' - แบบ ')+' · แบบ':n+' · ใบสั่งซื้อ (PO)'}
 function findPage(name,paths){var dr=paths.filter(isDrawFile),ord=dr.length?dr:paths,seq=Promise.resolve(null);
  ord.forEach(function(p){seq=seq.then(function(f){if(f)return f;return pdfTexts(p).then(function(t){for(var i=0;i<t.length;i++)if(pageHasName(t[i],name))return{path:p,page:i+1};return null}).catch(function(){return null})})});return seq}
