@@ -131,7 +131,7 @@ function job(){
  h+='</tbody></table></div><div class="bar"><div class="mute">'+(lock?'':(miss?'ยังไม่ใส่ราคา '+miss+' รายการ':'ใส่ราคาครบแล้ว')+(missR?' · ยังไม่เลือกขั้นตอนผลิต '+missR+' รายการ':''))+'</div><div class="tot">ก่อน VAT '+fmt(sm)+'<br>VAT 7% '+fmt(vat)+'<br><b>รวม '+fmt(sm+vat)+' บาท</b></div></div></div>';
  h+='<div class="card draw"><b>แบบ: '+esc(j.items[sel].n)+'</b><div class="mute" style="margin-bottom:8px">คลิกแถวเพื่อดูแบบของแต่ละรายการ</div>'+drawing(j.items[sel])+'</div></div>';
  if(j.st==='pricing')h+='<div class="bar noprint"><button class="btn" id="ai">AI จับคู่แบบกับคลัง</button><button class="btn p" id="send" '+(miss||missR?'disabled':'')+'>ราคาและขั้นตอนครบ · ส่งให้แอดมินออกใบเสนอราคา</button></div>';
- if(j.st==='waitpo')h+='<div class="panel noprint"><div><label>เลขที่ PO ของลูกค้า</label><input class="tx" id="po" placeholder="เช่น PO-88290"></div><div><label>กำหนดส่งมอบ</label><input class="tx" id="du" type="date" value="2026-12-20"></div><div style="display:flex;gap:8px"><button class="btn p" id="ap">Approve · ได้งาน</button><button class="btn d" id="lo">ไม่ได้งาน</button></div></div><div class="bar noprint" style="border:0"><button class="btn" onclick="doc=\'q\';go(\'docs\')">ดูใบเสนอราคา</button></div>';
+ if(j.st==='waitpo')h+='<div class="panel noprint"><div><label>เลขที่ PO ของลูกค้า</label><input class="tx" id="po" placeholder="เช่น PO-88290"></div><div><label>กำหนดส่งมอบ</label><input class="tx" id="du" type="date" value="'+esc(j.due||'')+'"><div class="mute" style="font-size:12px">ไม่ใส่ = 30 วันหลังวันนี้</div></div><div style="display:flex;gap:8px"><button class="btn p" id="ap">Approve · ได้งาน</button><button class="btn d" id="lo">ไม่ได้งาน</button></div></div><div class="bar noprint" style="border:0"><button class="btn" onclick="doc=\'q\';go(\'docs\')">ดูใบเสนอราคา</button></div>';
  if(j.st==='active')h+='<div class="bar noprint"><button class="btn" onclick="go(\'floor\')">ดูในหน้าโรงงาน</button><button class="btn" onclick="doc=\'p\';DVL=false;go(\'docs\')">ใบสั่งผลิต</button></div>';
  if(j.st==='done')h+='<div class="bar noprint"><button class="btn p" onclick="doc=\'i\';DVL=false;go(\'docs\')">ออกใบกำกับภาษี</button></div>';
  $('#v').innerHTML=h;
@@ -141,7 +141,7 @@ function job(){
  var b;
  if(b=$('#ai'))b.onclick=runAI;
  if(b=$('#send'))b.onclick=function(){j.st='waitpo';doc='q';DVL=false;go('docs')};
- if(b=$('#ap'))b.onclick=function(){if(!$('#po').value.trim()){$('#po').focus();return}j.po=$('#po').value.trim();j.due=$('#du').value;j.st='active';go('floor')};
+ if(b=$('#ap'))b.onclick=function(){if(!$('#po').value.trim()){$('#po').focus();return}j.po=$('#po').value.trim();j.due=$('#du').value||j.due||due30(ZT);j.st='active';go('floor')};
  if(b=$('#lo'))b.onclick=function(){j.st='lost';go('home')};
  jobRouteBind(j);
 }
@@ -245,7 +245,7 @@ function newJob(){
  N.items.forEach(function(it,k){h+='<tr><td><input class="tx" data-k="'+k+'" data-f="n" value="'+esc(it.n)+'" placeholder="เช่น DWG.BS25006-014"></td><td class="r"><input class="in" style="width:80px" inputmode="numeric" data-k="'+k+'" data-f="q" value="'+it.q+'"></td><td class="r"><input class="in" inputmode="decimal" data-k="'+k+'" data-f="p" value="'+esc(it.p)+'" placeholder="ไม่บังคับ"></td><td>'+laneCell(it,k,null,'n')+'</td><td><label class="btn" style="cursor:pointer;padding:7px 12px">'+(it.f?esc(it.f):'แนบแบบ')+'<input type="file" style="display:none" data-k="'+k+'" accept="image/*,.pdf,.dwg,.dxf"></label></td><td>'+(N.items.length>1?'<button class="btn d" data-x="'+k+'" aria-label="ลบรายการ">ลบ</button>':'')+'</td></tr>'});
  h+='</tbody></table></div><button class="btn" id="ad" style="margin-top:10px">+ เพิ่มรายการ</button>'+pasteHtml();
  h+='<div class="mute" style="margin:18px 0 6px">ขั้นตอน</div><div class="chips"><button class="chip '+(N.direct?'on':'')+'" data-m="1">ลูกค้าสั่งผลิตเลย (ไม่ใช้ใบเสนอราคา)</button><button class="chip '+(N.direct?'':'on')+'" data-m="0">ต้องเสนอราคาก่อน</button></div>';
- h+=routeHtml();h+=finHtml();if(N.direct)h+='<div class="panel"><div><label>เลขที่ PO / อ้างอิงลูกค้า (ถ้ามี)</label><input class="tx" id="po" value="'+esc(N.po)+'" placeholder="ถ้าไม่มี ระบบใส่ สั่งหน้าโรงงาน"></div><div><label>กำหนดส่งมอบ (จำเป็น)</label><input class="tx" id="du" type="date" value="'+N.due+'"></div><div class="mute">งานจะเข้ากระดานโรงงานทันที</div></div>';
+ h+=routeHtml();h+=finHtml();if(N.direct)h+='<div class="panel"><div><label>เลขที่ PO / อ้างอิงลูกค้า (ถ้ามี)</label><input class="tx" id="po" value="'+esc(N.po)+'" placeholder="ถ้าไม่มี ระบบใส่ สั่งหน้าโรงงาน"></div><div><label>กำหนดส่งมอบ</label><input class="tx" id="du" type="date" value="'+N.due+'"><div class="mute" style="font-size:12px">ไม่ใส่ = 30 วันหลังวันที่สั่งซื้อ</div></div><div class="mute">งานจะเข้ากระดานโรงงานทันที</div></div>';
  else h+='<p class="mute">งานจะอยู่ในสถานะ รอตีราคา ให้คนตีราคาพิมพ์ตัวเลข แล้วส่งต่อให้แอดมินออกใบเสนอราคา</p>';
  h+='<div id="er" class="note" hidden style="margin-top:12px"></div><div class="bar" style="border:0;padding:16px 0 0"><button class="btn" onclick="resetN();go(\'home\')">ยกเลิก</button><button class="btn p" id="sv">'+(N.direct?'บันทึก · เข้าคิวผลิต':'บันทึก · ส่งไปตีราคา')+'</button></div></div>';
  $('#v').innerHTML=h;
@@ -266,7 +266,7 @@ function newJob(){
  $('#ad').onclick=function(){N.items.push({n:'',sz:'',q:1,p:'',f:''});newJob();var r=document.querySelectorAll('input[data-f="n"]');r[r.length-1].focus()};
  $('#sv').onclick=function(){
   var er=$('#er'),its=N.items.filter(function(i){return i.n.trim()});
-  var msg=!N.cust.trim()?'กรุณาใส่ชื่อลูกค้า':!its.length?'กรุณาใส่อย่างน้อย 1 รายการ':(N.direct&&!N.due)?'กรุณาเลือกกำหนดส่งมอบ':'';
+  var msg=!N.cust.trim()?'กรุณาใส่ชื่อลูกค้า':!its.length?'กรุณาใส่อย่างน้อย 1 รายการ':'';if(!msg&&N.direct&&!N.due)N.due=due30(N.poDate);
   if(msg){er.textContent=msg;er.hidden=false;return}
   if(CU.indexOf(N.cust.trim())<0)CU.push(N.cust.trim());
   var d=N.direct,no=String(J.length+1).padStart(3,'0');
@@ -475,6 +475,8 @@ function wrapPt(t,w,maxPt,fs){var ls=wrapTxt(t,w);if(!hasAng())return ls;var out
  ls.forEach(function(seg){while(seg&&txtPt(seg,fs)>maxPt){var cut=-1,i=1;for(;i<=seg.length;i++){if(txtPt(seg.slice(0,i),fs)>maxPt)break;if(seg[i]===' ')cut=i}
    var at=cut>0?cut:Math.max(1,i-1);while(at<seg.length&&/[ัิ-ฺ็-๎]/.test(seg[at]))at++;out.push(seg.slice(0,at).replace(/\s+$/,''));seg=seg.slice(at).replace(/^\s+/,'')}
   if(seg)out.push(seg)});return out}
+/* กำหนดส่งว่าง = 30 วันหลังวันสั่งซื้อ (วันที่ใน PO ถ้ามี ไม่งั้นวันนี้) */
+function due30(d){d=/^\d{4}-\d{2}-\d{2}$/.test(d||'')?d:ZT;var x=new Date(+d.slice(0,4),+d.slice(5,7)-1,+d.slice(8,10)+30);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')}
 function descOf(it){var b=it.d!=null?it.d:it.n;return(it.th&&String(b).indexOf(it.th)<0)?b+'  '+it.th:b}
 function custOf(j){return j._c||CUD[j.cust]||{}}
 function addrLines(a){a=(a||'').trim();if(!a)return['',''];var p=a.split('\n');if(p.length>1)return[p[0].trim(),p.slice(1).join(' ').trim()];
@@ -730,7 +732,7 @@ function emAct(a,id){var em=EM.filter(function(e){return e.id===id})[0];if(!em)r
   J.unshift({id:id2,cust:em.cust,ref:'อีเมล วันนี้ – '+em.subj,src:'email',st:'pricing',due:'',po:'',recv:ZT,doc:'tax',route:ROUTE_DEF.slice(),
    items:em.items.map(function(it,k){var r=it.m?(byNo(it.m.no).rt||null):routeFor(it.n);return{n:it.n,th:it.th||undefined,parts:it.parts&&it.parts.length?it.parts.slice():undefined,sz:'',q:it.q,p:null,s:0,f:it.fn||'',r:r?r.slice():null,k:k,m:it.m?{no:it.m.no,s:it.m.s,fn:it.fn||it.n}:undefined}})});
   em.done=true;em.jid=id2;MMSG='สร้างงาน '+id2+' แล้ว สถานะ รอตีราคา · แบบที่เจอในคลังขึ้นข้อเสนอให้คนตีราคาแล้ว'}
- else if(a==='po'){var j=J.filter(function(x){return x.id===em.qt})[0];j.po=em.po;j.due=em.due||j.due;em.done=true;em.jid=j.id;cur=J.indexOf(j);sel=0;go('job');return}
+ else if(a==='po'){var j=J.filter(function(x){return x.id===em.qt})[0];j.po=em.po;j.due=em.due||j.due||due30(em.date||ZT);em.done=true;em.jid=j.id;cur=J.indexOf(j);sel=0;go('job');return}
  else if(a==='open'){var jj=J.filter(function(x){return x.id===em.jid})[0];cur=J.indexOf(jj);sel=0;go('job');return}
  draw()}
 
@@ -2195,6 +2197,7 @@ function attachPo(fl){
    var hit=(rs&&rs.how!=='similar')?rs.used:(am||(rs?rs.used:undefined));
    N.poCust={read:cn,used:hit||cn,existing:!!hit};
    if(!(N.cust||'').trim())N.cust=hit||cn}
+  if(res.date&&/^\d{4}-\d{2}-\d{2}$/.test(res.date))N.poDate=res.date;
   if(res.due&&/^\d{4}-\d{2}-\d{2}$/.test(res.due)&&!N.due)N.due=res.due;
   /* รวมกับแบบที่นำเข้าไว้แล้ว (ยังไม่กดใช้) หรือรายการที่มีอยู่ */
   var base=N.items.filter(function(i){return i.n.trim()}),imp=N.imp&&!N.imp.busy?N.imp.rows:[];
@@ -2386,7 +2389,7 @@ function poApprove(j){
    if(rm.length&&rm.length<j.items.length){rm.forEach(function(o){j.items.splice(j.items.indexOf(o),1);log.push('ตัดออก (ไม่มีใน PO): '+o.n)})}
    if(res.discount_total>0&&+j.discb!==+res.discount_total){log.push('ส่วนลดท้ายบิล '+(+j.discb||0)+' → '+res.discount_total+' บาท');j.discb=+res.discount_total}
    if(res.po_no){log.push('เลข PO → '+res.po_no);j.po=String(res.po_no)}
-   if(res.due&&/^\d{4}-\d{2}-\d{2}$/.test(res.due)){log.push('กำหนดส่ง → '+res.due);j.due=res.due}
+   if(res.due&&/^\d{4}-\d{2}-\d{2}$/.test(res.due)){log.push('กำหนดส่ง → '+res.due);j.due=res.due}else if(!j.due){j.due=due30(res.date);log.push('กำหนดส่ง (PO ไม่ระบุ ใช้ 30 วันหลังวันสั่งซื้อ) → '+j.due)}
    if(pth){j.pofiles=(j.pofiles||[]).filter(function(x){return x!==pth}).concat([pth])}
    j.poBased=true;j.edits=(j.edits||[]).concat([{at:new Date().toISOString().slice(0,16).replace('T',' '),log:['ปรับตาม PO ลูกค้า'].concat(log)}]);
    if(sel>=j.items.length)sel=0;stSave();var mm=document.getElementById('pvmod');if(mm)mm.remove();toast('ปรับงานตาม PO แล้ว ('+log.length+' จุด) ตรวจในตาราง แล้วกด Approve');draw()}}
