@@ -237,17 +237,17 @@ function resetN(){N={src:'walk',cust:'',ref:'',direct:true,fin:'tax',imp:null,po
 
 function newJob(){
  if(!N)resetN();
- var h='<div class="top"><div><h1>สร้างงานใหม่</h1><p class="sub">ใช้เมื่องานไม่ได้มาทางอีเมล หรือลูกค้ามาสั่งหน้าโรงงานโดยไม่ต้องมีใบเสนอราคา</p></div></div>';
+ var h='<div class="top"><div><h1>'+(N.qnow?'สร้างใบเสนอราคาใหม่':'สร้างงานใหม่')+'</h1><p class="sub">ใช้เมื่องานไม่ได้มาทางอีเมล · ลูกค้ามาสั่งหน้าโรงงาน · หรือพิมพ์ใบเสนอราคาเอง</p></div></div>';
  h+='<div class="card" style="padding:16px"><div class="mute" style="margin-bottom:6px">งานนี้มาจากไหน</div><div class="chips">';
  Object.keys(SRC).forEach(function(k){h+='<button class="chip '+(N.src===k?'on':'')+'" data-s="'+k+'">'+SRC[k]+'</button>'});
  h+='</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:12px" class="fg"><div><label class="mute">ชื่อลูกค้า (พิมพ์แล้วเลือกจากรายการ)</label><div style="position:relative"><input class="tx" id="cu" autocomplete="off" placeholder="เริ่มพิมพ์ชื่อลูกค้า..." value="'+esc(N.cust)+'"><div class="dd" id="dd" hidden></div></div><div id="ch" class="mute" style="margin-top:4px"></div></div><div><label class="mute">อ้างอิง / รายละเอียดสั้นๆ (ไม่บังคับ)</label><input class="tx" id="rf" placeholder="เช่น คุณสมชายมาสั่งเอง" value="'+esc(N.ref)+'"></div></div>';
- h+=impHtml();h+='<div class="mute" style="margin:16px 0 6px">รายการชิ้นงาน</div><div class="tw"><table><thead><tr><th>รายการ</th><th class="r">จำนวน</th><th class="r">ราคา/หน่วย (ถ้ามี)</th><th>เริ่มที่</th><th>ไฟล์แบบ</th><th></th></tr></thead><tbody>';
- N.items.forEach(function(it,k){h+='<tr><td><input class="tx" data-k="'+k+'" data-f="n" value="'+esc(it.n)+'" placeholder="เช่น DWG.BS25006-014"></td><td class="r"><input class="in" style="width:80px" inputmode="numeric" data-k="'+k+'" data-f="q" value="'+it.q+'"></td><td class="r"><input class="in" inputmode="decimal" data-k="'+k+'" data-f="p" value="'+esc(it.p)+'" placeholder="ไม่บังคับ"></td><td>'+laneCell(it,k,null,'n')+'</td><td><label class="btn" style="cursor:pointer;padding:7px 12px">'+(it.f?esc(it.f):'แนบแบบ')+'<input type="file" style="display:none" data-k="'+k+'" accept="image/*,.pdf,.dwg,.dxf"></label></td><td>'+(N.items.length>1?'<button class="btn d" data-x="'+k+'" aria-label="ลบรายการ">ลบ</button>':'')+'</td></tr>'});
+ h+=impHtml();h+='<div class="mute" style="margin:16px 0 6px">รายการชิ้นงาน</div><div class="tw"><table><thead><tr><th>รายการ</th><th class="r">'+(N.qnow?'จำนวน / หน่วย':'จำนวน')+'</th><th class="r">'+(N.qnow?'ราคา/หน่วย':'ราคา/หน่วย (ถ้ามี)')+'</th><th>เริ่มที่</th><th>ไฟล์แบบ</th><th></th></tr></thead><tbody>';
+ N.items.forEach(function(it,k){h+='<tr><td><input class="tx" data-k="'+k+'" data-f="n" value="'+esc(it.n)+'" placeholder="'+(N.qnow?'พิมพ์รายการ เช่น กลึงเพลา SUS304 Ø50x200':'เช่น DWG.BS25006-014')+'"></td><td class="r"><input class="in" style="width:80px" inputmode="numeric" data-k="'+k+'" data-f="q" value="'+it.q+'">'+(N.qnow?'<input class="in" style="width:64px;margin-left:4px" data-k="'+k+'" data-f="u" value="'+esc(it.u||'')+'" placeholder="ชิ้น" title="หน่วย">':'')+'</td><td class="r"><input class="in" inputmode="decimal" data-k="'+k+'" data-f="p" value="'+esc(it.p)+'" placeholder="'+(N.qnow?'บาท':'ไม่บังคับ')+'"></td><td>'+laneCell(it,k,null,'n')+'</td><td><label class="btn" style="cursor:pointer;padding:7px 12px">'+(it.f?esc(it.f):'แนบแบบ')+'<input type="file" style="display:none" data-k="'+k+'" accept="image/*,.pdf,.dwg,.dxf"></label></td><td>'+(N.items.length>1?'<button class="btn d" data-x="'+k+'" aria-label="ลบรายการ">ลบ</button>':'')+'</td></tr>'});
  h+='</tbody></table></div><button class="btn" id="ad" style="margin-top:10px">+ เพิ่มรายการ</button>'+pasteHtml();
- h+='<div class="mute" style="margin:18px 0 6px">ขั้นตอน</div><div class="chips"><button class="chip '+(N.direct?'on':'')+'" data-m="1">ลูกค้าสั่งผลิตเลย (ไม่ใช้ใบเสนอราคา)</button><button class="chip '+(N.direct?'':'on')+'" data-m="0">ต้องเสนอราคาก่อน</button></div>';
+ h+='<div class="mute" style="margin:18px 0 6px">ขั้นตอน</div><div class="chips"><button class="chip '+(N.direct?'on':'')+'" data-m="1">ลูกค้าสั่งผลิตเลย (ไม่ใช้ใบเสนอราคา)</button><button class="chip '+(!N.direct&&!N.qnow?'on':'')+'" data-m="0">ต้องเสนอราคาก่อน (ส่งไปตีราคา)</button><button class="chip '+(N.qnow?'on':'')+'" data-m="q">ออกใบเสนอราคาเลย (พิมพ์ราคาเอง)</button></div>';
  h+=routeHtml();h+=finHtml();if(N.direct)h+='<div class="panel"><div><label>เลขที่ PO / อ้างอิงลูกค้า (ถ้ามี)</label><input class="tx" id="po" value="'+esc(N.po)+'" placeholder="ถ้าไม่มี ระบบใส่ สั่งหน้าโรงงาน"></div><div><label>กำหนดส่งมอบ</label><input class="tx" id="du" type="date" value="'+N.due+'"><div class="mute" style="font-size:12px">ไม่ใส่ = 30 วันหลังวันที่สั่งซื้อ</div></div><div class="mute">งานจะเข้ากระดานโรงงานทันที</div></div>';
- else h+='<p class="mute">งานจะอยู่ในสถานะ รอตีราคา ให้คนตีราคาพิมพ์ตัวเลข แล้วส่งต่อให้แอดมินออกใบเสนอราคา</p>';
- h+='<div id="er" class="note" hidden style="margin-top:12px"></div><div class="bar" style="border:0;padding:16px 0 0"><button class="btn" onclick="resetN();go(\'home\')">ยกเลิก</button><button class="btn p" id="sv">'+(N.direct?'บันทึก · เข้าคิวผลิต':'บันทึก · ส่งไปตีราคา')+'</button></div></div>';
+ else if(N.qnow)h+='<p class="mute">บันทึกแล้วจะเปิดใบเสนอราคาให้พิมพ์ทันที (ออกเลข QT ให้อัตโนมัติ) · งานอยู่ในสถานะ รอ PO จนลูกค้าสั่ง</p>';else h+='<p class="mute">งานจะอยู่ในสถานะ รอตีราคา ให้คนตีราคาพิมพ์ตัวเลข แล้วส่งต่อให้แอดมินออกใบเสนอราคา</p>';
+ h+='<div id="er" class="note" hidden style="margin-top:12px"></div><div class="bar" style="border:0;padding:16px 0 0"><button class="btn" onclick="resetN();go(\'home\')">ยกเลิก</button><button class="btn p" id="sv">'+(N.direct?'บันทึก · เข้าคิวผลิต':N.qnow?'บันทึก · เปิดใบเสนอราคา':'บันทึก · ส่งไปตีราคา')+'</button></div></div>';
  $('#v').innerHTML=h;
  var cu=$('#cu'),dd=$('#dd');
  function fill(){var v=cu.value.trim().toLowerCase(),m=CU.filter(function(c){return !v||c.toLowerCase().indexOf(v)>-1});var o=m.map(function(c){return '<button type="button" class="opt" data-c="'+esc(c)+'">'+esc(c)+'</button>'}).join('');var raw=cu.value.trim();if(raw&&CU.indexOf(raw)<0)o+='<button type="button" class="opt" data-add="1">+ เพิ่มลูกค้าใหม่ "'+esc(raw)+'"</button>';dd.innerHTML=o||'<div class="opt mute">ไม่พบลูกค้า</div>';dd.hidden=false}
@@ -261,17 +261,17 @@ function newJob(){
  document.querySelectorAll('input[data-f]').forEach(function(i){i.oninput=function(){N.items[+i.dataset.k][i.dataset.f]=i.value}});
  document.querySelectorAll('input[type=file][data-k]').forEach(function(i){i.onchange=function(){if(i.files[0]){N.items[+i.dataset.k].f=i.files[0].name;newJob()}}});
  document.querySelectorAll('[data-s]').forEach(function(b){b.onclick=function(){N.src=b.dataset.s;newJob()}});
- document.querySelectorAll('[data-m]').forEach(function(b){b.onclick=function(){N.direct=b.dataset.m==='1';newJob()}});
+ document.querySelectorAll('[data-m]').forEach(function(b){b.onclick=function(){N.direct=b.dataset.m==='1';N.qnow=b.dataset.m==='q';newJob()}});
  document.querySelectorAll('[data-x]').forEach(function(b){b.onclick=function(){N.items.splice(+b.dataset.x,1);newJob()}});
  $('#ad').onclick=function(){N.items.push({n:'',sz:'',q:1,p:'',f:''});newJob();var r=document.querySelectorAll('input[data-f="n"]');r[r.length-1].focus()};
  $('#sv').onclick=function(){
   var er=$('#er'),its=N.items.filter(function(i){return i.n.trim()});
-  var msg=!N.cust.trim()?'กรุณาใส่ชื่อลูกค้า':!its.length?'กรุณาใส่อย่างน้อย 1 รายการ':'';if(!msg&&N.direct&&!N.due)N.due=due30(N.poDate);
+  var msg=!N.cust.trim()?'กรุณาใส่ชื่อลูกค้า':!its.length?'กรุณาใส่อย่างน้อย 1 รายการ':(N.qnow&&its.some(function(i){return isNaN(parseFloat(String(i.p).replace(/,/g,'')))}))?'ใบเสนอราคา: กรุณาใส่ราคา/หน่วยให้ครบทุกรายการ':'';if(!msg&&N.direct&&!N.due)N.due=due30(N.poDate);
   if(msg){er.textContent=msg;er.hidden=false;return}
   if(CU.indexOf(N.cust.trim())<0)CU.push(N.cust.trim());
-  var d=N.direct,no=String(J.length+1).padStart(3,'0');
-  var j={id:(d?'JO':'QT')+'-'+ZT.slice(2,4)+ZT.slice(5,7)+'-'+no,cust:N.cust.trim(),ref:SRC[N.src]+' – '+(N.ref.trim()||'ไม่ระบุ'),src:N.src,route:(N.route||ROUTE_DEF).slice(),doc:N.fin,recv:ZT,st:d?'active':'pricing',due:d?N.due:'',po:d?(N.po.trim()||'สั่งหน้าโรงงาน'):'',items:its.map(function(i){var p=parseFloat(i.p);if(i.r)RMEM[i.n.trim().toLowerCase()]=i.r.slice();return{n:i.n.trim(),sz:'',q:parseInt(i.q)||1,p:isNaN(p)?null:p,ds:Math.max(0,Math.min(100,parseFloat(i.ds)||0)),no:String(i.no||'').trim(),th:String(i.th||'').trim(),s:0,f:i.f,r:i.r?i.r.slice():null,pf:i.pf||null,pg:i.pg||null,files:i.files||null}})};
-  j.disc=Math.max(0,Math.min(100,parseFloat(N.discp)||0));j.discb=Math.max(0,parseFloat(N.discb)||0);if(N.poCust)learnAlias(N.cust.trim(),N.poCust.read);if(N.poFile&&N.poFile.path){j.pofiles=[N.poFile.path];j.pono=N.poFile.po_no||''}var df=(N.dfiles||[]);j.items.forEach(function(it){it.files=(it.files||[]).filter(function(p){return !(N.poFile&&p===N.poFile.path)});df.forEach(function(p){if(it.files.indexOf(p)<0)it.files.push(p)})});J.unshift(j);cur=0;sel=0;resetN();go(d?'floor':'job')};
+  var d=N.direct,qn=!d&&N.qnow,no=String(J.length+1).padStart(3,'0');
+  var j={id:(d?'JO':'QT')+'-'+ZT.slice(2,4)+ZT.slice(5,7)+'-'+no,cust:N.cust.trim(),ref:SRC[N.src]+' – '+(N.ref.trim()||'ไม่ระบุ'),src:N.src,route:(N.route||ROUTE_DEF).slice(),doc:N.fin,recv:ZT,st:d?'active':qn?'waitpo':'pricing',due:d?N.due:'',po:d?(N.po.trim()||'สั่งหน้าโรงงาน'):'',items:its.map(function(i){var p=parseFloat(String(i.p).replace(/,/g,''));if(i.r)RMEM[i.n.trim().toLowerCase()]=i.r.slice();return{n:i.n.trim(),sz:'',q:parseInt(i.q)||1,p:isNaN(p)?null:p,ds:Math.max(0,Math.min(100,parseFloat(i.ds)||0)),no:String(i.no||'').trim(),th:String(i.th||'').trim(),s:0,u:String(i.u||'').trim()||undefined,f:i.f,r:i.r?i.r.slice():null,pf:i.pf||null,pg:i.pg||null,files:i.files||null}})};
+  j.disc=Math.max(0,Math.min(100,parseFloat(N.discp)||0));j.discb=Math.max(0,parseFloat(N.discb)||0);if(N.poCust)learnAlias(N.cust.trim(),N.poCust.read);if(N.poFile&&N.poFile.path){j.pofiles=[N.poFile.path];j.pono=N.poFile.po_no||''}var df=(N.dfiles||[]);j.items.forEach(function(it){it.files=(it.files||[]).filter(function(p){return !(N.poFile&&p===N.poFile.path)});df.forEach(function(p){if(it.files.indexOf(p)<0)it.files.push(p)})});if(qn){j.qs='tosend';j.qdate=ZT}J.unshift(j);cur=0;sel=0;resetN();if(qn){qAssign(j);stSave();doc='q';DVL=false;go('docs');return}go(d?'floor':'job')};
 }
 
 function bar(l,v,mx,t){return '<div class="br"><div class="l"><span>'+l+'</span><b>'+t+'</b></div><div class="tr"><div class="fl" style="width:'+(mx?Math.round(v*100/mx):0)+'%"></div></div></div>'}
@@ -2269,7 +2269,7 @@ var _nj27=newJob;newJob=function(){_nj27();if(!N)return;
  var v=document.getElementById('v');if(!v)return;
  /* การ์ดแนบไฟล์ PO + ส่วนลดรวม */
  var lab=[].slice.call(v.querySelectorAll('.mute')).filter(function(e){return /รายการชิ้นงาน/.test(e.textContent)})[0];
- if(lab&&!document.getElementById('poc')){
+ if(lab&&!N.qnow&&!document.getElementById('poc')){
   var c=document.createElement('div');c.id='poc';c.style.cssText='margin-top:16px;padding:14px;border:1px dashed var(--pri);border-radius:10px;background:var(--pri-bg)';
   c.innerHTML='<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label class="btn p" style="cursor:pointer;margin:0">แนบใบสั่งซื้อ (PO) · AI อ่านรายการ<input type="file" id="pof" accept="application/pdf,image/*" style="display:none"></label><span class="mute">PO อ่านจำนวน ราคา และส่วนลดต่อบรรทัด · ไฟล์แบบ (ปุ่มด้านบน) จะถูกจับคู่กับรายการใน PO (ดูเลขแบบท้ายรายการ) · แนบอย่างใดก่อนก็ได้</span></div>'
    +(N.poBusy?'<div style="margin-top:10px">AI กำลังอ่าน '+esc(N.poBusy)+' … (10-30 วินาที)</div>':'')
@@ -3643,6 +3643,13 @@ function findPg(){var q=FINDV.q,G=findRun(q),n=G.reduce(function(s,g){return s+g
 
 var h0=location.hash.slice(1);if(VALID.indexOf(h0)>-1)page=h0;
 draw();
+
+/* ===== add35a: สร้างใบเสนอราคาเอง (เลือกลูกค้า · พิมพ์รายการ+ราคา · พิมพ์ได้ทันที) ใช้หน้า new โหมด N.qnow ===== */
+(function(){VALID.push('newq');PAPP.newq='sales';
+ var _d=draw;draw=function(){if(page==='newq'){resetN();N.direct=false;N.qnow=true;page='new';if(location.hash!=='#new')location.hash='new'}_d();
+  if(page==='new'&&N&&N.qnow)document.querySelectorAll('nav button[data-p]').forEach(function(x){x.classList.toggle('on',x.dataset.p==='newq')})};
+ var m=APPS[0].m,i=m.map(function(x){return x[0]}).indexOf('new');m.splice(i+1,0,['newq','+ สร้างใบเสนอราคา']);
+ var nb=document.querySelector('nav button[data-p="new"]');if(nb){var b=document.createElement('button');b.dataset.p='newq';b.dataset.a='sales';b.textContent='+ สร้างใบเสนอราคา';b.onclick=function(){go('newq')};nb.insertAdjacentElement('afterend',b);nb.addEventListener('click',function(){if(N&&N.qnow){N.qnow=false;N.direct=true}},true)}})();
 </script>
 </body>
 </html>
