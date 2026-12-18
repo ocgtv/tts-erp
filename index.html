@@ -3509,6 +3509,18 @@ function findPg(){var q=FINDV.q,G=findRun(q),n=G.reduce(function(s,g){return s+g
   if(page==='sum'&&!document.getElementById('dmnt')){var du=mntDue(),df=document.getElementById('dcons')||document.getElementById('dbuy')||document.getElementById('dar')||document.getElementById('dfin');
    if(du.length&&df){var lt=du.filter(function(x){return mntSt(x)==='late'}).length;df.insertAdjacentHTML('afterend','<div id="dmnt" class="note" style="background:'+(lt?'var(--red-bg)':'var(--amber-bg)')+';cursor:pointer" onclick="MNTV.f=\'due\';go(\'mnt\')">ซ่อมบำรุง/สอบเทียบ ถึงกำหนด '+du.length+' รายการ'+(lt?' (เลยกำหนด '+lt+')':'')+': '+du.slice(0,4).map(function(x){return esc(x.n+' · '+x.task)}).join(', ')+(du.length>4?' …':'')+' →</div>')}}})})();
 
+/* ===== add33a: ค่าปรับตำแหน่งพิมพ์ใบกำกับ (PRN รวมรายช่อง/รายบรรทัด) บันทึกขึ้นระบบ (docs kind prn|main) ไม่หายเมื่อล้างเบราว์เซอร์/เปลี่ยนเครื่อง ===== */
+(function(){var DEF={s:98,dx:0,dy:0,xs:100,dfmt:'dmy',wrap:52,per:10,guide:true,fo:{}},KEYS=Object.keys(DEF);
+ function prnData(){var o={};KEYS.forEach(function(k){o[k]=k==='fo'?JSON.parse(JSON.stringify(PRN.fo||{})):(PRN[k]===undefined?DEF[k]:PRN[k])});return o}
+ var _r=sbRows;sbRows=function(o){var r=_r(o),d=prnData();
+  /* ส่งขึ้นเมื่อเคยมีในระบบแล้ว หรือเครื่องนี้มีค่าที่ปรับไว้ (กันเครื่องที่ยังเป็นค่าเริ่มต้นไปทับค่าของเครื่องที่พิมพ์) */
+  if(('prn|main' in SBL)||canon(d)!==canon(DEF))r['prn|main']=d;return r};
+ var _k=sbApplyKey;sbApplyKey=function(kind,id,d,del){if(kind!=='prn')return _k(kind,id,d,del);if(del||!d)return;
+  KEYS.forEach(function(k){if(k==='fo')PRN.fo=d.fo||{};else if(d[k]!==undefined)PRN[k]=d[k]});_ps()};
+ var _ps=prnSave,t=null;prnSave=function(){_ps();clearTimeout(t);t=setTimeout(sbPush,600)};
+ SB_WHOLE=/^(pay|bills|mcost|cust|lib|tpl|rmem|prn)\|/;
+ var _fc=foCard;foCard=function(){return _fc().replace('ค่าถูกจำไว้ในเครื่องที่พิมพ์','ค่าบันทึกขึ้นระบบถาวร ใช้ได้ทุกเครื่อง')}})();
+
 var h0=location.hash.slice(1);if(VALID.indexOf(h0)>-1)page=h0;
 draw();
 </script>
