@@ -19,7 +19,8 @@ const FILE='file://'+path.resolve(__dirname,'..','index.html');
    {id:'JO-T3',cust:'ลูกค้า ก',st:'done',doc:'tax',po:'PO-2',recv:ym+'-03',due:ym+'-10',ivno:'69-1201',ivdate:ym+'-05',billNo:'BL69-001',items:[{n:'C-01',q:1,p:5000}]});
   BILLS.push({no:'BL69-001',date:ym+'-06',cust:'ลูกค้า ก',inv:['JO-T3'],tot:5350});
   EM.push({id:9,from:'x',subj:'PO-1',got:'g',at:'a',snip:'s',type:'po',conf:90,why:'w',cust:'ลูกค้า ก',att:'',items:[{n:'A-01',q:2}],done:false,po:'PO-9',files:[]});
-  PAY.emps.push({id:'E1',code:'T1',name:'ทดสอบ',nick:'ท',pos:'ช่าง',wage:400,start:'2024-01-01',sso:true,bonus:true,on:true});PAY.att[ym+'-02']={E1:{s:'W',ot:1}};
+  PAY.emps.push({id:'E1',code:'T1',name:'ทดสอบ',nick:'ท',pos:'ช่าง',wage:400,start:'2024-01-01',sso:true,bonus:true,on:true});PAY.emps.push({id:'E2',code:'T2',name:'รายเดือน',nick:'',pos:'',wage:1000,mon:30000,start:'2024-01-01',sso:true,bonus:false,on:true});PAY.att[ym+'-02']={E1:{s:'W',ot:1}};{const dn=pDates(ym).find(function(d){return pType(d)==='N'});(PAY.att[dn]=PAY.att[dn]||{}).E2={s:'A'}}
+  {const r=pCalc(PAY.emps[1],ym);if(Math.round(r.L.reg)!==29000)fail.push('เงินเดือนรายเดือนผิด '+r.L.reg);if(r.sso!==875)fail.push('ปกส.รายเดือนผิด '+r.sso)}
   MC.bills=[{id:'b1',d:ym+'-04',x:'ค่าไฟ',c:'ค่าไฟ',a:1000}];
   await visitAll('มีข้อมูล');
   /* ทดสอบการรวมข้อมูลสองเครื่อง */
