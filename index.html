@@ -2672,30 +2672,34 @@ function mcMach(){if(!MC.mach)MC.mach=MC_MACH0.map(function(m,i){return{id:'M'+(
  return MC.mach}
 function mcAge(m,ym){var y=+m.y||0;if(!y)return null;return (+ym.slice(0,4)+543)-y}
 function mcMachMonth(m,ym){var p=+m.price||0,l=+m.life||0,a=mcAge(m,ym||PLM),dep=(p>0&&l>0&&(a==null||a<l))?p/(l*12):0;return dep+(+m.mt||0)}
+/* รายรับจาก statement ธนาคาร (MC.inc) · ใช้เป็นรายได้เฉพาะเดือนที่ไม่มีใบกำกับ */
+var MC_INC=['รับเงินลูกค้า','รายได้อื่น','โอนระหว่างบัญชี (ไม่นับ)','เงินกู้/เจ้าของใส่เงิน (ไม่นับ)'];
+function mcIncCounted(c){return MC_INC.indexOf(c)<2}
 function plRev(ym){return J.filter(function(j){return j.ivno&&String(j.ivdate||'').slice(0,7)===ym}).map(function(j){return{j:j,net:tots(j).net}})}
 /* ค่าแรง: งวดที่กดบันทึกตอนออกใบเงินเดือน > คิดสดจากลงเวลา > กรอกเอง */
 function plLab(ym){var mn=MC.lab&&MC.lab[ym];if(mn!=null&&mn!=='')return{src:'man',tot:+mn,inc:+mn,sso:0,n:0};
  var cl=PAY.closed&&PAY.closed[ym];if(cl)return{src:'closed',n:cl.n,inc:cl.inc,sso:cl.sso,tot:cl.inc+cl.sso,at:cl.at};
  var es=typeof pAct==='function'?pAct(ym):[],t={src:'live',n:0,inc:0,sso:0};es.forEach(function(e){var r=pCalc(e,ym);if(!r.inc)return;t.n++;t.inc+=r.inc;t.sso+=r.sso});t.tot=t.inc+t.sso;return t}
-function plCalc(ym){var R=plRev(ym),rev=R.reduce(function(a,x){return a+x.net},0),Lb=plLab(ym),B=(MC.bills||[]).filter(function(b){return String(b.d||'').slice(0,7)===ym}),byc={},bt=0,bx=0;
+function plCalc(ym){var R=plRev(ym),rev=R.reduce(function(a,x){return a+x.net},0),I=(MC.inc||[]).filter(function(b){return String(b.d||'').slice(0,7)===ym}),it=I.reduce(function(a,b){return a+(mcIncCounted(b.c)?(+b.a||0):0)},0),revSrc=R.length?'iv':it?'bank':'',Lb=plLab(ym),B=(MC.bills||[]).filter(function(b){return String(b.d||'').slice(0,7)===ym}),byc={},bt=0,bx=0;
  B.forEach(function(b){var a=+b.a||0;if(mcCounted(b.c)){bt+=a;byc[b.c]=(byc[b.c]||0)+a}else bx+=a});
  var M=[],mt=0,cost=Lb.tot+bt,pf=rev-cost;
- return{ym:ym,R:R,rev:rev,Lb:Lb,B:B,bt:bt,bx:bx,byc:byc,M:M,mt:mt,cost:cost,pf:pf,mg:rev?Math.round(pf*1000/rev)/10:null}}
+ if(!R.length&&it){rev=it;pf=rev-cost}
+ return{ym:ym,R:R,I:I,it:it,revSrc:revSrc,rev:rev,Lb:Lb,B:B,bt:bt,bx:bx,byc:byc,M:M,mt:mt,cost:cost,pf:pf,mg:rev?Math.round(pf*1000/rev)/10:null}}
 function plMonths(n){var o=[];for(var i=0;i<n;i++){var d=new Date(Date.UTC(+ZT.slice(0,4),+ZT.slice(5,7)-1-i,1));o.push(d.toISOString().slice(0,7))}return o}
 function labSrc(Lb){return Lb.src==='man'?'กรอกยอดเอง':Lb.src==='closed'?'จากงวดเงินเดือนที่บันทึก ('+Lb.n+' คน)':Lb.n?'คิดสดจากลงเวลา '+Lb.n+' คน (ยังไม่บันทึกงวด)':'<span style="color:var(--red)">ยังไม่มีข้อมูลเงินเดือน</span>'}
 /* กราฟแท่ง 6 เดือน: รายได้ / ต้นทุน */
-function plBars(n){var ms=plMonths(n).reverse(),C=ms.map(function(m){var c=plCalc(m);c.nd=!(c.rev||c.bt||c.bx||c.Lb.tot);if(c.nd){c.cost=0;c.pf=0}return c}),mx=Math.max.apply(null,C.map(function(c){return Math.max(c.rev,c.cost)}).concat([1]));
+function plBars(n){var ms=plMonths(n).reverse(),C=ms.map(function(m){var c=plCalc(m);c.nd=!(c.rev||c.bt||c.bx||c.Lb.tot||(c.I&&c.I.length));if(c.nd){c.cost=0;c.pf=0}return c}),mx=Math.max.apply(null,C.map(function(c){return Math.max(c.rev,c.cost)}).concat([1]));
  return '<div style="display:flex;gap:10px;align-items:flex-end;height:170px;padding:6px 2px 0">'+C.map(function(c){var hr=Math.round(c.rev*140/mx),hc=Math.round(c.cost*140/mx);
   return '<div style="flex:1;text-align:center;min-width:0"><div style="height:142px;display:flex;gap:3px;align-items:flex-end;justify-content:center"><div title="รายได้ '+fmt(c.rev)+'" style="width:40%;max-width:26px;height:'+hr+'px;background:var(--pri);border-radius:4px 4px 0 0"></div><div title="ต้นทุน '+fmt(c.cost)+'" style="width:40%;max-width:26px;height:'+hc+'px;background:#e08a3c;border-radius:4px 4px 0 0"></div></div>'
    +'<div class="mute" style="font-size:12px;white-space:nowrap">'+zym(c.ym).replace(/ \d+$/,'')+'</div><div style="font-size:12px;font-weight:700;color:'+(c.pf<0?'var(--red)':'var(--pri-d)')+'">'+(c.nd?'<span class="mute">ไม่มีข้อมูล</span>':z0(c.pf))+'</div></div>'}).join('')+'</div>'
   +'<div class="mute" style="font-size:12px;margin-top:4px"><span style="display:inline-block;width:10px;height:10px;background:var(--pri);border-radius:2px"></span> รายได้ &nbsp; <span style="display:inline-block;width:10px;height:10px;background:#e08a3c;border-radius:2px"></span> ต้นทุนรวม &nbsp; ตัวเลขใต้แท่ง = กำไรจริง</div>'}
 function plKpis(c){return '<div class="kg" style="margin-bottom:14px">'
-  +'<div class="kp"><div class="mute">รายได้ (ก่อน VAT)</div><div class="kv">'+fmt(c.rev)+'</div><div class="mute">ใบกำกับ '+c.R.length+' ใบ</div></div>'
+  +'<div class="kp"><div class="mute">'+(c.revSrc==='bank'?'รายได้ (เงินลูกค้าเข้าบัญชี)':'รายได้ (ก่อน VAT)')+'</div><div class="kv">'+fmt(c.rev)+'</div><div class="mute">'+(c.revSrc==='bank'?'จาก statement '+c.I.filter(function(b){return mcIncCounted(b.c)}).length+' รายการ (รวม VAT)':'ใบกำกับ '+c.R.length+' ใบ')+'</div></div>'
   +'<div class="kp"><div class="mute">ค่าแรง</div><div class="kv">'+fmt(c.Lb.tot)+'</div><div class="mute">'+labSrc(c.Lb)+'</div></div>'
   +'<div class="kp"><div class="mute">ค่าใช้จ่าย (statement/บิล)</div><div class="kv">'+fmt(c.bt)+'</div><div class="mute">'+c.B.length+' รายการ'+(c.bx?' · ไม่นับ '+z0(c.bx):'')+'</div></div>'
   +'<div class="kp"><div class="mute">กำไรจริง</div><div class="kv '+(c.pf<0?'bad':'ok')+'">'+fmt(c.pf)+'</div><div class="mute">'+(c.mg==null?'–':'กำไร '+c.mg+'% ของรายได้')+'</div></div></div>'}
 function plPage(){var ym=PLM,c=plCalc(ym),M=c.M,B=c.B,Lb=c.Lb;
- var opts=plMonths(12).map(function(k){return '<option value="'+k+'"'+(k===ym?' selected':'')+'>'+zym(k)+'</option>'}).join('');
+ var opts=plMonths(24).map(function(k){return '<option value="'+k+'"'+(k===ym?' selected':'')+'>'+zym(k)+'</option>'}).join('');
  var h='<div class="top"><div><h1>กำไรรายเดือน</h1><p class="sub">รายได้จากใบกำกับที่ออกในเดือน − ค่าแรง − ค่าใช้จ่าย (เงินออกใน statement) · ตัวเลขก่อน VAT</p></div><select class="tx" id="plm" style="width:auto">'+opts+'</select></div>';
  h+=plKpis(c);
  /* statement / บิล */
@@ -2711,6 +2715,12 @@ function plPage(){var ym=PLM,c=plCalc(ym),M=c.M,B=c.B,Lb=c.Lb;
  if(!B.length)h+='<tr><td colspan="5" class="mute" style="text-align:center;padding:14px">ยังไม่มีค่าใช้จ่ายของเดือนนี้ · อัปโหลด statement ธนาคารได้เลย</td></tr>';
  h+='</tbody>'+(B.length?'<tfoot><tr><td colspan="3">'+Object.keys(byc).map(function(k){return esc(k)+' '+z0(byc[k])}).join(' · ')+'</td><td class="r"><b>'+fmt(c.bt)+'</b></td><td></td></tr></tfoot>':'')+'</table></div>';
  h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><input class="tx" type="date" id="pbd" value="'+(ZT.slice(0,7)===ym?ZT:ym+'-01')+'" style="width:auto"><input class="tx" id="pbx" placeholder="รายการ เช่น ค่า SUS304 แผ่น t3" style="flex:1;min-width:200px"><select class="tx" id="pbc" style="width:auto">'+MC_ALL.map(function(k){return '<option>'+k+'</option>'}).join('')+'</select><input class="in" id="pba" placeholder="บาท" inputmode="decimal" style="width:110px"><button class="btn" id="pbadd">+ เพิ่มเอง</button>'+(B.some(function(b){return b.src==='stmt'})?'<button class="btn d" id="pbclr">ลบรายการจาก statement ของเดือนนี้</button>':'')+'</div></div>';
+ /* รายรับจาก statement */
+ var I=c.I.slice().sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:0});
+ if(I.length){h+='<details class="card" style="padding:14px;margin-bottom:14px"'+(c.revSrc==='bank'?' open':'')+'><summary style="cursor:pointer"><b>เงินเข้าบัญชี (statement)</b> <span class="mute">'+(c.revSrc==='bank'?'เดือนนี้ไม่มีใบกำกับ จึงใช้ยอด "รับเงินลูกค้า" + "รายได้อื่น" เป็นรายได้':'เดือนนี้รายได้คิดจากใบกำกับ ตารางนี้ดูอย่างเดียว')+' · รวมนับ '+fmt(c.it)+'</span></summary>'
+  +'<div class="tw" style="margin-top:8px;max-height:420px;overflow:auto"><table><thead><tr><th>วันที่</th><th>รายการ</th><th>หมวด</th><th class="r">บาท</th></tr></thead><tbody>'
+  +I.map(function(b){var ok=mcIncCounted(b.c);return '<tr'+(ok?'':' style="opacity:.55"')+'><td>'+zdm(b.d)+'</td><td>'+esc(b.x||'')+'</td><td><select class="tx" data-pic="'+esc(b.id)+'" style="width:auto">'+MC_INC.map(function(k){return '<option'+(k===b.c?' selected':'')+'>'+k+'</option>'}).join('')+'</select></td><td class="r">'+fmt(+b.a||0)+(ok?'':' <span class="mute">ไม่นับ</span>')+'</td></tr>'}).join('')
+  +'</tbody></table></div></details>'}
  /* ค่าแรง */
  h+='<div class="card" style="padding:14px;margin-bottom:14px"><b>ค่าแรงเดือนนี้</b> <span class="mute">'+labSrc(Lb)+'</span>'
   +'<div style="margin-top:6px">เงินที่จ่ายลูกน้อง <b>'+fmt(Lb.inc)+'</b> · ประกันสังคมส่วนนายจ้าง <b>'+fmt(Lb.sso)+'</b> · รวม <b>'+fmt(Lb.tot)+'</b></div>'
@@ -2726,6 +2736,7 @@ function plPage(){var ym=PLM,c=plCalc(ym),M=c.M,B=c.B,Lb=c.Lb;
  $('#pbadd').onclick=function(){var a=num($('#pba').value),d=$('#pbd').value;if(a==null||!d){toast('ใส่วันที่และจำนวนเงิน');return}MC.bills=MC.bills||[];MC.bills.push({id:'B'+Date.now(),d:d,v:'',x:$('#pbx').value.trim(),c:$('#pbc').value,a:a,src:'man'});PLM=d.slice(0,7);sv()};
  var cl=$('#pbclr');if(cl)cl.onclick=function(){if(!confirm('ลบรายการที่มาจาก statement ของเดือน '+zym(ym)+' ทั้งหมด?'))return;MC.bills=MC.bills.filter(function(b){return !(b.src==='stmt'&&String(b.d).slice(0,7)===ym)});sv()};
  document.querySelectorAll('[data-pbx]').forEach(function(b){b.onclick=function(){var i=MC.bills.findIndex(function(x){return String(x.id)===b.dataset.pbx});if(i>-1){MC.bills.splice(i,1);sv()}}});
+ document.querySelectorAll('[data-pic]').forEach(function(s){s.onchange=function(){var b=(MC.inc||[]).filter(function(x){return String(x.id)===s.dataset.pic})[0];if(b){b.c=s.value;sv()}}});
  document.querySelectorAll('[data-pbc]').forEach(function(s){s.onchange=function(){var b=MC.bills.filter(function(x){return String(x.id)===s.dataset.pbc})[0];if(b){b.c=s.value;sv()}}});
  function readAi(fl,stmt){PLAI={busy:1,fn:fl.name,rows:[]};re();
   var ctx=stmt?'ไฟล์นี้คือ statement บัญชีธนาคารของบริษัท ไม่ใช่บิล ให้ใส่ใน lines เฉพาะรายการ "เงินออก" ทุกรายการ (ถอน โอนออก จ่ายบิล หักบัญชี ค่าธรรมเนียม) ห้ามใส่รายการเงินเข้า/ฝาก/ยอดคงเหลือ · desc ให้เขียนเป็น "YYYY-MM-DD | รายละเอียดรายการตามที่พิมพ์ (ชื่อผู้รับโอน/คำอธิบาย)" แปลงปี พ.ศ. เป็น ค.ศ. · amount = จำนวนเงินที่ออก เป็นบวก ไม่ใส่ comma · supplier = ชื่อธนาคาร · date = วันที่สิ้นงวดของ statement · ห้ามใส่เลขที่บัญชี · ตัวเลขที่อ่านไม่ออกให้ null':'';
@@ -2784,7 +2795,7 @@ function rpDeliv(j){var d=(j.dlog||[]).map(function(x){return x.date}).filter(Bo
 function rpPrev(ym){var d=new Date(Date.UTC(+ym.slice(0,4),+ym.slice(5,7)-2,1));return d.toISOString().slice(0,7)}
 function rpDelta(a,b){if(!b)return '';var p=Math.round((a-b)*100/Math.abs(b));return '<span style="color:'+(p>=0?'var(--pri-d)':'var(--red)')+'">'+(p>=0?'▲':'▼')+' '+Math.abs(p)+'%</span> จากเดือนก่อน'}
 function rpBar(v,mx,col){var w=mx>0?Math.max(1,Math.round(v*100/mx)):0;return '<div style="height:8px;background:var(--bg);border-radius:4px;-webkit-print-color-adjust:exact;print-color-adjust:exact"><div style="width:'+w+'%;height:8px;background:'+(col||'var(--pri)')+';border-radius:4px;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div></div>'}
-function rpTrend(ym,n){var ms=[],y=ym;for(var i=0;i<n;i++){ms.unshift(y);y=rpPrev(y)}var C=ms.map(function(m){var c=plCalc(m);c.nd=!(c.rev||c.bt||c.bx||c.Lb.tot);if(c.nd){c.cost=0;c.pf=0}return c}),mx=Math.max.apply(null,C.map(function(c){return Math.max(c.rev,c.cost)}).concat([1]));
+function rpTrend(ym,n){var ms=[],y=ym;for(var i=0;i<n;i++){ms.unshift(y);y=rpPrev(y)}var C=ms.map(function(m){var c=plCalc(m);c.nd=!(c.rev||c.bt||c.bx||c.Lb.tot||(c.I&&c.I.length));if(c.nd){c.cost=0;c.pf=0}return c}),mx=Math.max.apply(null,C.map(function(c){return Math.max(c.rev,c.cost)}).concat([1]));
  return '<div style="display:flex;gap:8px;align-items:flex-end;height:150px">'+C.map(function(c){var hr=Math.round(c.rev*118/mx),hc=Math.round(c.cost*118/mx),cur=c.ym===ym;
   return '<div style="flex:1;text-align:center;min-width:0"><div style="height:120px;display:flex;gap:3px;align-items:flex-end;justify-content:center"><div style="width:38%;max-width:24px;height:'+hr+'px;background:var(--pri);border-radius:3px 3px 0 0;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div><div style="width:38%;max-width:24px;height:'+hc+'px;background:#e08a3c;border-radius:3px 3px 0 0;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div></div>'
    +'<div style="font-size:11.5px;'+(cur?'font-weight:700':'color:var(--mute)')+'">'+zym(c.ym).replace(/ \d+$/,'')+'</div><div style="font-size:11.5px;font-weight:700;color:'+(c.pf<0?'var(--red)':'var(--pri-d)')+'">'+(c.nd?'<span class="mute" style="font-weight:400">–</span>':z0(c.pf))+'</div></div>'}).join('')+'</div>'
