@@ -320,7 +320,7 @@ function impHtml(){
  if(im&&im.busy)h+='<div style="margin-top:12px">AI กำลังแยกแบบและอ่านชื่อจาก '+esc(im.file)+' ...</div>';
  else if(im){var on=im.rows.filter(function(r){return r.on}).length;
   h+='<div class="note" style="margin:12px 0">พบ '+im.rows.length+' แบบ จาก '+esc(im.file)+(im.demo?' (อ่านจำนวนหน้าจากไฟล์ไม่ได้ ใช้ตัวอย่าง 20 แบบ)':'')+' · AI อ่านชื่อจากกรอบชื่อแบบ จำนวนใส่ 1 ไว้ก่อน ให้ดูจาก PO แล้วแก้เอง · ตรวจชื่อก่อนใช้</div><div class="tw" style="background:var(--card);border-radius:8px"><table><thead><tr><th>ใช้</th><th>หน้า</th><th>ชื่อแบบที่ AI อ่านได้</th><th class="r">จำนวน</th><th>เทียบกับคลัง</th><th class="r">ราคา</th></tr></thead><tbody>';
-  im.rows.forEach(function(r,i){h+='<tr'+(r.conf<80?' style="background:var(--amber-bg)"':'')+'><td><input type="checkbox" data-ion="'+i+'" '+(r.on?'checked':'')+'></td><td>'+r.pg+'</td><td><input class="tx" style="min-width:150px" data-ir="n" data-i="'+i+'" value="'+esc(r.n)+'"></td><td class="r"><input class="in" style="width:70px" data-ir="q" data-i="'+i+'" value="'+r.q+'"></td><td>'+(r.m?'<span class="pill green">ตรง '+r.m.no+' ('+r.m.s+'%)</span> <button class="btn" style="padding:3px 10px" data-um="'+i+'">ไม่ใช่</button>':r.conf<80?'<span class="pill amber">AI ไม่แน่ใจ ตรวจชื่อ</span>':'<span class="pill gray">แบบใหม่</span>')+'</td><td class="r">'+(r.p==null?'–':fmt(r.p))+'</td></tr>'});
+  im.rows.forEach(function(r,i){h+='<tr'+(r.conf<80?' style="background:var(--amber-bg)"':'')+'><td><input type="checkbox" data-ion="'+i+'" '+(r.on?'checked':'')+'></td><td>'+r.pg+'</td><td><input class="tx" style="min-width:150px" data-ir="n" data-i="'+i+'" value="'+esc(r.n)+'"></td><td class="r"><input class="in" style="width:70px" data-ir="q" data-i="'+i+'" value="'+r.q+'"></td><td>'+(r.m?'<span class="pill green">ตรง '+r.m.no+' ('+r.m.s+'%)</span> <button class="btn" style="padding:3px 10px" data-um="'+i+'">ไม่ใช่</button>':r.fz?'<span class="pill amber">AI อ่านได้ '+esc(r.fz)+' · จับคู่ PO ลำดับ '+esc(r.no||'?')+' ตามลำดับหน้า ตรวจด้วย</span>':r.conf<80?'<span class="pill amber">AI ไม่แน่ใจ ตรวจชื่อ</span>':'<span class="pill gray">แบบใหม่</span>')+'</td><td class="r">'+(r.p==null?'–':fmt(r.p))+'</td></tr>'});
   h+='</tbody></table></div><div class="bar" style="border:0;padding:12px 0 0"><button class="btn" data-ic="1">ยกเลิก</button><button class="btn p" data-use="1" '+(on?'':'disabled')+'>ใส่ '+on+' แบบลงรายการ</button></div>'}
  return h+'</div>'}
 function impBind(){
@@ -333,7 +333,8 @@ function impBind(){
  document.querySelectorAll('[data-ic]').forEach(function(b){b.onclick=function(){N.imp=null;newJob()}});
  document.querySelectorAll('[data-use]').forEach(function(b){b.onclick=function(){
   var keep=N.items.filter(function(i){return i.n.trim()&&!N.imp.rows.some(function(r){return r.on&&r.po===i})});
-  N.items=keep.concat(N.imp.rows.filter(function(r){return r.on}).map(function(r){return{n:r.n,sz:'',q:parseInt(r.q)||1,p:r.p==null?'':String(r.p),f:r.f,ds:r.ds||0,no:r.no||'',th:r.th||'',pf:r.pf,pg:r.pgn,files:r.files,r:(r.m&&byNo(r.m.no).rt)?byNo(r.m.no).rt.slice():routeFor(r.n)}}));
+  N.items=keep.concat(N.imp.rows.filter(function(r){return r.on}).map(function(r){return{n:r.n,sz:'',q:parseInt(r.q)||1,p:r.p==null?'':String(r.p),f:r.f,ds:r.ds||0,no:r.no||'',th:r.th||'',d:r.d||undefined,pf:r.pf,pg:r.pgn,files:r.files,r:(r.m&&byNo(r.m.no).rt)?byNo(r.m.no).rt.slice():routeFor(r.n)}}));
+  N.items.forEach(function(i){if(i.d===undefined)delete i.d});
   N.imp=null;newJob()}});
 }
 
@@ -2107,6 +2108,11 @@ function libDeco(){var top=document.querySelector('#v .top');if(!top)return;
   var x=row.querySelector('[data-a="x"]');if(x)x.onclick=function(){if(confirm('ลบแบบ '+d.no+' ออกจากคลัง?')){LIB.splice(LIB.indexOf(d),1);stSave();lib()}}})}
 var _lib27=lib;lib=function(){_lib27();libDeco()};
 
+/* add34a: แบบที่ AI อ่านชื่อเพี้ยน (เช่น O แทน 0) จับคู่กับรายการ PO ที่เหลือตามลำดับ เมื่อจำนวนที่เหลือเท่ากัน — ขึ้นสีเหลืองให้ตรวจ ใช้ชื่อตาม PO */
+function impPair(rows,items){var used=rows.filter(function(r){return r.po}).map(function(r){return r.po}),
+  lp=items.filter(function(i){return i.n.trim()&&(i.d||i.no)&&used.indexOf(i)<0}),lr=rows.filter(function(r){return !r.po});
+ if(!lp.length||lp.length!==lr.length)return;
+ lr.forEach(function(r,k){var po=lp[k];r.fz=r.n;r.n=po.n;r.po=po;r.q=po.q;r.ds=+po.ds||0;if(po.p!==''&&po.p!=null)r.p=po.p;r.no=po.no||'';r.th=po.th||'';r.d=po.d;r.conf=60})}
 /* ===== add26e: นำเข้า PDF หลายแบบ (หน้าสร้างงานใหม่) ใช้ AI อ่านจริง แทนข้อมูลจำลอง ===== */
 impStart=function(fl){
  if(!SB||!SBU){alert('ต้องเข้าสู่ระบบออนไลน์ก่อน AI จึงจะอ่านแบบได้');return}
@@ -2118,13 +2124,15 @@ impStart=function(fl){
   if(!N||!N.imp)return;m=m.slice().sort(function(a,b){return a.page-b.page});
   N.imp.pages=m.length;N.imp.rows=m.map(function(x){var d=LIBf(x.name),lp=null;if(d){var l=libHist(d)[0]||(d.h&&d.h[0]);if(l&&l[4]!=null)lp=l[4]}
    var po=N.items.filter(function(i){return i.n.trim()&&nameEq(i.n,x.name)})[0]||null;
-   return{on:true,pg:x.page,pgn:x.page,n:x.name,sz:'',q:po?po.q:1,ds:po?(+po.ds||0):0,conf:90,m:d?{no:d.no,s:100}:null,p:po&&po.p!==''&&po.p!=null?po.p:lp,po:po,f:fl.name+' หน้า '+x.page,pf:path,files:[path]}});
+   return{on:true,pg:x.page,pgn:x.page,n:x.name,sz:'',q:po?po.q:1,ds:po?(+po.ds||0):0,conf:90,m:d?{no:d.no,s:100}:null,p:po&&po.p!==''&&po.p!=null?po.p:lp,po:po,no:po?po.no||'':'',th:po?po.th||'':'',d:po?po.d:undefined,f:fl.name+' หน้า '+x.page,pf:path,files:[path]}});
+  impPair(N.imp.rows,N.items);
   N.imp.busy=false;if(page==='new')newJob()}).catch(function(e){if(N)N.imp=null;if(page==='new')newJob();alert('AI อ่านแบบไม่สำเร็จ: '+(e&&e.message||e))})};
 
 /* ===== add26f: สร้างงานใหม่ — แนบ PO + แนบแบบ + ส่วนลดรายแบบ/รวมทั้งใบ ===== */
 function dwgOf(desc){var mk=String(desc||'').match(/DWG\.?\s*(?:No\.?|NO\.?)?\s*[:.]?\s*([A-Za-z0-9][A-Za-z0-9._\-\/]*[A-Za-z0-9])/i);if(mk&&/\d/.test(mk[1]))return mk[1];var m=String(desc||'').match(/[A-Za-z]{1,4}\d{3,}[A-Za-z0-9]*(?:[-.][A-Za-z0-9.]+)+/g);if(m){var c=m.filter(function(x){return !/^(sus|s45c|sch)/i.test(x)});if(c.length)return c[0].replace(/\.$/,'')}return String(desc||'').trim()}
+function poDesc(l){var t=String(l&&l.desc||'').replace(/\s+/g,' ').trim();return /[\u0E00-\u0E7F]/.test(t)?t:''}
 function thOf(l){var t=String(l&&l.desc_th||'').trim();return(t&&/[\u0E00-\u0E7F]/.test(t))?t:''}
-function poToItems(res){var out=[];((res&&res.lines)||[]).forEach(function(l){if(!l||!l.desc)return;out.push({no:(l.no!=null?String(l.no):''),th:thOf(l),n:dwgOf(l.desc),sz:'',q:(l.qty>0?l.qty:1),p:l.unit_price!=null?String(l.unit_price):'',ds:l.discount_pct!=null?+l.discount_pct:0,f:'',_d:String(l.desc)})});return out}
+function poToItems(res){var out=[];((res&&res.lines)||[]).forEach(function(l){if(!l||!l.desc)return;var o={no:(l.no!=null?String(l.no):''),th:thOf(l),n:dwgOf(l.desc),sz:'',q:(l.qty>0?l.qty:1),p:l.unit_price!=null?String(l.unit_price):'',ds:l.discount_pct!=null?+l.discount_pct:0,f:'',_d:String(l.desc)},pd=poDesc(l);if(pd)o.d=pd;out.push(o)});return out}
 function attachPo(fl){
  if(!SB||!SBU){alert('ต้องเข้าสู่ระบบออนไลน์ก่อน AI จึงจะอ่าน PO ได้');return}
  N.poBusy=fl.name;newJob();
@@ -2147,10 +2155,11 @@ function attachPo(fl){
   /* รวมกับแบบที่นำเข้าไว้แล้ว (ยังไม่กดใช้) หรือรายการที่มีอยู่ */
   var base=N.items.filter(function(i){return i.n.trim()}),imp=N.imp&&!N.imp.busy?N.imp.rows:[];
   its.forEach(function(it){var r=imp.filter(function(x){return nameEq(x.n,it.n)})[0];
-   if(r){r.q=it.q;r.ds=it.ds;r.no=it.no;r.th=it.th;if(it.p!=='')r.p=+it.p;return}
+   if(r){r.q=it.q;r.ds=it.ds;r.no=it.no;r.th=it.th;r.d=it.d;r.po=it;if(it.p!=='')r.p=+it.p;return}
    var e=base.filter(function(x){return nameEq(x.n,it.n)})[0];
-   if(e){e.q=it.q;e.p=it.p;e.ds=it.ds;e.no=it.no;e.th=it.th;return}
-   base.push({n:it.n,sz:'',q:it.q,p:it.p,ds:it.ds,f:'',no:it.no,th:it.th})});
+   if(e){e.q=it.q;e.p=it.p;e.ds=it.ds;e.no=it.no;e.th=it.th;if(it.d)e.d=it.d;return}
+   var nb={n:it.n,sz:'',q:it.q,p:it.p,ds:it.ds,f:'',no:it.no,th:it.th};if(it.d)nb.d=it.d;base.push(nb)});
+  if(imp.length)impPair(imp,base);
   N.items=base;newJob()}).catch(function(e){N.poBusy=null;newJob();alert('AI อ่าน PO ไม่สำเร็จ: '+(e&&e.message||e))})}
 
 var _nj27=newJob;newJob=function(){_nj27();if(!N)return;
@@ -2323,13 +2332,13 @@ function poApprove(j){
    if(!j.quoted)j.quoted=j.items.map(function(i){return{n:i.n,q:i.q,p:i.p,ds:+i.ds||0}});
    var rm=[];
    j.items.forEach(function(it,k){var c=out.querySelector('[data-c="'+k+'"]');
-    if(c&&c.checked){var ln=lines[M.mp[k]];if(ln){if(ln.no!=null&&String(ln.no)!==String(it.no||'')){log.push(it.n+' ลำดับ → '+ln.no);it.no=String(ln.no)}var t=thOf(ln);if(t&&t!==it.th){log.push(it.n+' ชื่อไทย → '+t);it.th=t}}var q=out.querySelector('[data-q="'+k+'"]'),p=out.querySelector('[data-p="'+k+'"]'),d=out.querySelector('[data-d="'+k+'"]');
+    if(c&&c.checked){var ln=lines[M.mp[k]];if(ln){if(ln.no!=null&&String(ln.no)!==String(it.no||'')){log.push(it.n+' ลำดับ → '+ln.no);it.no=String(ln.no)}var t=thOf(ln);if(t&&t!==it.th){log.push(it.n+' ชื่อไทย → '+t);it.th=t}var pd=poDesc(ln);if(pd&&pd!==it.d){log.push(it.n+' ชื่อในบิล → '+pd);it.d=pd}}var q=out.querySelector('[data-q="'+k+'"]'),p=out.querySelector('[data-p="'+k+'"]'),d=out.querySelector('[data-d="'+k+'"]');
      if(q&&num(q.value)>0&&parseInt(q.value)!==it.q){log.push(it.n+' จำนวน '+it.q+' → '+parseInt(q.value));it.q=parseInt(q.value)}
      if(p&&num(p.value)!=null&&+it.p!==num(p.value)){log.push(it.n+' ราคา '+(it.p==null?'–':it.p)+' → '+num(p.value));it.p=num(p.value)}
      if(d&&num(d.value)!=null&&(+it.ds||0)!==num(d.value)){log.push(it.n+' ส่วนลด '+(+it.ds||0)+'% → '+num(d.value)+'%');it.ds=Math.max(0,Math.min(100,num(d.value)))}}
     var r=out.querySelector('[data-rm="'+k+'"]');if(r&&r.checked)rm.push(it)});
    out.querySelectorAll('[data-add]').forEach(function(c){if(!c.checked)return;var l=lines[+c.dataset.add];if(!l)return;var n=dwgOf(l.desc);
-    j.items.push({no:(l.no!=null?String(l.no):''),th:thOf(l),n:n,sz:'',q:l.qty>0?l.qty:1,p:l.unit_price!=null?l.unit_price:null,ds:l.discount_pct!=null?+l.discount_pct:0,s:0,f:'',r:ROUTE_DEF.slice()});log.push('เพิ่มรายการตาม PO: '+n)});
+    var ni={no:(l.no!=null?String(l.no):''),th:thOf(l),n:n,sz:'',q:l.qty>0?l.qty:1,p:l.unit_price!=null?l.unit_price:null,ds:l.discount_pct!=null?+l.discount_pct:0,s:0,f:'',r:ROUTE_DEF.slice()},pd=poDesc(l);if(pd)ni.d=pd;j.items.push(ni);log.push('เพิ่มรายการตาม PO: '+n)});
    if(rm.length&&rm.length<j.items.length){rm.forEach(function(o){j.items.splice(j.items.indexOf(o),1);log.push('ตัดออก (ไม่มีใน PO): '+o.n)})}
    if(res.discount_total>0&&+j.discb!==+res.discount_total){log.push('ส่วนลดท้ายบิล '+(+j.discb||0)+' → '+res.discount_total+' บาท');j.discb=+res.discount_total}
    if(res.po_no){log.push('เลข PO → '+res.po_no);j.po=String(res.po_no)}
