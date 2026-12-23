@@ -3729,6 +3729,64 @@ function estEditHtml(it,k){var r=it.est,c=estCalc(r,it.q),s=function(f,o,v){retu
   document.querySelectorAll('.estd [data-ee]').forEach(function(x){x.onchange=function(){var r=j.items[+x.closest('tr').dataset.k].est,f=x.dataset.ee;if(x.type==='checkbox')r[f]=x.checked?1:0;else if(x.tagName==='SELECT'){r[f]=x.value;if(f==='mat'){r.nomat=0;delete r.kg}}else r[f]=estN(x.value);stSave();again()}});
   document.querySelectorAll('[data-ec]').forEach(function(x){x.onchange=function(){var v=estN(x.value),p=x.dataset.ec.split('.');if(v==null||v<0){x.value='';toast('ใส่เป็นตัวเลข');return}if(p[1])EST[p[0]][p[1]]=v;else EST[p[0]]=v;estSave();again()}})}})();
 
+/* ===== add37a: ราคาวัสดุ (จัดซื้อ) · MATP = ราคาหน้าร้านที่ edge function material-price ดึงทุกวันจันทร์ (docs matp|main เว็บอ่านอย่างเดียว) · MATM = ราคาที่กรอกเอง (docs matm|main) ===== */
+var MATP={rows:[],src:{}},MATM={rows:{}},MATV={q:'',m:'SUS',f:'round',g:'',edit:null};
+var MAT_M={SUS:'สแตนเลส',AL:'อลูมิเนียม',BR:'ทองเหลือง'},MAT_F={sheet:'แผ่น',round:'เพลากลม',sq:'เพลาสี่เหลี่ยม',hex:'เพลาหกเหลี่ยม'},MAT_S={stk:['STK Steel','https://stksteel.co.th/'+encodeURIComponent('ราคาสแตนเลส')+'/','สแตนเลส'],osh:['OneStockHome','https://www.onestockhome.com/th/product_categories/aluminum-sheet-plate/items_table','อลูมิเนียมแผ่น']};
+function matD(d){return d?String(d).split('-').reverse().join('/'):'–'}
+function matOld(d,n){return !d||(new Date(ZT)-new Date(d))/864e5>n}
+/* ราคาที่กรอกเองของแถวที่มีราคาเว็บอยู่แล้ว ใช้ id เดียวกัน แสดงเป็นราคาหลัก ราคาเว็บอยู่บรรทัดล่าง (รอบดึงใหม่ไม่ทับราคาที่กรอกเอง) */
+function matAll(){var used={},A=(MATP.rows||[]).map(function(r){var o=MATM.rows[r.id];if(!o)return r;used[r.id]=1;return Object.assign({},r,o,{id:r.id,man:1,web:r})});
+ return A.concat(Object.keys(MATM.rows).filter(function(k){return !used[k]}).map(function(k){return Object.assign({fin:''},MATM.rows[k],{id:k,man:1})}))}
+var MAT_RHO={SUS:7.93,AL:2.7,BR:8.5},MAT_FT={4:1219,5:1524,6:1829,8:2438,10:3048,20:6096};
+/* กก. ต่อหน่วยที่กรอก: แผ่นคิดจาก "3 มม. 4x8" · เพลาคิดจาก "25 มม." หรือ 1-1/2" คูณความยาว (เมตร) */
+function matKg(r){if(r.u==='กก.')return 1;var s=String(r.sz||'').replace(/[”″]/g,'"').replace(/×/g,'x'),k=MAT_RHO[r.m]*1e-6,a,d;
+ if(r.f==='sheet'){a=s.match(/(\d+(?:\.\d+)?)\s*(?:mm|มม|มิล)/i);d=s.match(/(?:^|[^\d.])(4|5|6)\s*'?\s*x\s*(8|10|20)(?!\d)/);return a&&d?+a[1]*MAT_FT[d[1]]*MAT_FT[d[2]]*k:null}
+ a=s.match(/(?:(\d+)[\s-]+)?(\d+)\/(\d+)\s*(?:"|นิ้ว)/);if(a)d=((+a[1]||0)+a[2]/a[3])*25.4;else if(a=s.match(/(\d+(?:\.\d+)?)\s*(?:"|นิ้ว)/))d=a[1]*25.4;else if(a=s.match(/(\d+(?:\.\d+)?)\s*(?:mm|มม|มิล)/i))d=+a[1];
+ var L=r.u==='เมตร'?1:+r.len;if(!d||!(L>0))return null;return(r.f==='round'?Math.PI/4:r.f==='hex'?.866:1)*d*d*L*1000*k}
+function matUnit(r){return r.u==='เส้น'&&+r.len?'เส้น '+r.len+' ม.':r.u||''}
+function matPage(){var V=MATV,A=matAll(),q=V.q.trim().toLowerCase().replace(/\s+/g,' '),B=A.filter(function(r){return r.m===V.m});
+ var fs=Object.keys(MAT_F).filter(function(f){return (f==='sheet'||f==='round')||B.some(function(r){return r.f===f})});if(fs.indexOf(V.f)<0)V.f='round';
+ var C=B.filter(function(r){return r.f===V.f}),gs=[];C.forEach(function(r){if(r.g&&gs.indexOf(r.g)<0)gs.push(r.g)});gs.sort();if(V.g&&gs.indexOf(V.g)<0)V.g='';
+ var L=C.filter(function(r){return(!V.g||r.g===V.g)&&(!q||[r.g,r.fin,r.sz,r.sup].join(' ').toLowerCase().indexOf(q)>-1)}).sort(function(a,b){return String(a.g).localeCompare(String(b.g))||String(a.fin).localeCompare(String(b.fin))||(+a.t||+a.d||0)-(+b.t||+b.d||0)||(+a.w||0)-(+b.w||0)||(+a.l||0)-(+b.l||0)});
+ var chip=function(k,v,t,n){return '<button class="chip '+(V[k]===v?'on':'')+'" data-mk="'+k+'" data-mv="'+esc(v)+'">'+esc(t)+(n==null?'':'<b>'+n+'</b>')+'</button>'};
+ var h='<div class="top"><div><h1>ราคาวัสดุ</h1><p class="sub">ดึงราคาหน้าร้านให้เองทุกวันจันทร์ · ก่อน VAT · มีราคาจากร้านประจำกดใส่ทับได้</p></div><button class="btn p" id="mtnew">+ กรอกราคาเอง</button></div>';
+ h+='<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">'+Object.keys(MAT_S).map(function(k){var s=(MATP.src||{})[k]||{},bad=s.ok===false||matOld(s.at,10);
+  return '<div class="note" style="margin:0;background:'+(bad?'var(--amber-bg)':'var(--pri-bg);color:var(--ink,#1f2937)')+'"><b>'+MAT_S[k][2]+'</b> จาก <a href="'+MAT_S[k][1]+'" target="_blank" rel="noopener">'+MAT_S[k][0]+'</a> · '+(s.at?'ดึงล่าสุด '+matD(s.at):'ยังไม่เคยดึง')+(s.asof?' · ร้านแก้ราคา '+esc(s.asof):'')+(s.err?'<br>รอบ '+matD(s.try)+' ดึงไม่ได้: '+esc(s.err):'')+'</div>'}).join('')+'</div>';
+ h+='<div class="chips">'+Object.keys(MAT_M).map(function(k){return chip('m',k,MAT_M[k],A.filter(function(r){return r.m===k}).length)}).join('')+'</div><div class="chips">'+fs.map(function(f){return chip('f',f,MAT_F[f],B.filter(function(r){return r.f===f}).length)}).join('')+'</div>';
+ if(gs.length>1)h+='<div class="chips">'+chip('g','','ทุกเกรด')+gs.map(function(g){return chip('g',g,g)}).join('')+'</div>';
+ h+='<input class="tx" id="mtq" value="'+esc(V.q)+'" placeholder="ค้นหาขนาด เช่น 25 มม., 1/2, 5x10, 2B" style="margin-bottom:8px">';
+ h+='<div class="card tw"><table><thead><tr><th>เกรด</th><th>ขนาด</th><th class="r">ราคา</th><th class="r">กก. (คำนวณ)</th><th class="r">บาท/กก.</th><th>เปลี่ยนจากเดิม</th><th>ที่มา</th></tr></thead><tbody>';
+ if(!L.length)h+='<tr><td colspan="7" class="mute" style="text-align:center;padding:16px">'+(q?'ไม่พบขนาดนี้':(V.m==='BR'||V.m==='AL'&&V.f!=='sheet')?'ยังไม่มีร้านที่ลงราคาบนเว็บ · กด "+ กรอกราคาเอง" เมื่อได้ราคาจากร้าน':'ยังไม่มีราคา')+'</td></tr>';
+ L.forEach(function(r){var H=r.h||[],a=H[H.length-1],b=H[H.length-2],ch='<span class="mute">–</span>';if(a&&b&&r.p!=null){var pc=(a[1]/b[1]-1)*100;ch='<span style="color:var(--'+(pc>0?'red':'pri')+')">'+(pc>0?'▲':'▼')+' '+Math.abs(pc).toFixed(1)+'%</span> <span class="mute" style="font-size:12px">'+matD(a[0])+' เดิม '+fmtN(b[1])+'</span>'}
+  h+='<tr><td><b>'+esc(r.g||'')+'</b>'+(r.fin?' '+esc(r.fin):'')+'</td><td>'+esc(r.sz||'ทุกขนาด')+'</td><td class="r">'+(r.p==null?'<span class="mute">ต้องถามร้าน</span>':'<b>'+fmtN(r.p)+'</b> <span class="mute">/'+esc(matUnit(r))+'</span>')+(r.web&&r.web.p!=null?'<div class="mute" style="font-size:12px">เว็บ '+fmtN(r.web.p)+' /'+esc(r.web.u)+'</div>':'')+'</td><td class="r">'+(r.kg&&r.u!=='กก.'?fmtN(r.kg):'–')+'</td><td class="r">'+(r.pk!=null?'<b>'+fmtN(r.pk)+'</b>':'–')+'</td><td>'+ch+'</td><td style="white-space:nowrap">'+(r.man?esc(r.sup||'กรอกเอง')+' · <span'+(matOld(r.d8,90)?' style="color:var(--red)"':' class="mute"')+'>'+matD(r.d8)+'</span>':MAT_S[r.src]?MAT_S[r.src][0]:'')+' <button class="btn" data-me="'+esc(r.id)+'" style="padding:2px 9px">'+(r.man?'แก้':'ใส่ราคาร้านผม')+'</button></td></tr>'});
+ $('#v').innerHTML=h+'</tbody></table></div><p class="mute" style="margin-top:8px">เป็นราคาหน้าเว็บของร้าน ราคาที่ซื้อจริงอาจต่างกัน · กก. คิดจากขนาดเต็มแผ่น/เต็มเส้น · ราคาที่กรอกเองเป็นราคาหลัก รอบดึงใหม่ไม่ทับ และเกิน 90 วันขึ้นวันที่สีแดง · หน้านี้ไม่เปลี่ยนอัตราตีราคา</p>';
+ document.querySelectorAll('[data-mk]').forEach(function(b){b.onclick=function(){V[b.dataset.mk]=b.dataset.mv;if(b.dataset.mk!=='g')V.g='';matPage()}});
+ var i=$('#mtq');i.oninput=function(){V.q=i.value;var p=i.selectionStart;matPage();var n=$('#mtq');n.focus();n.setSelectionRange(p,p)};
+ $('#mtnew').onclick=function(){matForm(null)};document.querySelectorAll('[data-me]').forEach(function(b){b.onclick=function(){matForm(b.dataset.me)}})}
+function matForm(id){var web=id?(MATP.rows||[]).filter(function(x){return x.id===id})[0]:null,old=id?MATM.rows[id]:null,r=old||(web?{m:web.m,f:web.f,g:web.g,fin:web.fin,sz:web.sz,u:web.f==='sheet'?'แผ่น':'เส้น',len:6,d8:ZT}:{m:MATV.m,f:MATV.f,u:'กก.',d8:ZT}),
+  o=function(M,v){return Object.keys(M).map(function(k){return '<option value="'+k+'"'+(k===v?' selected':'')+'>'+M[k]+'</option>'}).join('')},sup={};Object.keys(MATM.rows).forEach(function(k){if(MATM.rows[k].sup)sup[MATM.rows[k].sup]=1});
+ var m=openModal(old?'แก้ราคาจากร้าน':'ใส่ราคาจากร้าน','<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;max-width:560px">'
+  +(web?'<div style="grid-column:1/-1"><b>'+esc(MAT_M[web.m]+' '+web.g+' '+(web.fin?web.fin+' ':'')+MAT_F[web.f]+' '+web.sz)+'</b>'+(web.p!=null?' <span class="mute">ราคาเว็บ '+fmtN(web.p)+' /'+esc(web.u)+'</span>':'')+'</div>'
+   :'<label>วัสดุ<select class="tx" data-mf="m">'+o(MAT_M,r.m)+'</select></label><label>รูปแบบ<select class="tx" data-mf="f">'+o(MAT_F,r.f)+'</select></label><label>เกรด<input class="tx" data-mf="g" value="'+esc(r.g||'')+'" placeholder="เช่น C3604, 6061"></label><label>ขนาด (ว่าง = ทุกขนาด)<input class="tx" data-mf="sz" value="'+esc(r.sz||'')+'" placeholder="เช่น 25 มม. · 1-1/2&quot; · 3 มม. 4x8"></label>')
+  +'<label>ราคา (บาท) *<input class="in" inputmode="decimal" data-mf="p" value="'+(r.p==null?'':r.p)+'"></label><label>ต่อ<select class="tx" data-mf="u">'+['กก.','แผ่น','เส้น','เมตร'].map(function(x){return '<option'+(x===r.u?' selected':'')+'>'+x+'</option>'}).join('')+'</select></label>'
+  +'<label>ยาวเส้นละ (เมตร)<input class="in" inputmode="decimal" data-mf="len" value="'+esc(r.len||'')+'"></label><label>วันที่ได้ราคา<input class="tx" type="date" data-mf="d8" value="'+esc(old?r.d8:ZT)+'"></label>'
+  +'<label>ร้าน<input class="tx" data-mf="sup" list="mtsup" value="'+esc(r.sup||'')+'"><datalist id="mtsup">'+Object.keys(sup).map(function(x){return '<option value="'+esc(x)+'">'}).join('')+'</datalist></label><label style="align-self:end"><input type="checkbox" id="mtvat"> ราคาที่พิมพ์รวม VAT 7% แล้ว</label>'
+  +'<div style="grid-column:1/-1;display:flex;gap:8px"><button class="btn p" id="mtok">บันทึก</button>'+(old?'<button class="btn d" id="mtdel">'+(web?'ลบ กลับไปใช้ราคาเว็บ':'ลบ')+'</button>':'')+'</div></div>');
+ var done=function(){matSave();var x=document.getElementById('pvmod');if(x)x.remove();matPage()},el=function(k){return m.querySelector('[data-mf="'+k+'"]')},len=function(){el('len').closest('label').style.display=el('u').value==='เส้น'?'':'none'};el('u').onchange=len;len();
+ m.querySelector('#mtok').onclick=function(){var n={m:r.m,f:r.f,g:r.g||'',fin:r.fin||'',sz:r.sz||''};m.querySelectorAll('[data-mf]').forEach(function(i){n[i.dataset.mf]=i.value.trim()});n.p=estN(n.p);if(!(n.p>0)){toast('ใส่ราคาเป็นตัวเลข');return}
+  if(m.querySelector('#mtvat').checked)n.p=Math.round(n.p/1.07*100)/100;n.len=n.u==='เส้น'?estN(n.len):null;if(!n.d8)n.d8=ZT;var kg=web&&n.u==='แผ่น'?web.kg:matKg(n);n.kg=kg?Math.round(kg*100)/100:null;n.pk=kg?Math.round(n.p/kg*100)/100:null;
+  var h=(r.u===n.u&&(r.len||null)===(n.len||null)&&r.h||[]).slice();if(!h.length||h[h.length-1][1]!==n.p)h.push([n.d8,n.p]);n.h=h.slice(-26);MATM.rows[id||uid('M')]=n;MATV.m=n.m;MATV.f=n.f;if(!web)MATV.g='';done()};
+ var d=m.querySelector('#mtdel');if(d)d.onclick=function(){if(!confirm('ลบราคานี้ ?'))return;delete MATM.rows[id];done()}}
+function matSave(){try{localStorage.setItem('tts_matm',JSON.stringify(MATM))}catch(e){}clearTimeout(matSave.t);matSave.t=setTimeout(sbPush,600)}
+(function(){try{var s=JSON.parse(localStorage.getItem('tts_matm')||'null');if(s&&s.rows)MATM=s}catch(e){}
+ var _r=sbRows;sbRows=function(o){var r=_r(o);if(('matm|main' in SBL)||Object.keys(MATM.rows).length)r['matm|main']=JSON.parse(JSON.stringify(MATM));return r};
+ var _k=sbApplyKey;sbApplyKey=function(kind,id,d,del){if(kind!=='matp'&&kind!=='matm')return _k(kind,id,d,del);if(del||!d)return;
+  if(kind==='matp')MATP={rows:d.rows||[],src:d.src||{}};else{MATM={rows:d.rows||{}};try{localStorage.setItem('tts_matm',JSON.stringify(MATM))}catch(e){}}};
+ SB_WHOLE=/^(pay|bills|mcost|cust|lib|tpl|rmem|prn|est|matm)\|/;
+ var a=APPS.filter(function(x){return x.k==='buy'})[0];if(a)a.m.push(['matp','ราคาวัสดุ']);PAPP.matp='buy';VALID.push('matp');
+ var nav=document.querySelector('nav'),sb=nav.querySelector('button[data-p="cons"]'),b=document.createElement('button');b.dataset.p='matp';b.dataset.a='buy';b.textContent='ราคาวัสดุ';b.onclick=function(){go('matp')};if(sb)sb.insertAdjacentElement('afterend',b);else nav.insertBefore(b,nav.querySelector('.co'));
+ regPage('matp','buy',function(){matPage()})})();
+
 var h0=location.hash.slice(1);if(VALID.indexOf(h0)>-1)page=h0;
 draw();
 
