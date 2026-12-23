@@ -3661,16 +3661,22 @@ function estKg(r){if(r.kg!=null)return +r.kg;var rho=EST_RHO[r.mat||'SUS304'],su
 function estCalc(r,q,c){c=c||EST;if(!(c.rate>0))return null;q=Math.max(1,+q||1);var kg=estKg(r),min=estN(r.min);if(min==null||(kg==null&&!r.own))return null;
  var mat=r.own?0:kg*(+c.kg[r.mat||'SUS304']||0)*(r.cat==='sheet'?c.mks:c.mk),lab=Math.pow(min,c.exp)/60*c.rate*(+c.fac[r.cat||'turn']||1)*Math.pow(q,-c.qk)*(r.hard?c.hard:1)*(r.own?c.own:1),bend=(+r.bend||0)*c.bend,dr=r.draw?c.draw/q:0,ext=+r.ext||0;
  var p=(mat+lab+bend+dr+ext)*(1+c.profit/100);p=p<1000?Math.round(p/10)*10:Math.round(p/50)*50;return{p:p,kg:kg,mat:mat,lab:lab,bend:bend,draw:dr,ext:ext}}
-function estHist(it){var d=LIBf(it.n);if(!d)return null;var h=libHist(d).filter(function(x){return +x[4]>0}).sort(function(a,b){return String(b[0]).localeCompare(String(a[0]))})[0];return h?{p:(+h[6]>0&&+h[7]>0)?+h[7]:+h[4],d:h[0],po:h[2]}:null}
+/* ราคาเดิมก่อนส่วนลดของแบบเบอร์เดียวกัน · sure = งานเก่าแบบนี้ราคาซ้ำเดิมเกือบทุกครั้ง (ไม่เกิน 180 วัน จำนวนต่างไม่เกิน 3 เท่า สองครั้งล่าสุดราคาเท่ากัน) */
+function estHist(it){var d=LIBf(it.n);if(!d)return null;var k=libKey(d.no),H=[];
+ J.forEach(function(j){if(j.st==='pricing'||j.st==='lost')return;j.items.forEach(function(x){if(x!==it&&libKey(x.n)===k&&+x.p>0)H.push([j.ivdate||j.qdate||j.recv||'',j.po||'',+x.q||1,+x.p])})});
+ (d.h||[]).forEach(function(e){if(e&&e.length>=5&&!(e[5]==='ai')){var p=+e[7]>0?+e[7]:+e[4];if(p>0)H.push([e[0]||'',e[2]||'',+e[3]||1,p])}});
+ if(!H.length)return null;H.sort(function(a,b){return String(b[0]).localeCompare(String(a[0]))});
+ var a=H[0],b=H.filter(function(x){return x[1]!==a[1]})[0],days=(new Date(ZT)-new Date(a[0]))/864e5,q=(+it.q||1)/a[2],why=[];
+ if(!(days<=180))why.push('ราคาเดิมเก่ากว่า 6 เดือน');if(q>3||q<1/3)why.push('จำนวนต่างจากครั้งก่อนมาก');if(b&&Math.abs(b[3]/a[3]-1)>.05)why.push('ราคาเดิมเคยเปลี่ยน');
+ return{p:a[3],d:a[0],po:a[1],sure:!why.length,why:why}}
 /* เขียว = อ่านข้อมูลครบ (ราคายังต้องดู) / เหลือง = ข้อมูลไม่ชัด / แดง = ต้องตีเอง */
-function estRate(r,c,hist){var why=[],lv=0;function up(n,t){if(n>lv)lv=n;why.push(t)}
+function estRate(r,c,hist){if(hist)return{lv:hist.sure?0:1,why:hist.why.concat(c&&(c.p/hist.p>1.5||c.p/hist.p<.67)?['สูตรได้ต่างจากราคาเดิมมาก']:[])};var why=[],lv=0;function up(n,t){if(n>lv)lv=n;why.push(t)}
  if(!c)up(2,EST.rate>0?'อ่านขนาดหรือเวลาไม่ได้':'ยังไม่ได้ตั้งอัตรา กด "ปรับอัตรา"');
  if(r.asm)up(2,'แบบประกอบหลายชิ้น');if(r.out||r.hard)up(2,'มีงานพิเศษ: '+(r.out||'ชุบแข็ง'));
  if(c&&c.p>=EST.red)up(2,'ราคาร่างเกิน '+fmt(EST.red));
  if(r.nomat)up(1,'ไม่เห็นวัสดุในแบบ (คิดเป็น SUS304)');if((+r.conf||0)<80)up(1,'ความมั่นใจในการอ่าน '+(+r.conf||0)+'%');if(r.cat==='weld'&&!r.asm)up(1,'งานเชื่อม');
- (r.miss||[]).slice(0,3).forEach(function(x){up(1,x)});
- if(c&&hist&&(c.p/hist.p>1.5||c.p/hist.p<.67))up(1,'ต่างจากราคาเดิมมาก');return{lv:lv,why:why}}
-var EST_COL=[['var(--pri-bg)','เขียว อ่านครบ'],['var(--amber-bg)','เหลือง ข้อมูลไม่ชัด'],['var(--red-bg)','แดง ตีเอง']];
+ (r.miss||[]).slice(0,3).forEach(function(x){up(1,x)});return{lv:lv,why:why}}
+var EST_COL=[['var(--pri-bg)','เขียว ราคาเดิมนิ่ง/อ่านครบ'],['var(--amber-bg)','เหลือง ข้อมูลไม่ชัด'],['var(--red-bg)','แดง ตีเอง']];
 function estInp(k,label,v,w){return '<label style="font-size:13px">'+label+'<br><input class="in" style="width:'+(w||80)+'px" inputmode="decimal" data-ec="'+k+'" value="'+(v==null?'':v)+'"></label>'}
 function estCfgHtml(){var c=EST,h='<div class="card noprint" style="padding:12px;margin:10px 0"><b>อัตราที่ใช้คิดราคาร่าง</b> <span class="mute">แก้แล้วคิดใหม่ทันที ใช้ร่วมกันทุกเครื่อง</span><div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px">'
  +estInp('rate','เวลาเครื่อง บาท/ชม.',c.rate)+estInp('profit','กำไร %',c.profit)+estInp('bend','พับ บาท/จุด',c.bend)+estInp('draw','ค่าเขียนแบบ บาท',c.draw)+estInp('red','เกินกี่บาทให้ขึ้นแดง',c.red)+'</div>'
@@ -3686,16 +3692,16 @@ function estEditHtml(it,k){var r=it.est,c=estCalc(r,it.q),s=function(f,o,v){retu
  var _k=sbApplyKey;sbApplyKey=function(kind,id,d,del){if(kind!=='est')return _k(kind,id,d,del);if(del||!d)return;estMerge(d);try{localStorage.setItem('tts_est',JSON.stringify(EST))}catch(e){}};
  SB_WHOLE=/^(pay|bills|mcost|cust|lib|tpl|rmem|prn|est)\|/;
  var _pd=priceDetail;priceDetail=function(j){_pd(j);var tb=document.querySelector('.pr2 .tw');if(!tb)return;
-  var A=j.items.map(function(it){if(!it.est)return null;var c=estCalc(it.est,it.q),h=estHist(it);return{c:c,h:h,p:h?h.p:c?c.p:null,s:estRate(it.est,c,h)}}),done=A.filter(Boolean).length,cnt=[0,0,0];A.forEach(function(a){if(a)cnt[a.s.lv]++});
+  var A=j.items.map(function(it){var h=estHist(it);if(!it.est&&!h)return null;var c=it.est?estCalc(it.est,it.q):null;return{c:c,h:h,p:h?h.p:c?c.p:null,s:estRate(it.est,c,h)}}),done=A.filter(Boolean).length,old=A.filter(function(a){return a&&a.h}).length,cnt=[0,0,0];A.forEach(function(a){if(a)cnt[a.s.lv]++});
   var fill=j.items.filter(function(it,k){return it.p==null&&A[k]&&A[k].p!=null&&A[k].s.lv<2}).length;
   tb.insertAdjacentHTML('beforebegin','<div id="estbar" class="noprint" style="padding:10px 12px;border-bottom:1px solid var(--line)"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
-   +(done?'<b>ราคาร่างจาก Claude '+done+' / '+j.items.length+' รายการ</b>':'<span class="mute">ยังไม่มีราคาร่าง · บอก Claude ว่า "ตีราคา '+esc(j.id)+'"</span>')
+   +(done?'<b>มีราคาร่าง '+done+' / '+j.items.length+' รายการ</b> <span class="mute">ราคาเดิม '+old+' · Claude คิดใหม่ '+(done-old)+'</span>'+(done<j.items.length?' <span class="mute">· ที่เหลือบอก Claude ว่า "ตีราคา '+esc(j.id)+'"</span>':''):'<span class="mute">ยังไม่มีราคาร่าง · บอก Claude ว่า "ตีราคา '+esc(j.id)+'"</span>')
    +(fill?'<button class="btn p" id="estfill">เติมราคาร่าง '+fill+' ช่องที่ว่าง (ไม่รวมสีแดง)</button>':'')+'<button class="btn" id="estcfg">'+(ESTV.cfg?'ปิดอัตรา':'ปรับอัตรา')+'</button></div>'
    +(done?'<div class="mute" style="margin-top:6px">'+EST_COL.map(function(x,n){return '<span class="pill" style="background:'+x[0]+'">'+x[1]+' '+cnt[n]+'</span>'}).join(' ')+' · เป็นราคาร่างจากสูตร ต้องตรวจก่อนยืนยัน</div>':'')+(ESTV.cfg?estCfgHtml():'')+'</div>');
-  j.items.forEach(function(it,k){var row=document.querySelector('.prow[data-k="'+k+'"]');if(!row||!it.est)return;var td=row.children[4];
-   var a=A[k];td.insertAdjacentHTML('beforeend','<div style="margin-top:4px;padding:3px 6px;border-radius:6px;font-size:13px;white-space:nowrap;background:'+EST_COL[a.s.lv][0]+'">'+(a.h?'ราคาเดิม':'ร่าง')+' <b>'+(a.p!=null?fmtN(a.p):'–')+'</b>'+(a.p!=null?' <button class="btn" data-eu="'+k+'" style="padding:0 8px;font-size:12px">ใช้</button>':'')+' <button class="btn" data-eo="'+k+'" style="padding:0 8px;font-size:12px">ที่มา</button>'+(a.h&&a.c?'<div class="mute" style="font-size:12px">ก่อนส่วนลด · สูตรได้ '+fmtN(a.c.p)+'</div>':'')+'</div>');
+  j.items.forEach(function(it,k){var row=document.querySelector('.prow[data-k="'+k+'"]');var a=A[k];if(!row||!a)return;var td=row.children[4];if(a.h)row.querySelectorAll('[data-use]').forEach(function(b){var t=b.closest('.hint');if(t)t.remove()});
+   td.insertAdjacentHTML('beforeend','<div style="margin-top:4px;padding:3px 6px;border-radius:6px;font-size:13px;white-space:nowrap;background:'+EST_COL[a.s.lv][0]+'">'+(a.h?'ราคาเดิม':'ร่าง')+' <b>'+(a.p!=null?fmtN(a.p):'–')+'</b>'+(a.p!=null?' <button class="btn" data-eu="'+k+'" style="padding:0 8px;font-size:12px">ใช้</button>':'')+(it.est?' <button class="btn" data-eo="'+k+'" style="padding:0 8px;font-size:12px">ที่มา</button>':'')+(a.h?'<div class="mute" style="font-size:12px">ก่อนส่วนลด · '+esc(String(a.h.d).split('-').reverse().join('/'))+(a.h.po?' PO '+esc(a.h.po):'')+(a.c?' · สูตรได้ '+fmtN(a.c.p):'')+'</div>':'')+'</div>');
    if(a.s.why.length)row.children[1].insertAdjacentHTML('beforeend','<div style="font-size:12px;color:var(--mute)">'+esc(a.s.why.join(' · '))+'</div>');
-   if(ESTV.open===j.id+'|'+k)row.insertAdjacentHTML('afterend',estEditHtml(it,k))});
+   if(it.est&&ESTV.open===j.id+'|'+k)row.insertAdjacentHTML('afterend',estEditHtml(it,k))});
   function on(id,f){var e=document.getElementById(id);if(e)e.onclick=f}function again(){var y=window.scrollY;priceDetail(j);window.scrollTo(0,y)}
   on('estcfg',function(){ESTV.cfg=!ESTV.cfg;again()});
   on('estfill',function(){j.items.forEach(function(it,k){if(it.p==null&&A[k]&&A[k].p!=null&&A[k].s.lv<2)it.p=A[k].p});stSave();again()});
