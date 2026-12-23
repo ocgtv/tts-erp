@@ -3641,6 +3641,69 @@ function findPg(){var q=FINDV.q,G=findRun(q),n=G.reduce(function(s,g){return s+g
  SB_WHOLE=/^(pay|bills|mcost|cust|lib|tpl|rmem|prn)\|/;
  var _fc=foCard;foCard=function(){return _fc().replace('ค่าถูกจำไว้ในเครื่องที่พิมพ์','ค่าบันทึกขึ้นระบบถาวร ใช้ได้ทุกเครื่อง')}})();
 
+/* ===== add36a: ราคาร่างทั้งชุดในหน้าตีราคา · Claude อ่านแบบแล้วใส่ผลอ่านไว้ใน it.est (เว็บไม่เรียก AI เอง) · คนเคาะราคาเอง · อัตราปรับได้ (docs est|main) =====
+   it.est = {name,matx,mat,nomat,cat,stock:[{shape,d,t,w,l,n}]|kg,min,bend,asm,out,hard,miss,conf,own,draw,ext} ราคาร่างมาจากสูตร estCalc เท่านั้น */
+/* รีโปนี้เป็น public ห้ามใส่อัตราจริงในโค้ด ค่าจริงอยู่ใน docs est|main (แก้จากปุ่ม "ปรับอัตรา") */
+var EST_DEF={rate:0,profit:0,bend:0,draw:0,mk:1,mks:1,qk:0,exp:1,hard:1,own:1,red:5000,
+ fac:{turn:1,gear:1,seal:1,weld:1,sheet:1},
+ kg:{SUS304:0,SUS316:0,STEEL:0,AL:0,BRASS:0,POM:0,PTFE:0}};
+var EST=JSON.parse(JSON.stringify(EST_DEF)),ESTV={open:-1,cfg:false};
+var EST_RHO={SUS304:7.93,SUS316:7.98,STEEL:7.85,AL:2.7,BRASS:8.5,POM:1.41,PTFE:2.2};
+var EST_MN={SUS304:'SUS304/303',SUS316:'SUS316',STEEL:'เหล็ก',AL:'อลูมิเนียม',BRASS:'ทองเหลือง',POM:'พลาสติก',PTFE:'เทฟลอน'};
+var EST_CN={turn:'กลึง/มิลลิ่งทั่วไป',gear:'เฟือง/พูลเลย์',seal:'ซีลบาร์/งานฟันละเอียด',weld:'งานเชื่อมประกอบ',sheet:'แผ่นตัดเลเซอร์/พับ'};
+function estN(v){v=parseFloat(String(v==null?'':v).replace(/,/g,''));return isFinite(v)?v:null}
+/* น้ำหนักวัสดุตั้งต้นต่อชิ้น (กก.) จากรายการวัสดุที่อ่านได้: bar d,l · tube d,t,l · plate t,w,l */
+function estKg(r){if(r.kg!=null)return +r.kg;var rho=EST_RHO[r.mat||'SUS304'],sum=0,ok=false;
+ (r.stock||[]).forEach(function(s){var d=estN(s.d),t=estN(s.t),w=estN(s.w),l=estN(s.l),n=estN(s.n)||1,v=null;
+  if(s.shape==='plate'){if(t&&w&&l)v=t*w*l}else if(s.shape==='tube'){if(d&&t&&l)v=Math.PI*(d-t)*t*l}else if(d&&l)v=Math.PI/4*d*d*l;
+  if(v){sum+=v*n;ok=true}});return ok?sum*rho*1e-6:null}
+/* สูตรราคาร่างต่อชิ้น (ก่อน VAT ก่อนส่วนลด) */
+function estCalc(r,q,c){c=c||EST;if(!(c.rate>0))return null;q=Math.max(1,+q||1);var kg=estKg(r),min=estN(r.min);if(min==null||(kg==null&&!r.own))return null;
+ var mat=r.own?0:kg*(+c.kg[r.mat||'SUS304']||0)*(r.cat==='sheet'?c.mks:c.mk),lab=Math.pow(min,c.exp)/60*c.rate*(+c.fac[r.cat||'turn']||1)*Math.pow(q,-c.qk)*(r.hard?c.hard:1)*(r.own?c.own:1),bend=(+r.bend||0)*c.bend,dr=r.draw?c.draw/q:0,ext=+r.ext||0;
+ var p=(mat+lab+bend+dr+ext)*(1+c.profit/100);p=p<1000?Math.round(p/10)*10:Math.round(p/50)*50;return{p:p,kg:kg,mat:mat,lab:lab,bend:bend,draw:dr,ext:ext}}
+function estHist(it){var d=LIBf(it.n);if(!d)return null;var h=libHist(d).filter(function(x){return +x[4]>0}).sort(function(a,b){return String(b[0]).localeCompare(String(a[0]))})[0];return h?{p:(+h[6]>0&&+h[7]>0)?+h[7]:+h[4],d:h[0],po:h[2]}:null}
+/* เขียว = อ่านข้อมูลครบ (ราคายังต้องดู) / เหลือง = ข้อมูลไม่ชัด / แดง = ต้องตีเอง */
+function estRate(r,c,hist){var why=[],lv=0;function up(n,t){if(n>lv)lv=n;why.push(t)}
+ if(!c)up(2,EST.rate>0?'อ่านขนาดหรือเวลาไม่ได้':'ยังไม่ได้ตั้งอัตรา กด "ปรับอัตรา"');
+ if(r.asm)up(2,'แบบประกอบหลายชิ้น');if(r.out||r.hard)up(2,'มีงานพิเศษ: '+(r.out||'ชุบแข็ง'));
+ if(c&&c.p>=EST.red)up(2,'ราคาร่างเกิน '+fmt(EST.red));
+ if(r.nomat)up(1,'ไม่เห็นวัสดุในแบบ (คิดเป็น SUS304)');if((+r.conf||0)<80)up(1,'ความมั่นใจในการอ่าน '+(+r.conf||0)+'%');if(r.cat==='weld'&&!r.asm)up(1,'งานเชื่อม');
+ (r.miss||[]).slice(0,3).forEach(function(x){up(1,x)});
+ if(c&&hist&&(c.p/hist.p>1.5||c.p/hist.p<.67))up(1,'ต่างจากราคาเดิมมาก');return{lv:lv,why:why}}
+var EST_COL=[['var(--pri-bg)','เขียว อ่านครบ'],['var(--amber-bg)','เหลือง ข้อมูลไม่ชัด'],['var(--red-bg)','แดง ตีเอง']];
+function estInp(k,label,v,w){return '<label style="font-size:13px">'+label+'<br><input class="in" style="width:'+(w||80)+'px" inputmode="decimal" data-ec="'+k+'" value="'+(v==null?'':v)+'"></label>'}
+function estCfgHtml(){var c=EST,h='<div class="card noprint" style="padding:12px;margin:10px 0"><b>อัตราที่ใช้คิดราคาร่าง</b> <span class="mute">แก้แล้วคิดใหม่ทันที ใช้ร่วมกันทุกเครื่อง</span><div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px">'
+ +estInp('rate','เวลาเครื่อง บาท/ชม.',c.rate)+estInp('profit','กำไร %',c.profit)+estInp('bend','พับ บาท/จุด',c.bend)+estInp('draw','ค่าเขียนแบบ บาท',c.draw)+estInp('red','เกินกี่บาทให้ขึ้นแดง',c.red)+'</div>'
+ +'<div class="mute" style="margin-top:10px">ราคาวัสดุ บาท/กก.</div><div style="display:flex;gap:12px;flex-wrap:wrap">'+Object.keys(EST_MN).map(function(k){return estInp('kg.'+k,EST_MN[k],c.kg[k])}).join('')+estInp('mk','ตัวคูณวัสดุ งานทั่วไป',c.mk)+estInp('mks','ตัวคูณวัสดุ งานแผ่น',c.mks)+'</div>'
+ +'<div class="mute" style="margin-top:10px">ตัวคูณเวลาตามประเภทงาน (ปรับจากราคาขายจริงของงานเก่า)</div><div style="display:flex;gap:12px;flex-wrap:wrap">'+Object.keys(EST_CN).map(function(k){return estInp('fac.'+k,EST_CN[k],c.fac[k])}).join('')+estInp('hard','งานชุบแข็ง',c.hard)+estInp('own','ลูกค้าให้วัสดุ',c.own)+'</div></div>';return h}
+function estSave(){try{localStorage.setItem('tts_est',JSON.stringify(EST))}catch(e){}clearTimeout(estSave.t);estSave.t=setTimeout(sbPush,600)}
+function estMerge(d){Object.keys(EST_DEF).forEach(function(k){if(d[k]===undefined)return;if(typeof EST_DEF[k]==='object')Object.keys(EST_DEF[k]).forEach(function(q){if(estN(d[k][q])!=null)EST[k][q]=+d[k][q]});else if(estN(d[k])!=null)EST[k]=+d[k]})}
+function estEditHtml(it,k){var r=it.est,c=estCalc(r,it.q),s=function(f,o,v){return '<select data-ee="'+f+'">'+Object.keys(o).map(function(x){return '<option value="'+x+'"'+(x===v?' selected':'')+'>'+o[x]+'</option>'}).join('')+'</select>'},n=function(f,l,v){return '<label style="font-size:13px">'+l+'<br><input class="in" style="width:80px" inputmode="decimal" data-ee="'+f+'" value="'+(v==null?'':v)+'"></label>'},ck=function(f,l){return '<label style="font-size:13px"><input type="checkbox" data-ee="'+f+'"'+(r[f]?' checked':'')+'> '+l+'</label>'};
+ return '<tr class="estd" data-k="'+k+'"><td></td><td colspan="6"><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end"><label style="font-size:13px">วัสดุ<br>'+s('mat',EST_MN,r.mat)+'</label><label style="font-size:13px">ประเภท<br>'+s('cat',EST_CN,r.cat)+'</label>'+n('kg','วัสดุ กก./ชิ้น',c&&c.kg!=null?Math.round(c.kg*1000)/1000:r.kg)+n('min','เวลา นาที/ชิ้น',r.min)+n('bend','พับ (จุด)',r.bend||0)+n('ext','เลเซอร์/งานนอก บาท',r.ext||0)+ck('own','ลูกค้าให้วัสดุ')+ck('draw','คิดค่าเขียนแบบ')+ck('hard','ชุบแข็ง')+'</div>'
+ +(c?'<div class="mute" style="margin-top:6px">วัสดุ '+fmt(c.mat)+' + ค่าแรงเครื่อง '+fmt(c.lab)+(c.bend?' + พับ '+fmt(c.bend):'')+(c.draw?' + เขียนแบบ '+fmt(c.draw):'')+(c.ext?' + งานนอก '+fmt(c.ext):'')+' แล้วบวกกำไร '+EST.profit+'% = <b>'+fmt(c.p)+'</b> บาท/ชิ้น</div>':'')+(r.matx?'<div class="mute">วัสดุในแบบ: '+esc(r.matx)+'</div>':'')+'</td></tr>'}
+(function(){try{estMerge(JSON.parse(localStorage.getItem('tts_est')||'{}'))}catch(e){}
+ var _r=sbRows;sbRows=function(o){var r=_r(o);if(('est|main' in SBL)||canon(EST)!==canon(EST_DEF))r['est|main']=JSON.parse(JSON.stringify(EST));return r};
+ var _k=sbApplyKey;sbApplyKey=function(kind,id,d,del){if(kind!=='est')return _k(kind,id,d,del);if(del||!d)return;estMerge(d);try{localStorage.setItem('tts_est',JSON.stringify(EST))}catch(e){}};
+ SB_WHOLE=/^(pay|bills|mcost|cust|lib|tpl|rmem|prn|est)\|/;
+ var _pd=priceDetail;priceDetail=function(j){_pd(j);var tb=document.querySelector('.pr2 .tw');if(!tb)return;
+  var A=j.items.map(function(it){if(!it.est)return null;var c=estCalc(it.est,it.q),h=estHist(it);return{c:c,h:h,p:h?h.p:c?c.p:null,s:estRate(it.est,c,h)}}),done=A.filter(Boolean).length,cnt=[0,0,0];A.forEach(function(a){if(a)cnt[a.s.lv]++});
+  var fill=j.items.filter(function(it,k){return it.p==null&&A[k]&&A[k].p!=null&&A[k].s.lv<2}).length;
+  tb.insertAdjacentHTML('beforebegin','<div id="estbar" class="noprint" style="padding:10px 12px;border-bottom:1px solid var(--line)"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">'
+   +(done?'<b>ราคาร่างจาก Claude '+done+' / '+j.items.length+' รายการ</b>':'<span class="mute">ยังไม่มีราคาร่าง · บอก Claude ว่า "ตีราคา '+esc(j.id)+'"</span>')
+   +(fill?'<button class="btn p" id="estfill">เติมราคาร่าง '+fill+' ช่องที่ว่าง (ไม่รวมสีแดง)</button>':'')+'<button class="btn" id="estcfg">'+(ESTV.cfg?'ปิดอัตรา':'ปรับอัตรา')+'</button></div>'
+   +(done?'<div class="mute" style="margin-top:6px">'+EST_COL.map(function(x,n){return '<span class="pill" style="background:'+x[0]+'">'+x[1]+' '+cnt[n]+'</span>'}).join(' ')+' · เป็นราคาร่างจากสูตร ต้องตรวจก่อนยืนยัน</div>':'')+(ESTV.cfg?estCfgHtml():'')+'</div>');
+  j.items.forEach(function(it,k){var row=document.querySelector('.prow[data-k="'+k+'"]');if(!row||!it.est)return;var td=row.children[4];
+   var a=A[k];td.insertAdjacentHTML('beforeend','<div style="margin-top:4px;padding:3px 6px;border-radius:6px;font-size:13px;white-space:nowrap;background:'+EST_COL[a.s.lv][0]+'">'+(a.h?'ราคาเดิม':'ร่าง')+' <b>'+(a.p!=null?fmtN(a.p):'–')+'</b>'+(a.p!=null?' <button class="btn" data-eu="'+k+'" style="padding:0 8px;font-size:12px">ใช้</button>':'')+' <button class="btn" data-eo="'+k+'" style="padding:0 8px;font-size:12px">ที่มา</button>'+(a.h&&a.c?'<div class="mute" style="font-size:12px">ก่อนส่วนลด · สูตรได้ '+fmtN(a.c.p)+'</div>':'')+'</div>');
+   if(a.s.why.length)row.children[1].insertAdjacentHTML('beforeend','<div style="font-size:12px;color:var(--mute)">'+esc(a.s.why.join(' · '))+'</div>');
+   if(ESTV.open===j.id+'|'+k)row.insertAdjacentHTML('afterend',estEditHtml(it,k))});
+  function on(id,f){var e=document.getElementById(id);if(e)e.onclick=f}function again(){var y=window.scrollY;priceDetail(j);window.scrollTo(0,y)}
+  on('estcfg',function(){ESTV.cfg=!ESTV.cfg;again()});
+  on('estfill',function(){j.items.forEach(function(it,k){if(it.p==null&&A[k]&&A[k].p!=null&&A[k].s.lv<2)it.p=A[k].p});stSave();again()});
+  document.querySelectorAll('[data-eu]').forEach(function(b){b.onclick=function(e){e.stopPropagation();j.items[+b.dataset.eu].p=A[+b.dataset.eu].p;stSave();again()}});
+  document.querySelectorAll('[data-eo]').forEach(function(b){b.onclick=function(e){e.stopPropagation();var v=j.id+'|'+b.dataset.eo;ESTV.open=ESTV.open===v?-1:v;A26.sel=+b.dataset.eo;again()}});
+  document.querySelectorAll('.estd [data-ee]').forEach(function(x){x.onchange=function(){var r=j.items[+x.closest('tr').dataset.k].est,f=x.dataset.ee;if(x.type==='checkbox')r[f]=x.checked?1:0;else if(x.tagName==='SELECT'){r[f]=x.value;if(f==='mat'){r.nomat=0;delete r.kg}}else r[f]=estN(x.value);stSave();again()}});
+  document.querySelectorAll('[data-ec]').forEach(function(x){x.onchange=function(){var v=estN(x.value),p=x.dataset.ec.split('.');if(v==null||v<0){x.value='';toast('ใส่เป็นตัวเลข');return}if(p[1])EST[p[0]][p[1]]=v;else EST[p[0]]=v;estSave();again()}})}})();
+
 var h0=location.hash.slice(1);if(VALID.indexOf(h0)>-1)page=h0;
 draw();
 
