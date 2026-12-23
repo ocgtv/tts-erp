@@ -3664,10 +3664,23 @@ function estCalc(r,q,c){c=c||EST;if(!(c.rate>0))return null;q=Math.max(1,+q||1);
 /* ราคาเดิมก่อนส่วนลดของแบบเบอร์เดียวกัน · sure = งานเก่าแบบนี้ราคาซ้ำเดิมเกือบทุกครั้ง (ไม่เกิน 180 วัน จำนวนต่างไม่เกิน 3 เท่า สองครั้งล่าสุดราคาเท่ากัน) */
 /* เบอร์แบบตัดท้ายรุ่นออก (R, R1, REV.2) ใช้หาราคารุ่นก่อนเมื่อเบอร์นี้ยังไม่เคยมีราคา */
 function estBase(n){var o=dwOf(n).toUpperCase().replace(/[\s_]+/g,''),s=o.replace(/[-.(]*(REV\.?[0-9A-Z]{0,2}|R{1,2}\d{0,2})\)?$/,'');return s.length>=5&&/\d/.test(s)?s:o}
+/* สเปกเฟือง/มู่เล่จากข้อความ (ชนิด ขนาด จำนวนฟัน วัสดุ) งานค่าแรงไม่นับ */
+function estGear(s){s=String(s||'').toUpperCase();if(/ค่าแรง|LABOU?R/.test(s)||!/เฟือง|SPROCKET|PULLEY|GEAR|พูลเลย์|มู่เล/.test(s))return null;
+ var k=/ดอกจอก|BEVEL/.test(s)?'bevel':/สะพาน|RACK/.test(s)?'rack':/สายพาน|PULLEY|TIMING|พูลเลย์|มู่เล/.test(s)?'belt':/เฟืองตรง|SPUR|MODULE|\bM\s?=?\s?\d/.test(s)?'spur':'chain',m,t,z;
+ if(m=s.match(/(?:NO\.?|#)\s*(\d{2,3}(?:-\d)?)\s*[X,\-]?\s*(?:T\s*=\s*)?(\d+)\s*(?:ฟัน|T|Z)/)){t='N'+m[1];z=+m[2]}
+ else if(m=s.match(/\b(S\dM|AT\d+|T10|T5|XL|H|L)\s*[X,\- ]\s*(\d+)\s*(?:ฟัน|T)/)){t=m[1];z=+m[2]}
+ else if(m=s.match(/(?:MODULE|\bM)\s*=?\s*(\d+(?:\.\d+)?)[\s,.X\-]*(?:T(?:EETH)?\s*=?\s*)?(\d+)/)){t='M'+(+m[1]);z=+m[2]}
+ if(!t||z<6)return null;
+ return{k:k+t+'x'+z,m:/S45C|เหล็ก|SS400|SCM/.test(s)?'fe':/\bAL|อลู/.test(s)?'al':/POM|PE\b|PE1000|ซุปเปอร์ลีน/.test(s)?'pl':/SUS|สแตนเลส/.test(s)?'sus':''}}
 function estHist(it){var h=estHist1(it,LIBf(it.n));if(h)return h;var b=estBase(it.n),best=null;
  if(!estHist.m||estHist.L!==LIB||estHist.n!==LIB.length){estHist.m={};estHist.L=LIB;estHist.n=LIB.length;LIB.forEach(function(d){var x=estBase(d.no);(estHist.m[x]=estHist.m[x]||[]).push(d)})}
  (estHist.m[b]||[]).forEach(function(d){var x=estHist1(it,d);if(x&&(!best||String(x.d)>String(best.d))){best=x;best.rev=d.no}});
- if(best){best.sure=false;best.why=['ราคาจากแบบคนละรุ่น '+best.rev].concat(best.why)}return best}
+ if(best){best.sure=false;best.why=['ราคาจากแบบคนละรุ่น '+best.rev].concat(best.why)}return best||estHistGear(it)}
+/* เบอร์ใหม่แต่สเปกเฟืองเดียวกับที่เคยขาย: ใช้ราคาล่าสุดของสเปกนั้น ให้ตรวจเสมอ */
+function estHistGear(it){var me=LIBf(it.n),s=estGear([it.n,it.d,me&&me.nm].filter(Boolean).join(' ')),best=null;if(!s)return null;
+ if(!estHistGear.m||estHistGear.L!==LIB||estHistGear.n!==LIB.length){estHistGear.m={};estHistGear.L=LIB;estHistGear.n=LIB.length;LIB.forEach(function(d){var g=estGear(d.nm);if(g)(estHistGear.m[g.k]=estHistGear.m[g.k]||[]).push([d,g.m])})}
+ (estHistGear.m[s.k]||[]).forEach(function(e){if(e[0]===me||(s.m&&e[1]&&s.m!==e[1]))return;var x=estHist1(it,e[0]);if(x&&(!best||String(x.d)>String(best.d))){best=x;best.gear=e[0].no}});
+ if(best){best.sure=false;best.why=['ราคาจากเฟืองสเปกเดียวกัน '+best.gear+' ดูรู ดุม และวัสดุก่อนใช้'].concat(best.why)}return best}
 function estHist1(it,d){if(!d)return null;var k=libKey(d.no),H=[];
  J.forEach(function(j){if(j.st==='pricing'||j.st==='lost')return;j.items.forEach(function(x){if(x!==it&&libKey(x.n)===k&&+x.p>0)H.push([j.ivdate||j.qdate||j.recv||'',j.po||'',+x.q||1,+x.p])})});
  (d.h||[]).forEach(function(e){if(e&&e.length>=5&&!(e[5]==='ai')){var p=+e[7]>0?+e[7]:+e[4];if(p>0)H.push([e[0]||'',e[2]||'',+e[3]||1,p])}});
@@ -3705,7 +3718,7 @@ function estEditHtml(it,k){var r=it.est,c=estCalc(r,it.q),s=function(f,o,v){retu
    +(fill?'<button class="btn p" id="estfill">เติมราคาร่าง '+fill+' ช่องที่ว่าง (ไม่รวมสีแดง)</button>':'')+'<button class="btn" id="estcfg">'+(ESTV.cfg?'ปิดอัตรา':'ปรับอัตรา')+'</button></div>'
    +(done?'<div class="mute" style="margin-top:6px">'+EST_COL.map(function(x,n){return '<span class="pill" style="background:'+x[0]+'">'+x[1]+' '+cnt[n]+'</span>'}).join(' ')+' · เป็นราคาร่างจากสูตร ต้องตรวจก่อนยืนยัน</div>':'')+(ESTV.cfg?estCfgHtml():'')+'</div>');
   j.items.forEach(function(it,k){var row=document.querySelector('.prow[data-k="'+k+'"]');var a=A[k];if(!row||!a)return;var td=row.children[4];if(a.h)row.querySelectorAll('[data-use]').forEach(function(b){var t=b.closest('.hint');if(t)t.remove()});
-   td.insertAdjacentHTML('beforeend','<div style="margin-top:4px;padding:3px 6px;border-radius:6px;font-size:13px;white-space:nowrap;background:'+EST_COL[a.s.lv][0]+'">'+(a.h?(a.h.rev?'ราคารุ่นอื่น':'ราคาเดิม'):'ร่าง')+' <b>'+(a.p!=null?fmtN(a.p):'–')+'</b>'+(a.p!=null?' <button class="btn" data-eu="'+k+'" style="padding:0 8px;font-size:12px">ใช้</button>':'')+(it.est?' <button class="btn" data-eo="'+k+'" style="padding:0 8px;font-size:12px">ที่มา</button>':'')+(a.h?'<div class="mute" style="font-size:12px">ก่อนส่วนลด · '+esc(String(a.h.d).split('-').reverse().join('/'))+(a.h.po?' PO '+esc(a.h.po):'')+(a.c?' · สูตรได้ '+fmtN(a.c.p):'')+'</div>':'')+'</div>');
+   td.insertAdjacentHTML('beforeend','<div style="margin-top:4px;padding:3px 6px;border-radius:6px;font-size:13px;white-space:nowrap;background:'+EST_COL[a.s.lv][0]+'">'+(a.h?(a.h.gear?'เฟืองสเปกเดียวกัน':a.h.rev?'ราคารุ่นอื่น':'ราคาเดิม'):'ร่าง')+' <b>'+(a.p!=null?fmtN(a.p):'–')+'</b>'+(a.p!=null?' <button class="btn" data-eu="'+k+'" style="padding:0 8px;font-size:12px">ใช้</button>':'')+(it.est?' <button class="btn" data-eo="'+k+'" style="padding:0 8px;font-size:12px">ที่มา</button>':'')+(a.h?'<div class="mute" style="font-size:12px">ก่อนส่วนลด · '+esc(String(a.h.d).split('-').reverse().join('/'))+(a.h.po?' PO '+esc(a.h.po):'')+(a.c?' · สูตรได้ '+fmtN(a.c.p):'')+'</div>':'')+'</div>');
    if(a.s.why.length)row.children[1].insertAdjacentHTML('beforeend','<div style="font-size:12px;color:var(--mute)">'+esc(a.s.why.join(' · '))+'</div>');
    if(it.est&&ESTV.open===j.id+'|'+k)row.insertAdjacentHTML('afterend',estEditHtml(it,k))});
   function on(id,f){var e=document.getElementById(id);if(e)e.onclick=f}function again(){var y=window.scrollY;priceDetail(j);window.scrollTo(0,y)}
