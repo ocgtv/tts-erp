@@ -1063,12 +1063,12 @@ function pType(d){return pHol(d)?'PH':new Date(d+'T00:00:00Z').getUTCDay()===PAY
 function pDates(ym){var o=[],d=new Date(ym+'-01T00:00:00Z');while(d.toISOString().slice(0,7)===ym){o.push(d.toISOString().slice(0,10));d.setUTCDate(d.getUTCDate()+1)}return o}
 function pAdj(ym,id){var a=PAY.adj[ym]=PAY.adj[ym]||{};return a[id]=a[id]||{}}
 function pCalc(e,ym){var S=PAY.set,M=+e.mon||0,w=M?M/30:e.wage,h=w/S.hrs,L={reg:0,hol:0,wh:0,ot1:0,ot3:0},c={dW:0,dPaid:0,dA:0,dL:0,dS:0,dQ:0,dH:0,dWH:0,otN:0,otH:0,unrec:0};
- pDates(ym).forEach(function(d){if(d<e.start)return;var t=pType(d),r=(PAY.att[d]||{})[e.id],s=r&&r.s,ot=r&&+r.ot||0;
-  if(M){if(t==='N'){if(s==='W')c.dW++;else if(s==='S')c.dS++;else if(s==='Q')c.dQ++;else if(s==='A'){c.dA++;L.reg-=w}else if(s==='L'){c.dL++;L.reg-=w}else if(d<=ZT)c.unrec++;if(s==='W'&&ot){L.ot1+=ot*h*S.ot;c.otN+=ot}}
-   else if(s==='W'){L.wh+=w*(S.hol-1);c.dWH++;if(ot){L.ot3+=ot*h*S.oth;c.otH+=ot}}else if(t==='PH')c.dH++;return}
-  if(t==='N'){if(s==='W'){L.reg+=w;c.dW++}else if(s==='S'){L.reg+=w;c.dS++}else if(s==='Q'){L.reg+=w;c.dQ++}else if(s==='A')c.dA++;else if(s==='L')c.dL++;else if(d<=ZT)c.unrec++;
+ pDates(ym).forEach(function(d){if(d<e.start)return;var t=pType(d),r=(PAY.att[d]||{})[e.id],s=r&&r.s,ot=r&&+r.ot||0,f=s==='W'&&r.hd?.5:1;
+  if(M){if(t==='N'){if(s==='W'){c.dW+=f;if(f<1)L.reg-=w*(1-f)}else if(s==='S')c.dS++;else if(s==='Q')c.dQ++;else if(s==='A'){c.dA++;L.reg-=w}else if(s==='L'){c.dL++;L.reg-=w}else if(d<=ZT)c.unrec++;if(s==='W'&&ot){L.ot1+=ot*h*S.ot;c.otN+=ot}}
+   else if(s==='W'){L.wh+=w*(S.hol-1)*f;c.dWH+=f;if(ot){L.ot3+=ot*h*S.oth;c.otH+=ot}}else if(t==='PH')c.dH++;return}
+  if(t==='N'){if(s==='W'){L.reg+=w*f;c.dW+=f}else if(s==='S'){L.reg+=w;c.dS++}else if(s==='Q'){L.reg+=w;c.dQ++}else if(s==='A')c.dA++;else if(s==='L')c.dL++;else if(d<=ZT)c.unrec++;
    if(s==='W'&&ot){L.ot1+=ot*h*S.ot;c.otN+=ot}}
-  else{if(s==='W'){L.wh+=w*S.hol;c.dWH++;if(ot){L.ot3+=ot*h*S.oth;c.otH+=ot}}
+  else{if(s==='W'){L.wh+=w*S.hol*f;c.dWH+=f;if(ot){L.ot3+=ot*h*S.oth;c.otH+=ot}}
    else{if(t==='PH'){L.hol+=w;c.dH++}else if(S.wkoff){L.hol+=w}}}});
  if(M){var n=pDates(ym).filter(function(d){return d>=e.start}).length;L.reg+=M*n/pDates(ym).length;L.reg=Math.max(0,L.reg)}
  var wk=0;if(e.bonus&&S.wk){var d0=new Date(ym+'-01T00:00:00Z');pDates(ym).forEach(function(d){if(new Date(d+'T00:00:00Z').getUTCDay()!==(PAY.set.rest+6)%7)return;var ok=true,any=false;
@@ -1096,7 +1096,7 @@ function pAttPage(){var t=pType(PD),emps=PAY.emps.filter(function(e){return e.on
  var done=emps.filter(function(e){return rec[e.id]&&rec[e.id].s}).length;
  h+='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><span class="pill '+(done===emps.length?'green':'amber')+'">ลงแล้ว '+done+' / '+emps.length+' คน</span><span style="flex:1"></span>'+(t==='N'?'<button class="btn" id="pw">ทุกคนมาทำงาน</button>':'<button class="btn" id="ph">ทุกคนหยุด</button>')+'</div>';
  h+='<div class="card"><div class="tw"><table><thead><tr><th>พนักงาน</th><th>สถานะ</th><th class="r">OT (ชม.)</th></tr></thead><tbody>';
- emps.forEach(function(e){var r=rec[e.id]||{};h+='<tr><td><b>'+esc(e.name)+'</b>'+(e.nick?' ('+esc(e.nick)+')':'')+' <span class="mute">'+esc(e.pos)+'</span>'+(r.t?'<div class="mute" style="font-size:12px">บัตรตอก '+PCT.map(function(p){return r.t[p[0]]}).filter(Boolean).join(' · ')+'</div>':'')+'</td><td><div class="chips" style="margin:0">'+opts.map(function(o){return '<button class="chip'+(r.s===o?' on':'')+'" data-pe="'+e.id+'" data-s="'+o+'">'+PST[o][0]+'</button>'}).join('')+'</div></td><td class="r">'+(r.s==='W'?'<input class="in" style="width:70px" inputmode="decimal" data-po="'+e.id+'" value="'+(r.ot||'')+'" placeholder="0">':'<span class="mute">–</span>')+'</td></tr>'});
+ emps.forEach(function(e){var r=rec[e.id]||{};h+='<tr><td><b>'+esc(e.name)+'</b>'+(e.nick?' ('+esc(e.nick)+')':'')+' <span class="mute">'+esc(e.pos)+'</span>'+(r.t?'<div class="mute" style="font-size:12px">บัตรตอก '+PCT.map(function(p){return r.t[p[0]]}).filter(Boolean).join(' · ')+'</div>':'')+'</td><td><div class="chips" style="margin:0">'+opts.map(function(o){return '<button class="chip'+(r.s===o?' on':'')+'" data-pe="'+e.id+'" data-s="'+o+'">'+PST[o][0]+'</button>'}).join('')+'</div></td><td class="r">'+(r.s==='W'?'<label class="mute" style="margin-right:8px;white-space:nowrap"><input type="checkbox" data-phd="'+e.id+'"'+(r.hd?' checked':'')+'> ครึ่งวัน</label><input class="in" style="width:70px" inputmode="decimal" data-po="'+e.id+'" value="'+(r.ot||'')+'" placeholder="0">':'<span class="mute">–</span>')+'</td></tr>'});
  h+='</tbody></table></div></div>';
  var ym=PD.slice(0,7);h+='<div class="mute" style="margin:16px 0 6px">ภาพรวมเดือน '+zym(ym)+' (จำนวนคนที่ลงแล้ว)</div><div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:6px">'+pDates(ym).map(function(d){var ty=pType(d),n=emps.filter(function(e){var r=(PAY.att[d]||{})[e.id];return r&&r.s}).length;var cl=d===PD?'var(--pri)':'var(--line)';
   return '<button class="chip" data-pj="'+d+'" style="border-color:'+cl+';padding:6px 4px;text-align:center;'+(ty!=='N'?'background:var(--gray-bg);':'')+(d===PD?'background:var(--pri);color:#fff;':'')+'">'+(+d.slice(8))+'<div style="font-size:11px;opacity:.8">'+(n?n+'/'+emps.length:ty==='N'?(d<=ZT?'ว่าง':'–'):'หยุด')+'</div></button>'}).join('')+'</div>';
@@ -1104,46 +1104,71 @@ function pAttPage(){var t=pType(PD),emps=PAY.emps.filter(function(e){return e.on
  var go2=function(d){PD=d;pAttPage()};
  $('#pp').onclick=function(){go2(zadd(PD,-1))};$('#pn').onclick=function(){go2(zadd(PD,1))};$('#pt').onclick=function(){go2(ZT)};$('#pd').onchange=function(){if(this.value)go2(this.value)};
  document.querySelectorAll('[data-pj]').forEach(function(b){b.onclick=function(){go2(b.dataset.pj)}});
- document.querySelectorAll('[data-s]').forEach(function(b){b.onclick=function(){var r=rec[b.dataset.pe]=rec[b.dataset.pe]||{};if(r.s===b.dataset.s)delete r.s;else r.s=b.dataset.s;if(r.s!=='W')r.ot=0;var y=window.scrollY;pAttPage();window.scrollTo(0,y)}});
+ document.querySelectorAll('[data-s]').forEach(function(b){b.onclick=function(){var r=rec[b.dataset.pe]=rec[b.dataset.pe]||{};if(r.s===b.dataset.s)delete r.s;else r.s=b.dataset.s;if(r.s!=='W'){r.ot=0;delete r.hd}var y=window.scrollY;pAttPage();window.scrollTo(0,y)}});
  document.querySelectorAll('[data-po]').forEach(function(i){i.onchange=function(){rec[i.dataset.po].ot=parseFloat(i.value)||0}});
+ document.querySelectorAll('[data-phd]').forEach(function(i){i.onchange=function(){var r=rec[i.dataset.phd];if(i.checked)r.hd=1;else delete r.hd}});
  var pw=$('#pw');if(pw)pw.onclick=function(){emps.forEach(function(e){if(!(rec[e.id]&&rec[e.id].s))rec[e.id]={s:'W',ot:0}});pAttPage()};
  var ph=$('#ph');if(ph)ph.onclick=function(){emps.forEach(function(e){if(!(rec[e.id]&&rec[e.id].s))rec[e.id]={s:'H',ot:0}});pAttPage()}}
-/* ---- อ่านบัตรตอก (AI) ---- add35a: ถ่ายรูปบัตรบันทึกเวลา → AI อ่านเวลาเข้า/ออกรายวัน → ตรวจ → บันทึกลง PAY.att[d][id] (s,ot,t,src:'card') */
+/* ---- อ่านบัตรตอก (AI) ---- add35a/b: ถ่ายรูปบัตรบันทึกเวลา → AI อ่านเวลาเข้า/ออกรายวัน → ตรวจ → บันทึกลง PAY.att[d][id] (s,ot,hd,t,src:'card')
+   add35b (บัตรจริง ธ.ค.69): เวลาเขียนมือ (8.00 / 17,00) · ช่อง "ล่วงเวลา ออก" มักเป็นชั่วโมง OT ที่เขียนมือ (2.5) → เก็บไว้เทียบ OT ที่คิดจากเวลา (ผู้ใช้: เชื่อเวลา ไม่เชื่อตัวเลขที่เขียน) · ครึ่งวัน (ไม่มีเวลาเข้า หรือออกก่อน 13:00) · ยอดรวมท้ายบัตร (วัน / OT) เทียบกับที่ระบบนับ */
 var PCD={ym:null,cards:[]},PCT=[['mi','เช้า เข้า'],['mo','เช้า ออก'],['ai','บ่าย เข้า'],['ao','บ่าย ออก'],['oi','OT เข้า'],['oo','OT ออก']];
-function pcNorm(s){return String(s||'').replace(/^(นาย|นางสาว|น\.ส\.|นาง|ด\.ช\.|ด\.ญ\.|mr\.?|ms\.?|mrs\.?)\s*/i,'').replace(/[\s.\-_'"()]/g,'').toLowerCase()}
+function pcNorm(s){return String(s||'').replace(/^(นาย|นางสาว|น\.ส\.|นาง|ด\.ช\.|ด\.ญ\.|mr\.?|ms\.?|mrs\.?)\s*/i,'').replace(/[\s.\-_'"()*]/g,'').toLowerCase()}
+function pcLev(a,b){if(Math.abs(a.length-b.length)>1)return 9;var p=[],i,j;for(j=0;j<=b.length;j++)p[j]=j;for(i=1;i<=a.length;i++){var q=[i];for(j=1;j<=b.length;j++)q[j]=Math.min(p[j]+1,q[j-1]+1,p[j-1]+(a[i-1]===b[j-1]?0:1));p=q}return p[b.length]}
 function pcMatch(nm){var n=pcNorm(nm);if(!n)return '';var em=PAY.emps.filter(function(e){return e.on}),f=function(t){return em.filter(t)[0]};
  var e=f(function(e){return e.nick&&pcNorm(e.nick)===n})||f(function(e){return pcNorm(e.name)===n})||f(function(e){var a=pcNorm(e.name.split(/\s+/)[0]);return a&&a===n})
-  ||f(function(e){var k=pcNorm(e.nick);return k&&k.length>1&&(n.indexOf(k)>-1||k.indexOf(n)>-1)});return e?e.id:''}
-function pcTime(v){var m=String(v==null?'':v).trim().match(/^(\d{1,2})\s*[:.\s]\s*(\d{2})$/);if(!m)return '';var h=+m[1],mi=+m[2];if(h>23||mi>59)return '';return String(h).padStart(2,'0')+':'+m[2]}
+  ||f(function(e){var k=pcNorm(e.nick);return k&&k.length>1&&(n.indexOf(k)>-1||k.indexOf(n)>-1)})
+  ||(n.length>2?f(function(e){var k=pcNorm(e.nick);return k.length>2&&pcLev(k,n)<=1}):null);return e?e.id:''}
+function pcTime(v){var m=String(v==null?'':v).trim().match(/^(\d{1,2})\s*[:.,\s]\s*(\d{2})$/);if(!m)return '';var h=+m[1],mi=+m[2];if(h>23||mi>59)return '';return String(h).padStart(2,'0')+':'+m[2]}
 function pcMin(t){return t?(+t.slice(0,2))*60+(+t.slice(3)):null}
-/* OT ชม.: ปกติตอกแค่เข้า 8:00 กับออก · เลิก 17:00 พัก 17:00-17:30 · OT นับจาก 17:30 (หรือเวลาเข้า OT ถ้าตอกช้ากว่า) ถึงเวลาออกสุดท้าย ปัดลงทีละครึ่ง ชม. เช่น ออก 20:00 = 2.5 ชม. */
-function pcOt(t){var o=pcMin(t.oo||t.ao||t.mo);if(o==null)return 0;var st=pcMin(PAY.set.ots||'17:30'),i=Math.max(st,pcMin(t.oi)||0);if(o<pcMin(t.mi||'06:00'))o+=1440;return Math.max(0,Math.floor((o-i)/30)/2)}
+function pcSeq(t){return PCT.map(function(p){return t[p[0]]}).filter(Boolean)}
+function pcLast(t){var q=pcSeq(t);return q[q.length-1]}
+/* กะดึก: เวลาแรกของแถวเป็นช่วงเย็น (≥15:00) เช่น เข้า 19:00 ออกตี 4.39 ของวันถัดไป (เวลาอยู่คนละช่องกับความหมายจริงได้) */
+function pcNight(t){var q=pcSeq(t),f=pcMin(q[0]),l=pcMin(q[q.length-1]);return q.length>1&&f>=15*60&&l<f}
+/* OT ชม. (ใช้เมื่อบัตรไม่ได้เขียนชั่วโมง OT) ปัดลงทีละครึ่ง ชม. เผื่อ 5 นาที (19:58 = 2.5)
+   กะปกติ: เลิก 17:00 พัก 17:00-17:30 · OT นับจาก 17:30 (หรือเวลาเข้า OT ถ้าช้ากว่า) ถึงเวลาออกสุดท้าย
+   กะดึก: เวลาอยู่ทั้งหมด − พัก 1 ชม. − 8 ชม. (19:00→04:39 = 0.5, 20:00→05:00 = 0) */
+function pcOt(t){var q=pcSeq(t);if(q.length<2&&!t.oo&&!t.ao)return 0;var o=pcMin(q[q.length-1]),f=pcMin(q[0]);if(o==null)return 0;
+ if(pcNight(t)){if(o<f)o+=1440;return Math.max(0,Math.floor((o-f-540+5)/30)/2)}
+ var st=pcMin(PAY.set.ots||'17:30'),i=Math.max(st,pcMin(t.oi)||0);if(o<pcMin(t.mi||'06:00'))o+=1440;return Math.max(0,Math.floor((o-i+5)/30)/2)}
+/* ครึ่งวัน (กะปกติ): ตอกครั้งเดียว (เช่น มีแต่เวลาออก) หรือออกไม่เกิน 13:00 */
+function pcHalf(t){if(pcNight(t))return false;var q=pcSeq(t),l=pcMin(q[q.length-1]);return q.length<2||(l!=null&&l<=13*60)}
 function pcHas(t){return PCT.some(function(c){return t[c[0]]})}
+function pcNum(v){var x=parseFloat(String(v==null?'':v).replace(',','.'));return isFinite(x)?x:null}
 function pcImg(file){if(!/^image\//.test(file.type))return aiB64(file).then(function(d){return{mime:file.type||'application/pdf',data:d}});
  return new Promise(function(ok,no){var u=URL.createObjectURL(file),im=new Image();im.onload=function(){var s=Math.min(1,2400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok({mime:'image/jpeg',data:c.toDataURL('image/jpeg',.9).split(',')[1]})};im.onerror=function(){URL.revokeObjectURL(u);no(new Error('เปิดรูปไม่ได้'))};im.src=u})}
+/* ผล AI 1 บัตร → รายการวัน */
+function pcCard(c,fn){var d={};(c.days||[]).forEach(function(x){var n=+x.day;if(!(n>=1&&n<=31))return;var t={};PCT.forEach(function(p){var v=pcTime(x[p[0]]);if(v)t[p[0]]=v});
+  var oh=pcNum(x.ot_h);if(!pcHas(t))return;if(!(oh>=0&&oh<=12))oh=null;
+  /* OT คิดจากเวลาเป็นหลัก (ผู้ใช้: ชั่วโมงที่เขียนในบัตรอาจผิด) · ใช้ค่าที่เขียนเฉพาะเมื่อไม่มีเวลาออกให้คิด · ไม่ตรงกันให้เตือน */
+  var co=pcOt(t),noOut=pcSeq(t).length<2;d[n]={t:t,ot:noOut&&oh!=null?oh:co,wh:oh,hd:pcHalf(t),note:x.note||'',on:true}});
+ return{fn:fn,nm:c.name||'',eid:pcMatch(c.name),side:c.side,conf:c.confidence,cm:c.month,cy:c.year,td:pcNum(c.total_days),to:pcNum(c.total_ot),days:d}}
 function pcRead(files){var ym=PCD.ym;Array.prototype.forEach.call(files,function(f){var g={fn:f.name,busy:true};PCD.cards.push(g);
  pcImg(f).then(function(file){return aiCall('timecard_read',{file:file,context:'บัตรของเดือน '+zym(ym)+' (ค.ศ. '+ym+')'})}).then(function(r){
   var cs=(r&&r.cards)||[];PCD.cards.splice(PCD.cards.indexOf(g),1);if(!cs.length){g.busy=false;g.err='AI ไม่พบบัตรในรูปนี้';PCD.cards.push(g)}
-  cs.forEach(function(c,k){var d={};(c.days||[]).forEach(function(x){var n=+x.day;if(!(n>=1&&n<=31))return;var t={};PCT.forEach(function(p){var v=pcTime(x[p[0]]);if(v)t[p[0]]=v});if(pcHas(t))d[n]={t:t,ot:pcOt(t),on:true}});
-   PCD.cards.push({fn:f.name+(cs.length>1?' #'+(k+1):''),nm:c.name||'',eid:pcMatch(c.name),side:c.side,conf:c.confidence,days:d})})
+  cs.forEach(function(c,k){PCD.cards.push(pcCard(c,f.name+(cs.length>1?' #'+(k+1):'')))})
  }).catch(function(e){g.busy=false;g.err=String(e.message||e)}).then(function(){if(page==='pcard')pCardPage()})});pCardPage()}
+/* รวมวัน/OT ของคนนี้จากทุกบัตรที่อ่าน (หน้า+หลัง) เทียบกับยอดที่เขียนท้ายบัตร */
+function pcSum(eid){var s={d:0,o:0,td:null,to:null};PCD.cards.forEach(function(c){if(c.busy||c.err||c.eid!==eid)return;if(c.td!=null)s.td=c.td;if(c.to!=null)s.to=c.to;
+ Object.keys(c.days).forEach(function(k){var r=c.days[k];if(!r.on)return;s.d+=r.hd?.5:1;s.o+=+r.ot||0})});return s}
 function pCardPage(){if(!PCD.ym)PCD.ym=ZT.slice(8)<'10'?zadd(ZT.slice(0,7)+'-01',-1).slice(0,7):ZT.slice(0,7);var ym=PCD.ym,emps=PAY.emps.filter(function(e){return e.on});
  var h='<div class="top"><div><h1>อ่านบัตรตอก</h1><p class="sub">ถ่ายรูปบัตรบันทึกเวลา (ด้านหน้า 1-15 / ด้านหลัง 16-31) · AI อ่านเวลาเข้า-ออก · ตรวจแล้วกดบันทึก</p></div><div style="display:flex;gap:8px;align-items:center"><span class="mute">บัตรเดือน</span><select class="tx" id="pcm" style="width:auto">'+pMonths().concat([ZT.slice(0,7)]).filter(function(m,i,a){return a.indexOf(m)===i}).sort().reverse().map(function(m){return '<option value="'+m+'"'+(m===ym?' selected':'')+'>'+zym(m)+'</option>'}).join('')+'</select></div></div>';
  var nn=emps.filter(function(e){return !e.nick}).length;
  if(nn)h+='<div class="note" style="margin-bottom:12px">ยังไม่ได้ใส่ชื่อเล่น '+nn+' คน · AI จับคู่บัตรกับพนักงานจากชื่อเล่น ใส่ได้ที่หน้า <a href="#" id="pcge">พนักงาน</a> (ช่อง “ชื่อเล่น”) · ถ้าไม่ตรงเลือกคนเองได้</div>';
- h+='<div class="card" style="padding:14px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label class="btn p" style="cursor:pointer">📷 ถ่าย/เลือกรูปบัตร<input type="file" id="pcf" accept="image/*,.pdf" multiple style="display:none"></label><span class="mute">เลือกได้หลายรูปพร้อมกัน · ถ่ายให้เห็นทั้งบัตร ตรงๆ ไม่เอียง</span>'+(PCD.cards.length?'<span style="flex:1"></span><button class="btn" id="pcx">ล้างทั้งหมด</button>':'')+'</div>';
+ h+='<div class="card" style="padding:14px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label class="btn p" style="cursor:pointer">📷 ถ่าย/เลือกรูปบัตร<input type="file" id="pcf" accept="image/*,.pdf" multiple style="display:none"></label><span class="mute">เลือกได้หลายรูปพร้อมกัน (หน้า+หลัง) · ถ่ายให้เห็นทั้งบัตร ตรงๆ ไม่เอียง</span>'+(PCD.cards.length?'<span style="flex:1"></span><button class="btn" id="pcx">ล้างทั้งหมด</button>':'')+'</div>';
  var ok=0;
  PCD.cards.forEach(function(c,ci){h+='<div class="card" style="padding:14px;margin-bottom:14px">';
   if(c.busy){h+='<b>'+esc(c.fn)+'</b> <span class="mute">AI กำลังอ่าน…</span></div>';return}
   if(c.err){h+='<b>'+esc(c.fn)+'</b> <span class="pill red">อ่านไม่ได้</span> <span class="mute">'+esc(c.err)+'</span> <button class="btn" data-pcd="'+ci+'">ลบ</button></div>';return}
-  var ds=Object.keys(c.days).map(Number).sort(function(a,b){return a-b}),e=PAY.emps.filter(function(x){return x.id===c.eid})[0];
-  h+='<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><b>ชื่อบนบัตร: '+esc(c.nm||'(อ่านไม่ออก)')+'</b><span>→</span><select class="tx" data-pce="'+ci+'" style="width:auto"><option value="">— เลือกพนักงาน —</option>'+emps.map(function(x){return '<option value="'+x.id+'"'+(x.id===c.eid?' selected':'')+'>'+esc(x.name)+(x.nick?' ('+esc(x.nick)+')':'')+'</option>'}).join('')+'</select>'+(c.eid?'':'<span class="pill amber">ยังไม่ได้เลือกคน</span>')+'<span class="mute">'+esc(c.fn)+' · '+ds.length+' วัน'+(c.conf!=null&&c.conf<80?' · <span style="color:var(--red)">AI ไม่ค่อยแน่ใจ ตรวจดีๆ</span>':'')+'</span><span style="flex:1"></span><button class="btn" data-pcd="'+ci+'">ลบบัตรนี้</button></div>';
+  var ds=Object.keys(c.days).map(Number).sort(function(a,b){return a-b}),e=PAY.emps.filter(function(x){return x.id===c.eid})[0],cmY=c.cm&&c.cy?(+c.cy>2400?+c.cy-543:+c.cy<100?+c.cy+1957:+c.cy)+'-'+String(c.cm).padStart(2,'0'):'';
+  h+='<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><b>ชื่อบนบัตร: '+esc(c.nm||'(อ่านไม่ออก)')+'</b><span>→</span><select class="tx" data-pce="'+ci+'" style="width:auto"><option value="">— เลือกพนักงาน —</option>'+emps.map(function(x){return '<option value="'+x.id+'"'+(x.id===c.eid?' selected':'')+'>'+esc(x.name)+(x.nick?' ('+esc(x.nick)+')':'')+'</option>'}).join('')+'</select>'+(c.eid?'':'<span class="pill amber">ยังไม่ได้เลือกคน</span>')+(cmY&&cmY!==ym?'<span class="pill amber">บัตรเขียนเดือน '+zym(cmY)+'</span>':'')+'<span class="mute">'+esc(c.fn)+' · '+ds.length+' วัน'+(c.conf!=null&&c.conf<80?' · <span style="color:var(--red)">AI ไม่ค่อยแน่ใจ ตรวจดีๆ</span>':'')+'</span><span style="flex:1"></span><button class="btn" data-pcd="'+ci+'">ลบบัตรนี้</button></div>';
+  if(c.eid&&(c.td!=null||c.to!=null)){var s=pcSum(c.eid),okd=s.td==null||Math.abs(s.td-s.d)<.01,oko=s.to==null||Math.abs(s.to-s.o)<.01;
+   h+='<div style="margin-bottom:8px"><span class="pill '+(okd&&oko?'green':'amber')+'">ท้ายบัตรเขียน'+(s.td!=null?' '+s.td+' วัน':'')+(s.to!=null?' · OT '+s.to+' ชม.':'')+' · ระบบนับ (หน้า+หลัง) '+s.d+' วัน · OT '+s.o+' ชม.'+(okd&&oko?' ตรงกัน':' ไม่ตรง ตรวจด้วย')+'</span></div>'}
   if(!ds.length){h+='<div class="mute">ไม่พบเวลาในบัตรนี้</div></div>';return}
-  h+='<div class="tw"><table><thead><tr><th>ใช้</th><th>วันที่</th>'+PCT.map(function(p){return '<th>'+p[1]+'</th>'}).join('')+'<th class="r">OT ชม.</th><th>ที่ลงไว้เดิม</th></tr></thead><tbody>';
+  h+='<div class="tw"><table><thead><tr><th>ใช้</th><th>วันที่</th>'+PCT.map(function(p){return '<th>'+p[1]+'</th>'}).join('')+'<th class="r">OT ชม.</th><th>ครึ่งวัน</th><th>ที่ลงไว้เดิม</th></tr></thead><tbody>';
   ds.forEach(function(n){var r=c.days[n],d=ym+'-'+String(n).padStart(2,'0'),bad=pDates(ym).indexOf(d)<0,old=e&&(PAY.att[d]||{})[e.id],ty=bad?'':pType(d);if(r.on&&!bad&&c.eid)ok++;
-   h+='<tr'+(bad?' style="opacity:.5"':'')+'><td><input type="checkbox" data-pcu="'+ci+'|'+n+'"'+(r.on&&!bad?' checked':'')+(bad?' disabled':'')+'></td><td style="white-space:nowrap">'+n+(ty&&ty!=='N'?' <span class="pill gray">'+(ty==='PH'?'นักขัตฯ':'วันหยุด')+'</span>':'')+'</td>'+PCT.map(function(p){return '<td><input class="tx" style="width:64px" data-pct="'+ci+'|'+n+'|'+p[0]+'" value="'+(r.t[p[0]]||'')+'" placeholder="–"></td>'}).join('')+'<td class="r"><input class="in" style="width:56px" inputmode="decimal" data-pco="'+ci+'|'+n+'" value="'+(r.ot||'')+'" placeholder="0"></td><td class="mute">'+(old&&old.s?PST[old.s][0]+(old.ot?' OT '+old.ot:''):'–')+'</td></tr>'});
+   h+='<tr'+(bad?' style="opacity:.5"':r.hd?' style="background:var(--amber-bg)"':'')+'><td><input type="checkbox" data-pcu="'+ci+'|'+n+'"'+(r.on&&!bad?' checked':'')+(bad?' disabled':'')+'></td><td style="white-space:nowrap">'+n+(ty&&ty!=='N'?' <span class="pill gray">'+(ty==='PH'?'นักขัตฯ':'วันหยุด')+'</span>':'')+(pcNight(r.t)?' <span class="pill blue">กะดึก</span>':'')+(r.note?'<div class="mute" style="font-size:12px;max-width:140px">'+esc(r.note)+'</div>':'')+'</td>'+PCT.map(function(p){return '<td><input class="tx" style="width:64px" data-pct="'+ci+'|'+n+'|'+p[0]+'" value="'+(r.t[p[0]]||'')+'" placeholder="–"></td>'}).join('')+'<td class="r"><input class="in" style="width:56px" inputmode="decimal" data-pco="'+ci+'|'+n+'" value="'+(r.ot||'')+'" placeholder="0">'+(r.wh!=null&&Math.abs(r.wh-(+r.ot||0))>.01?'<div style="font-size:11px;color:var(--red);white-space:nowrap">บัตรเขียน '+r.wh+'</div>':'')+'</td><td><input type="checkbox" data-pch="'+ci+'|'+n+'"'+(r.hd?' checked':'')+'></td><td class="mute">'+(old&&old.s?PST[old.s][0]+(old.hd?' ครึ่งวัน':'')+(old.ot?' OT '+old.ot:''):'–')+'</td></tr>'});
   h+='</tbody></table></div></div>'});
- if(PCD.cards.some(function(c){return !c.busy&&!c.err}))h+='<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn p" id="pcs"'+(ok?'':' disabled')+'>บันทึกลงเวลา '+ok+' วัน</button><span class="mute">วันที่ติ๊กจะลงเป็น “ทำงาน” พร้อม OT และเวลาตามบัตร (ทับของเดิม) · วันที่ไม่มีเวลาในบัตรไม่แตะ ให้ไปลงขาด/ลาเองที่หน้าลงเวลารายวัน</span></div>';
+ if(PCD.cards.some(function(c){return !c.busy&&!c.err}))h+='<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><button class="btn p" id="pcs"'+(ok?'':' disabled')+'>บันทึกลงเวลา '+ok+' วัน</button><span class="mute">วันที่ติ๊กจะลงเป็น “ทำงาน” (หรือครึ่งวัน) พร้อม OT และเวลาตามบัตร (ทับของเดิม) · วันที่ไม่มีเวลาในบัตรไม่แตะ ให้ไปลงขาด/ลาเองที่หน้าลงเวลารายวัน</span></div>';
  $('#v').innerHTML=h;
  var re=function(){var y=window.scrollY;pCardPage();window.scrollTo(0,y)},at=function(s){var a=s.split('|');return [PCD.cards[+a[0]],+a[1],a[2]]};
  $('#pcm').onchange=function(){PCD.ym=this.value;re()};
@@ -1151,12 +1176,15 @@ function pCardPage(){if(!PCD.ym)PCD.ym=ZT.slice(8)<'10'?zadd(ZT.slice(0,7)+'-01'
  $('#pcf').onchange=function(){if(this.files.length)pcRead(this.files)};
  var x=$('#pcx');if(x)x.onclick=function(){PCD.cards=[];re()};
  document.querySelectorAll('[data-pcd]').forEach(function(b){b.onclick=function(){PCD.cards.splice(+b.dataset.pcd,1);re()}});
- document.querySelectorAll('[data-pce]').forEach(function(s){s.onchange=function(){PCD.cards[+s.dataset.pce].eid=s.value;re()}});
+ document.querySelectorAll('[data-pce]').forEach(function(s){s.onchange=function(){var c=PCD.cards[+s.dataset.pce];c.eid=s.value;
+  /* จำชื่อบนบัตรเป็นชื่อเล่นให้ ถ้าคนนี้ยังไม่มีชื่อเล่น */
+  var e=PAY.emps.filter(function(x){return x.id===s.value})[0];if(e&&!e.nick&&c.nm)e.nick=c.nm.replace(/^[*\s]+/,'').trim();re()}});
  document.querySelectorAll('[data-pcu]').forEach(function(i){i.onchange=function(){var a=at(i.dataset.pcu);a[0].days[a[1]].on=i.checked;re()}});
- document.querySelectorAll('[data-pct]').forEach(function(i){i.onchange=function(){var a=at(i.dataset.pct),r=a[0].days[a[1]],v=pcTime(i.value);if(v)r.t[a[2]]=v;else delete r.t[a[2]];i.value=v;{r.ot=pcOt(r.t);re()}}});
- document.querySelectorAll('[data-pco]').forEach(function(i){i.onchange=function(){var a=at(i.dataset.pco);a[0].days[a[1]].ot=parseFloat(i.value)||0}});
+ document.querySelectorAll('[data-pch]').forEach(function(i){i.onchange=function(){var a=at(i.dataset.pch);a[0].days[a[1]].hd=i.checked;re()}});
+ document.querySelectorAll('[data-pct]').forEach(function(i){i.onchange=function(){var a=at(i.dataset.pct),r=a[0].days[a[1]],v=pcTime(i.value);if(v)r.t[a[2]]=v;else delete r.t[a[2]];i.value=v;if(!r.man)r.ot=pcOt(r.t);re()}});
+ document.querySelectorAll('[data-pco]').forEach(function(i){i.onchange=function(){var a=at(i.dataset.pco),r=a[0].days[a[1]];r.ot=parseFloat(i.value)||0;r.man=true;re()}});
  var sv=$('#pcs');if(sv)sv.onclick=function(){var n=0,dn=[];PCD.cards.forEach(function(c){if(c.busy||c.err||!c.eid)return;Object.keys(c.days).forEach(function(k){var r=c.days[k],d=ym+'-'+String(+k).padStart(2,'0');if(!r.on||pDates(ym).indexOf(d)<0)return;
-   (PAY.att[d]=PAY.att[d]||{})[c.eid]={s:'W',ot:+r.ot||0,t:Object.assign({},r.t),src:'card'};n++});dn.push(c)});
+   var o={s:'W',ot:+r.ot||0,t:Object.assign({},r.t),src:'card'};if(r.hd)o.hd=1;(PAY.att[d]=PAY.att[d]||{})[c.eid]=o;n++});dn.push(c)});
   PCD.cards=PCD.cards.filter(function(c){return dn.indexOf(c)<0});stSave();toast('บันทึกลงเวลาแล้ว '+n+' วัน');re()}}
 /* ---- คิดเงินเดือน ---- */
 function pMonths(){var o=[],y=2026,m=11;for(var i=0;i<8;i++){o.push(y+'-'+String(m+1).padStart(2,'0'));m--;if(m<0){m=11;y--}}return o}
