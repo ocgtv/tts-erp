@@ -1129,11 +1129,15 @@ function pcNight(t){var q=pcSeq(t),f=pcMin(q[0]),l=pcMin(q[q.length-1]);return q
 /* OT ชม. (ใช้เมื่อบัตรไม่ได้เขียนชั่วโมง OT) ปัดลงทีละครึ่ง ชม. เผื่อ 6 นาที (19:54 = 2.5)
    กะปกติ: เลิก 17:00 พัก 17:00-17:30 · OT นับจาก 17:30 (หรือเวลาเข้า OT ถ้าช้ากว่า) ถึงเวลาออกสุดท้าย
    กะดึก: เวลาอยู่ทั้งหมด − พัก 1 ชม. − 8 ชม. (19:00→04:39 = 0.5, 20:00→05:00 = 0) */
-function pcOt(t){var q=pcSeq(t);if(q.length<2&&!t.oo&&!t.ao)return 0;var o=pcMin(q[q.length-1]),f=pcMin(q[0]);if(o==null)return 0;
- if(pcNight(t)){if(o<f)o+=1440;return Math.max(0,Math.floor((o-f-540+6)/30)/2)}
- var st=pcMin(PAY.set.ots||'17:30'),i=Math.max(st,pcMin(t.oi)||0);if(o<pcMin(t.mi||'06:00'))o+=1440;return Math.max(0,Math.floor((o-i+6)/30)/2)}
-/* ครึ่งวัน (กะปกติ): ตอกครั้งเดียว (เช่น มีแต่เวลาออก) หรือออกไม่เกิน 13:00 */
-function pcHalf(t){if(pcNight(t))return false;var q=pcSeq(t),l=pcMin(q[q.length-1]);return q.length<2||(l!=null&&l<=13*60)}
+function pcEnd(t){var q=pcSeq(t).map(pcMin),f=q[0];return q.reduce(function(m,x){return Math.max(m,x<f?x+1440:x)},f)}
+function pcOt(t){var q=pcSeq(t);if(q.length<2)return 0;var f=pcMin(q[0]),o=pcEnd(t),st=pcMin(PAY.set.ots||'17:30'),hf=function(m){return Math.max(0,Math.floor((m+6)/30)/2)};
+ if(pcNight(t))return hf(o-f-540);
+ var e1=pcMin(t.ao||t.mo),oi=pcMin(t.oi);
+ /* กะเย็นแยก (โอม): ออกงานแล้วกลับมาเข้า OT ใหม่ เช่น ออก 18:00 แล้ว 22:30-01:40 → OT = (ออก−17:30) + (OT ออก−OT เข้า) */
+ if(t.oi&&t.oo&&e1!=null&&oi>e1+30){var o2=pcMin(t.oo);if(o2<oi)o2+=1440;return hf(e1-st)+hf(o2-oi)}
+ return hf(o-Math.max(st,oi||0))}
+/* ครึ่งวัน (กะปกติ): ตอกครั้งเดียว (เช่น มีแต่เวลาออก) หรือเลิกงานช่วงปกติไม่เกิน 13:00 */
+function pcHalf(t){if(pcNight(t))return false;var q=pcSeq(t),e=pcMin(t.ao||t.ai||t.mo||t.oo);return q.length<2||(e!=null&&e<=13*60)}
 function pcHas(t){return PCT.some(function(c){return t[c[0]]})}
 function pcNum(v){var x=parseFloat(String(v==null?'':v).replace(',','.'));return isFinite(x)?x:null}
 function pcImg(file){if(!/^image\//.test(file.type))return aiB64(file).then(function(d){return{mime:file.type||'application/pdf',data:d}});
