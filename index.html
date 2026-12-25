@@ -1126,11 +1126,11 @@ function pcSeq(t){return PCT.map(function(p){return t[p[0]]}).filter(Boolean)}
 function pcLast(t){var q=pcSeq(t);return q[q.length-1]}
 /* กะดึก: เวลาแรกของแถวเป็นช่วงเย็น (≥15:00) เช่น เข้า 19:00 ออกตี 4.39 ของวันถัดไป (เวลาอยู่คนละช่องกับความหมายจริงได้) */
 function pcNight(t){var q=pcSeq(t),f=pcMin(q[0]),l=pcMin(q[q.length-1]);return q.length>1&&f>=15*60&&l<f}
-/* OT ชม. (ใช้เมื่อบัตรไม่ได้เขียนชั่วโมง OT) ปัดลงทีละครึ่ง ชม. เผื่อ 6 นาที (19:54 = 2.5)
+/* OT ชม. (ใช้เมื่อบัตรไม่ได้เขียนชั่วโมง OT) ปัดลงทีละครึ่ง ชม. แต่ถ้าขาดไม่เกิน 10 นาทีปัดขึ้น (ผู้ใช้ 25 ธ.ค.: 19:50 = 2.5, 18:19 = 0.5)
    กะปกติ: เลิก 17:00 พัก 17:00-17:30 · OT นับจาก 17:30 (หรือเวลาเข้า OT ถ้าช้ากว่า) ถึงเวลาออกสุดท้าย
    กะดึก: เวลาอยู่ทั้งหมด − พัก 1 ชม. − 8 ชม. (19:00→04:39 = 0.5, 20:00→05:00 = 0) */
 function pcEnd(t){var q=pcSeq(t).map(pcMin),f=q[0];return q.reduce(function(m,x){return Math.max(m,x<f?x+1440:x)},f)}
-function pcOt(t){var q=pcSeq(t);if(q.length<2)return 0;var f=pcMin(q[0]),o=pcEnd(t),st=pcMin(PAY.set.ots||'17:30'),hf=function(m){return Math.max(0,Math.floor((m+6)/30)/2)};
+function pcOt(t){var q=pcSeq(t);if(q.length<2)return 0;var f=pcMin(q[0]),o=pcEnd(t),st=pcMin(PAY.set.ots||'17:30'),hf=function(m){return Math.max(0,Math.floor((m+10)/30)/2)};
  if(pcNight(t))return hf(o-f-540);
  var e1=pcMin(t.ao||t.mo),oi=pcMin(t.oi);
  /* กะเย็นแยก (โอม): ออกงานแล้วกลับมาเข้า OT ใหม่ เช่น ออก 18:00 แล้ว 22:30-01:40 → OT = (ออก−17:30) + (OT ออก−OT เข้า) */
