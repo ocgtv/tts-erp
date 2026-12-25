@@ -1061,7 +1061,8 @@ var PST={W:['ทำงาน','pri'],A:['ขาดไม่บอก',''],L:['�
 function pHol(d){return PAY.set.hols.split(/\s+/).indexOf(d)>-1}
 /* add36b: วันหยุดประจำสัปดาห์รายคน e.rest (0=อา. … 6=ส.) ไม่ตั้ง = ตามตั้งค่า (จันทร์) · ผู้ใช้ 25 ธ.ค.: โอมหยุดวันอาทิตย์ */
 function pRest(e){return e&&e.rest!=null&&e.rest!==''?+e.rest:PAY.set.rest}
-function pType(d,e){return pHol(d)?'PH':new Date(d+'T00:00:00Z').getUTCDay()===pRest(e)?'WH':'N'}
+/* add37e: วันหยุดประจำสัปดาห์มาก่อนวันหยุดบริษัท — ช่วงปิดร้าน เฉพาะวันที่ปกติเป็นวันทำงานเท่านั้นที่ได้ค่าแรง (ผู้ใช้ 25 ธ.ค.) */
+function pType(d,e){return new Date(d+'T00:00:00Z').getUTCDay()===pRest(e)?'WH':pHol(d)?'PH':'N'}
 function pDates(ym){var o=[],d=new Date(ym+'-01T00:00:00Z');while(d.toISOString().slice(0,7)===ym){o.push(d.toISOString().slice(0,10));d.setUTCDate(d.getUTCDate()+1)}return o}
 /* add37a: สิทธิ์ลาตามใบประกาศ 2570 (เริ่ม 1 ม.ค. 2570 · นับใหม่ทุกปี) — ป่วย 10 · กิจ 3 · พักร้อน 6 วัน ได้ค่าแรง
    ป่วยติดกันตั้งแต่วันที่ 3 ต้องมีใบรับรองแพทย์ (ติ๊ก r.mc วันใดวันหนึ่งของช่วงที่ป่วยติดกัน ใช้ได้ทั้งช่วง) · วันที่เกินสิทธิ์/ไม่มีใบ = ไม่ได้ค่าแรง
@@ -1089,16 +1090,17 @@ function pBon(e,ym){var n=0,why=[],V={},m=e.start.slice(0,7)>LVY+'-01'?e.start.s
 function pWarnGo(id,d,bk){PM=d.slice(0,7);PV='w|'+id+'|'+d+'|'+(bk||'');if(page==='ppay')pPayPage();else{var v=PV;go('ppay');PV=v;pPayPage()}}
 function pLvNo(e,d){return pLv(e,+d.slice(0,4)).no[d]}
 function pAdj(ym,id){var a=PAY.adj[ym]=PAY.adj[ym]||{};return a[id]=a[id]||{}}
-function pCalc(e,ym){var S=PAY.set,M=+e.mon||0,w=M?M/30:e.wage,h=w/S.hrs,L={reg:0,hol:0,wh:0,ot1:0,ot3:0},c={dW:0,dPaid:0,dA:0,dL:0,dS:0,dK:0,dQ:0,dH:0,dWH:0,otN:0,otH:0,unrec:0},ds=pDates(ym),V=pLv(e,+ym.slice(0,4),ds[ds.length-1]);
+function pCalc(e,ym){var S=PAY.set,M=+e.mon||0,w=M?M/30:e.wage,h=w/S.hrs,L={reg:0,hol:0,wh:0,ot1:0,ot3:0},c={dW:0,dPaid:0,dA:0,dL:0,dS:0,dK:0,dQ:0,dH:0,dWH:0,otN:0,otH:0,unrec:0},ds=pDates(ym),phN=+((PAY.set.phm||{})[ym])||0/* กรอกจำนวนวันเอง = ใช้แทนการนับจากปฏิทิน ไม่บวกซ้ำ */,V=pLv(e,+ym.slice(0,4),ds[ds.length-1]);
  pDates(ym).forEach(function(d){if(d<e.start)return;var t=pType(d,e),r=(PAY.att[d]||{})[e.id],s=r&&r.s,ot=r&&+r.ot||0,f=s==='W'&&r.hd?.5:1;if(V.no[d]&&/^[SKQ]$/.test(s))s='L';
   if(M){if(t==='N'){if(s==='W'){c.dW+=f;if(f<1)L.reg-=w*(1-f)}else if(s==='S')c.dS++;else if(s==='K')c.dK++;else if(s==='Q')c.dQ++;else if(s==='A'){c.dA++;L.reg-=w}else if(s==='L'){c.dL++;L.reg-=w}else if(d<=ZT)c.unrec++;if(s==='W'&&ot){L.ot1+=ot*h*S.ot;c.otN+=ot}}
    else if(s==='W'){L.wh+=w*(S.hol-1)*f;c.dWH+=f;if(ot){L.ot3+=ot*h*S.oth;c.otH+=ot}}else if(t==='PH')c.dH++;return}
   if(t==='N'){if(s==='W'){L.reg+=w*f;c.dW+=f}else if(s==='S'){L.reg+=w;c.dS++}else if(s==='K'){L.reg+=w;c.dK++}else if(s==='Q'){L.reg+=w;c.dQ++}else if(s==='A')c.dA++;else if(s==='L')c.dL++;else if(d<=ZT)c.unrec++;
    if(s==='W'&&ot){L.ot1+=ot*h*S.ot;c.otN+=ot}}
   else{if(s==='W'){L.wh+=w*S.hol*f;c.dWH+=f;if(ot){L.ot3+=ot*h*S.oth;c.otH+=ot}}
-   else{if(t==='PH'){if(e.perm){L.hol+=w;c.dH++}}else if(S.wkoff){L.hol+=w}}}});
+   else{if(t==='PH'){if(e.perm&&!phN){L.hol+=w;c.dH++}}else if(S.wkoff){L.hol+=w}}}});
  /* add36a: วันหยุดได้ค่าแรงของเดือน (เช่น ธ.ค. +5) ให้เฉพาะลูกน้องประจำ (e.perm) รายวัน · ผู้ใช้ 25 ธ.ค.: คนที่ไม่ใช่ประจำไม่ได้ */
- var phN=+((S.phm||{})[ym])||0;if(phN&&e.perm&&!M){L.hol+=w*phN;c.dH+=phN}
+
+ if(phN&&e.perm&&!M){L.hol+=w*phN;c.dH+=phN}
  if(M){var n=pDates(ym).filter(function(d){return d>=e.start}).length;L.reg+=M*n/pDates(ym).length;L.reg=Math.max(0,L.reg)}
  var B=V.y>=LVY&&!M?pBon(e,ym):null,wk=0;if(e.bonus&&S.wk&&V.y<LVY){var d0=new Date(ym+'-01T00:00:00Z');pDates(ym).forEach(function(d){if(new Date(d+'T00:00:00Z').getUTCDay()!==(pRest(e)+6)%7)return;var ok=true,any=false;
   for(var k=5;k>=0;k--){var dd=zadd(d,-k);if(dd<e.start||dd>ZT)continue;var r=(PAY.att[dd]||{})[e.id],s=r&&r.s;if(s==='A'||s==='L'||/^[SKQ]$/.test(s)&&pLvNo(e,dd))ok=false;if(s==='W')any=true}
@@ -1132,7 +1134,7 @@ function pLvLine(e,r,te){var y=+PD.slice(0,4),V=pLv(e,y),no=te==='N'&&V.no[PD],h
 function pAttPage(){var t=pType(PD),emps=PAY.emps.filter(function(e){return e.on&&e.start<=PD}),rec=PAY.att[PD]||(PAY.att[PD]={}),dn=['อา.','จ.','อ.','พ.','พฤ.','ศ.','ส.'][new Date(PD+'T00:00:00Z').getUTCDay()];
  var opts=t==='N'?['W','S','K','Q','A']:['H','W'];
  var h='<div class="top"><div><h1>ลงเวลารายวัน</h1><p class="sub">คีย์ทุกคนในหน้าเดียว · กดสถานะ + ใส่ชั่วโมง OT · หรือ <a href="#" onclick="go(\'pcard\');return false">ให้ AI อ่านบัตรตอก</a></p></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><button class="btn" id="pp">‹</button><input class="tx" type="date" id="pd" value="'+PD+'" style="width:auto"><button class="btn" id="pn">›</button><button class="btn" id="pt">วันนี้</button></div></div>';
- h+='<div class="note" style="margin-bottom:12px;color:var(--ink)"><b>'+dn+' '+pDmy(PD)+'</b> · '+(t==='PH'?'วันหยุดนักขัตฤกษ์ — จ่ายค่าจ้างให้ทุกคน ถ้ามาทำงานได้ 2 เท่า':t==='WH'?'วันหยุดประจำสัปดาห์ — ไม่จ่ายค่าจ้างรายวัน ถ้ามาทำงานได้ 2 เท่า':'วันทำงานปกติ')+'</div>';
+ h+='<div class="note" style="margin-bottom:12px;color:var(--ink)"><b>'+dn+' '+pDmy(PD)+'</b> · '+(t==='PH'?'วันหยุดบริษัท/นักขัตฤกษ์ — ลูกน้องประจำได้ค่าแรง ถ้ามาทำงานได้ 2 เท่า':t==='WH'?'วันหยุดประจำสัปดาห์ — ไม่จ่ายค่าจ้างรายวัน ถ้ามาทำงานได้ 2 เท่า':'วันทำงานปกติ')+'</div>';
  var done=emps.filter(function(e){return rec[e.id]&&rec[e.id].s}).length;
  h+='<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><span class="pill '+(done===emps.length?'green':'amber')+'">ลงแล้ว '+done+' / '+emps.length+' คน</span><span style="flex:1"></span>'+(+PD.slice(0,4)<LVY?'<span class="mute">สิทธิ์ลาตามใบประกาศเริ่มนับ 1 ม.ค. 2570</span>':'')+(t==='N'?'<button class="btn" id="pw">ทุกคนมาทำงาน</button>':'<button class="btn" id="ph">ทุกคนหยุด</button>')+'</div>';
  h+='<div class="card"><div class="tw"><table><thead><tr><th>พนักงาน</th><th>สถานะ</th><th class="r">OT (ชม.)</th></tr></thead><tbody>';
@@ -1260,7 +1262,7 @@ function pPayPage(){
  var unrec=R.reduce(function(a,x){return a+x.r.c.unrec},0);
  var h='<div class="top"><div><h1>คิดเงินเดือน</h1><p class="sub">คิดค่าจ้างรายวัน สรุปเป็นงวดรายเดือน จ่ายทุกวันที่ '+S.payd+' ของเดือนถัดไป</p></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select class="tx" id="pm" style="width:auto">'+pMonths().map(function(m){return '<option value="'+m+'"'+(m===ym?' selected':'')+'>งวด '+zym(m)+'</option>'}).join('')+'</select><button class="btn" id="pset">ตั้งค่า</button><button class="btn" id="psum">พิมพ์ใบสรุปจ่าย</button><button class="btn p" id="pall">พิมพ์ใบเงินเดือนทุกคน</button></div></div>';
  h+='<div class="kg" style="margin-bottom:12px"><div class="kp"><div class="mute">งวด</div><div class="kv" style="font-size:20px">'+zym(ym)+'</div><div class="mute">จ่าย '+pDmy(pPayDate(ym))+'</div></div><div class="kp"><div class="mute">รายได้รวม</div><div class="kv">'+z0(T.inc)+'</div></div><div class="kp"><div class="mute">หักรวม (ประกันสังคม ฯลฯ)</div><div class="kv">'+z0(T.ded)+'</div></div><div class="kp"><div class="mute">ต้องจ่ายสุทธิ</div><div class="kv ok">'+z0(T.net)+'</div><div class="mute">'+R.length+' คน</div></div></div>';
- h+='<div class="card" style="padding:10px 14px;margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>วันหยุดได้ค่าแรง '+zym(ym)+'</b><input class="in" id="pph" style="width:60px" inputmode="decimal" value="'+(((S.phm||{})[ym])||'')+'" placeholder="0"> วัน<span class="mute">ให้เฉพาะลูกน้องประจำ (ติ๊กที่หน้าพนักงาน) คิดตามค่าแรงรายวัน · เช่น ธ.ค. ใส่ 5</span></div>';
+ h+='<div class="card" style="padding:10px 14px;margin-bottom:12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><b>วันหยุดได้ค่าแรง '+zym(ym)+'</b><input class="in" id="pph" style="width:60px" inputmode="decimal" value="'+(((S.phm||{})[ym])||'')+'" placeholder="'+pDates(ym).filter(function(d){return pType(d)==='PH'}).length+'"> วัน<span class="mute">นับจากปฏิทินวันหยุดให้แล้ว '+pDates(ym).filter(function(d){return pType(d)==='PH'}).length+' วัน ถ้าใส่ตัวเลขเองจะใช้ตัวเลขนั้นแทน · ให้เฉพาะลูกน้องประจำ (ติ๊กที่หน้าพนักงาน) คิดตามค่าแรงรายวัน</span></div>';
  if(unrec)h+='<div class="note" style="margin-bottom:12px">ยังมีวันทำงานที่ไม่ได้ลงเวลา '+unrec+' วัน (นับเป็นไม่ได้ค่าจ้าง) · ไปที่ “ลงเวลารายวัน” เพื่อกรอกให้ครบก่อนจ่าย</div>';
  if(PSET){h+='<div class="card" style="padding:14px;margin-bottom:12px"><b>ตั้งค่าการคิดเงิน</b> <span class="mute">ตัวเลขทั้งหมดแก้ได้ — ยืนยันกับบัญชี/สำนักงานประกันสังคมก่อนใช้จริง</span><div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:10px">';
   [['hrs','ชั่วโมงทำงาน/วัน'],['ot','OT วันทำงาน (เท่า)'],['hol','ทำงานวันหยุด (เท่า)'],['oth','OT วันหยุด (เท่า)'],['wk','เบี้ยขยัน/สัปดาห์ (ถึง ธ.ค. 2569)'],['ssr','ประกันสังคม (%)'],['ssc','เพดานฐานประกันสังคม'],['ssm','ฐานต่ำสุด'],['minw','ค่าแรงขั้นต่ำ/วัน'],['payd','จ่ายวันที่ของเดือน'],['lvs','สิทธิ์ลาป่วย (วัน/ปี)'],['lvk','สิทธิ์ลากิจ (วัน/ปี)'],['lvq','พักร้อน (วัน/ปี)'],['skx','ค่าฝีมือ/เดือน (เท่าของค่าแรงวัน)'],['abf','ขาดไม่บอก ลดค่าฝีมือครั้งละ'],['bn1','เบี้ยขยัน เดือนที่ 1–3'],['bn2','เบี้ยขยัน เดือนที่ 4–6'],['bn3','เบี้ยขยัน เดือนที่ 7 ขึ้นไป']].forEach(function(f){h+='<label class="mute">'+f[1]+'<br><input class="in" style="width:100px" data-ps="'+f[0]+'" value="'+S[f[0]]+'"></label>'});
