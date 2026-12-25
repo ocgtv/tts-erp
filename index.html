@@ -1212,13 +1212,13 @@ function pcCard(c,fn){var d={};(c.days||[]).forEach(function(x){var n=+x.day;if(
   var co=pcOt(t),noOut=pcSeq(t).length<2;d[n]={t:t,ot:noOut&&oh!=null?oh:co,wh:oh,hd:pcHalf(t),note:(nin?'ไม่ได้ตอกเข้า ใช้ 08:00':nout?'ไม่ได้ตอกออก ใช้ 17:00':'')+((nin||nout)&&x.note?' · ':'')+(x.note||''),on:true}});
  return{fn:fn,nm:c.name||'',eid:pcMatch(c.name),side:c.side,conf:c.confidence,cm:c.month,cy:c.year,td:pcNum(c.total_days),to:pcNum(c.total_ot),days:d}}
 /* add36c: อ่านทีละรูปเป็นคิว (Gemini ฟรีจำกัด ~10 ครั้ง/นาที · 25 ธ.ค. อัปโหลด 26 รูปพร้อมกันแล้วโดน 429 15 รูป)
-   เว้น 7 วิ ระหว่างรูป · โดนจำกัดต่อนาที รอ 65 วิ แล้วลองใหม่เอง (สูงสุด 3 ครั้ง) · โควตารายวันหมด หยุดคิว · รูปที่พลาดกด "อ่านใหม่" ได้ (เก็บไฟล์ไว้) */
-var PCQ=[],PCQrun=false;
+   เว้นอย่างน้อย 12 วิ ระหว่างรูป (5 รูป/นาที) · โดนจำกัดต่อนาที รอ 65 วิ แล้วลองใหม่เอง (สูงสุด 3 ครั้ง) · โควตารายวันหมด หยุดคิว · รูปที่พลาดกด "อ่านใหม่" ได้ (เก็บไฟล์ไว้) */
+var PCQ=[],PCQrun=false,PCQt=0;/* ผู้ใช้ 25 ธ.ค.: ให้ AI อ่านไม่เกิน 5 ใบต่อนาที → เริ่มรูปถัดไปห่างกันอย่างน้อย 12 วิ */
 function pcRead(files){Array.prototype.forEach.call(files,function(f){var g={fn:f.name,file:f,busy:true,st:'q'};PCD.cards.push(g);PCQ.push(g)});pcPump();pCardPage()}
 function pcRe(){if(page==='pcard'){var y=window.scrollY;pCardPage();window.scrollTo(0,y)}}
-function pcPump(){if(PCQrun)return;var g=PCQ.shift();if(!g)return;PCQrun=true;var ym=PCD.ym,tries=0;
- var done=function(){PCQrun=false;pcRe();if(PCQ.length)setTimeout(pcPump,7000)};
- var go1=function(){g.st='run';g.wait=0;pcRe();pcImg(g.file).then(function(file){return aiCall('timecard_read',{file:file,context:'บัตรของเดือน '+zym(ym)+' (ค.ศ. '+ym+')'})}).then(function(r){
+function pcPump(){if(PCQrun)return;var wt=PCQt+12000-Date.now();if(wt>0&&PCQ.length){PCQrun=true;setTimeout(function(){PCQrun=false;pcPump()},wt);return}var g=PCQ.shift();if(!g)return;PCQrun=true;var ym=PCD.ym,tries=0;
+ var done=function(){PCQrun=false;pcRe();if(PCQ.length)pcPump()};
+ var go1=function(){PCQt=Date.now();g.st='run';g.wait=0;pcRe();pcImg(g.file).then(function(file){return aiCall('timecard_read',{file:file,context:'บัตรของเดือน '+zym(ym)+' (ค.ศ. '+ym+')'})}).then(function(r){
    var cs=(r&&r.cards)||[],at=PCD.cards.indexOf(g);if(at<0){done();return}
    if(!cs.length){g.busy=false;g.err='AI ไม่พบบัตรในรูปนี้';done();return}
    PCD.cards.splice.apply(PCD.cards,[at,1].concat(cs.map(function(c,k){return pcCard(c,g.fn+(cs.length>1?' #'+(k+1):''))})));done()
@@ -1234,7 +1234,7 @@ function pCardPage(){if(!PCD.ym)PCD.ym=ZT.slice(8)<'10'?zadd(ZT.slice(0,7)+'-01'
  var h='<div class="top"><div><h1>อ่านบัตรตอก</h1><p class="sub">ถ่ายรูปบัตรบันทึกเวลา (ด้านหน้า 1-15 / ด้านหลัง 16-31) · AI อ่านเวลาเข้า-ออก · ตรวจแล้วกดบันทึก</p></div><div style="display:flex;gap:8px;align-items:center"><span class="mute">บัตรเดือน</span><select class="tx" id="pcm" style="width:auto">'+pMonths().concat([ZT.slice(0,7)]).filter(function(m,i,a){return a.indexOf(m)===i}).sort().reverse().map(function(m){return '<option value="'+m+'"'+(m===ym?' selected':'')+'>'+zym(m)+'</option>'}).join('')+'</select></div></div>';
  var nn=emps.filter(function(e){return !e.nick}).length;
  if(nn)h+='<div class="note" style="margin-bottom:12px">ยังไม่ได้ใส่ชื่อเล่น '+nn+' คน · AI จับคู่บัตรกับพนักงานจากชื่อเล่น ใส่ได้ที่หน้า <a href="#" id="pcge">พนักงาน</a> (ช่อง “ชื่อเล่น”) · ถ้าไม่ตรงเลือกคนเองได้</div>';
- h+='<div class="card" style="padding:14px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label class="btn p" style="cursor:pointer">📷 ถ่าย/เลือกรูปบัตร<input type="file" id="pcf" accept="image/*,.pdf" multiple style="display:none"></label><span class="mute">เลือกได้หลายรูปพร้อมกัน (หน้า+หลัง) · AI อ่านทีละรูป ราว 7 วินาทีต่อรูป · ถ่ายให้เห็นทั้งบัตร ตรงๆ ไม่เอียง</span>'+(PCD.cards.length?'<span style="flex:1"></span>'+(PCD.cards.filter(function(c){return c.err&&c.file}).length>1?'<button class="btn p" id="pcra">อ่านใหม่ทุกรูปที่พลาด ('+PCD.cards.filter(function(c){return c.err&&c.file}).length+')</button>':'')+'<button class="btn" id="pcx">ล้างทั้งหมด</button>':'')+'</div>';
+ h+='<div class="card" style="padding:14px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label class="btn p" style="cursor:pointer">📷 ถ่าย/เลือกรูปบัตร<input type="file" id="pcf" accept="image/*,.pdf" multiple style="display:none"></label><span class="mute">เลือกได้หลายรูปพร้อมกัน (หน้า+หลัง) · AI อ่านทีละรูป ไม่เกิน 5 รูปต่อนาที · ถ่ายให้เห็นทั้งบัตร ตรงๆ ไม่เอียง</span>'+(PCD.cards.length?'<span style="flex:1"></span>'+(PCD.cards.filter(function(c){return c.err&&c.file}).length>1?'<button class="btn p" id="pcra">อ่านใหม่ทุกรูปที่พลาด ('+PCD.cards.filter(function(c){return c.err&&c.file}).length+')</button>':'')+'<button class="btn" id="pcx">ล้างทั้งหมด</button>':'')+'</div>';
  var ok=0;
  PCD.cards.forEach(function(c,ci){h+='<div class="card" style="padding:14px;margin-bottom:14px">';
   if(c.busy){h+='<b>'+esc(c.fn)+'</b> <span class="mute">'+(c.st==='run'?'AI กำลังอ่าน…':c.st==='wait'?'AI ฟรีจำกัดจำนวนต่อนาที รอประมาณ 1 นาทีแล้วลองใหม่เอง (ครั้งที่ '+c.wait+'/3)':'รอคิว ลำดับ '+(PCQ.indexOf(c)+1)+' (อ่านทีละรูป)')+'</span></div>';return}
