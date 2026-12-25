@@ -1195,11 +1195,22 @@ function pcCard(c,fn){var d={};(c.days||[]).forEach(function(x){var n=+x.day;if(
   /* OT คิดจากเวลาเป็นหลัก (ผู้ใช้: ชั่วโมงที่เขียนในบัตรอาจผิด) · ใช้ค่าที่เขียนเฉพาะเมื่อไม่มีเวลาออกให้คิด · ไม่ตรงกันให้เตือน */
   var co=pcOt(t),noOut=pcSeq(t).length<2;d[n]={t:t,ot:noOut&&oh!=null?oh:co,wh:oh,hd:pcHalf(t),note:(nin?'ไม่ได้ตอกเข้า ใช้ 08:00':nout?'ไม่ได้ตอกออก ใช้ 17:00':'')+((nin||nout)&&x.note?' · ':'')+(x.note||''),on:true}});
  return{fn:fn,nm:c.name||'',eid:pcMatch(c.name),side:c.side,conf:c.confidence,cm:c.month,cy:c.year,td:pcNum(c.total_days),to:pcNum(c.total_ot),days:d}}
-function pcRead(files){var ym=PCD.ym;Array.prototype.forEach.call(files,function(f){var g={fn:f.name,busy:true};PCD.cards.push(g);
- pcImg(f).then(function(file){return aiCall('timecard_read',{file:file,context:'บัตรของเดือน '+zym(ym)+' (ค.ศ. '+ym+')'})}).then(function(r){
-  var cs=(r&&r.cards)||[];PCD.cards.splice(PCD.cards.indexOf(g),1);if(!cs.length){g.busy=false;g.err='AI ไม่พบบัตรในรูปนี้';PCD.cards.push(g)}
-  cs.forEach(function(c,k){PCD.cards.push(pcCard(c,f.name+(cs.length>1?' #'+(k+1):'')))})
- }).catch(function(e){g.busy=false;g.err=String(e.message||e)}).then(function(){if(page==='pcard')pCardPage()})});pCardPage()}
+/* add36c: อ่านทีละรูปเป็นคิว (Gemini ฟรีจำกัด ~10 ครั้ง/นาที · 25 ธ.ค. อัปโหลด 26 รูปพร้อมกันแล้วโดน 429 15 รูป)
+   เว้น 7 วิ ระหว่างรูป · โดนจำกัดต่อนาที รอ 65 วิ แล้วลองใหม่เอง (สูงสุด 3 ครั้ง) · โควตารายวันหมด หยุดคิว · รูปที่พลาดกด "อ่านใหม่" ได้ (เก็บไฟล์ไว้) */
+var PCQ=[],PCQrun=false;
+function pcRead(files){Array.prototype.forEach.call(files,function(f){var g={fn:f.name,file:f,busy:true,st:'q'};PCD.cards.push(g);PCQ.push(g)});pcPump();pCardPage()}
+function pcRe(){if(page==='pcard'){var y=window.scrollY;pCardPage();window.scrollTo(0,y)}}
+function pcPump(){if(PCQrun)return;var g=PCQ.shift();if(!g)return;PCQrun=true;var ym=PCD.ym,tries=0;
+ var done=function(){PCQrun=false;pcRe();if(PCQ.length)setTimeout(pcPump,7000)};
+ var go1=function(){g.st='run';g.wait=0;pcRe();pcImg(g.file).then(function(file){return aiCall('timecard_read',{file:file,context:'บัตรของเดือน '+zym(ym)+' (ค.ศ. '+ym+')'})}).then(function(r){
+   var cs=(r&&r.cards)||[],at=PCD.cards.indexOf(g);if(at<0){done();return}
+   if(!cs.length){g.busy=false;g.err='AI ไม่พบบัตรในรูปนี้';done();return}
+   PCD.cards.splice.apply(PCD.cards,[at,1].concat(cs.map(function(c,k){return pcCard(c,g.fn+(cs.length>1?' #'+(k+1):''))})));done()
+  }).catch(function(e){
+   if(e.q==='rate'&&tries<3){tries++;g.st='wait';g.wait=tries;pcRe();setTimeout(go1,65000);return}
+   g.busy=false;g.err=e.q==='rate'?'AI ฟรีเกินโควตา ลองแล้ว 3 รอบไม่ได้ กด “อ่านใหม่” ภายหลัง (ถ้ายังไม่ได้ อาจเป็นโควตาของวันนี้หมด)':String(e.message||e);
+   if(e.q==='day'){PCQ.splice(0).forEach(function(x){x.busy=false;x.err=g.err})}
+   done()})};go1()}
 /* รวมวัน/OT ของคนนี้จากทุกบัตรที่อ่าน (หน้า+หลัง) เทียบกับยอดที่เขียนท้ายบัตร */
 function pcSum(eid){var s={d:0,o:0,td:null,to:null};PCD.cards.forEach(function(c){if(c.busy||c.err||c.eid!==eid)return;if(c.td!=null)s.td=c.td;if(c.to!=null)s.to=c.to;
  Object.keys(c.days).forEach(function(k){var r=c.days[k];if(!r.on)return;s.d+=r.hd?.5:1;s.o+=+r.ot||0})});return s}
@@ -1207,11 +1218,11 @@ function pCardPage(){if(!PCD.ym)PCD.ym=ZT.slice(8)<'10'?zadd(ZT.slice(0,7)+'-01'
  var h='<div class="top"><div><h1>อ่านบัตรตอก</h1><p class="sub">ถ่ายรูปบัตรบันทึกเวลา (ด้านหน้า 1-15 / ด้านหลัง 16-31) · AI อ่านเวลาเข้า-ออก · ตรวจแล้วกดบันทึก</p></div><div style="display:flex;gap:8px;align-items:center"><span class="mute">บัตรเดือน</span><select class="tx" id="pcm" style="width:auto">'+pMonths().concat([ZT.slice(0,7)]).filter(function(m,i,a){return a.indexOf(m)===i}).sort().reverse().map(function(m){return '<option value="'+m+'"'+(m===ym?' selected':'')+'>'+zym(m)+'</option>'}).join('')+'</select></div></div>';
  var nn=emps.filter(function(e){return !e.nick}).length;
  if(nn)h+='<div class="note" style="margin-bottom:12px">ยังไม่ได้ใส่ชื่อเล่น '+nn+' คน · AI จับคู่บัตรกับพนักงานจากชื่อเล่น ใส่ได้ที่หน้า <a href="#" id="pcge">พนักงาน</a> (ช่อง “ชื่อเล่น”) · ถ้าไม่ตรงเลือกคนเองได้</div>';
- h+='<div class="card" style="padding:14px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label class="btn p" style="cursor:pointer">📷 ถ่าย/เลือกรูปบัตร<input type="file" id="pcf" accept="image/*,.pdf" multiple style="display:none"></label><span class="mute">เลือกได้หลายรูปพร้อมกัน (หน้า+หลัง) · ถ่ายให้เห็นทั้งบัตร ตรงๆ ไม่เอียง</span>'+(PCD.cards.length?'<span style="flex:1"></span><button class="btn" id="pcx">ล้างทั้งหมด</button>':'')+'</div>';
+ h+='<div class="card" style="padding:14px;margin-bottom:14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap"><label class="btn p" style="cursor:pointer">📷 ถ่าย/เลือกรูปบัตร<input type="file" id="pcf" accept="image/*,.pdf" multiple style="display:none"></label><span class="mute">เลือกได้หลายรูปพร้อมกัน (หน้า+หลัง) · AI อ่านทีละรูป ราว 7 วินาทีต่อรูป · ถ่ายให้เห็นทั้งบัตร ตรงๆ ไม่เอียง</span>'+(PCD.cards.length?'<span style="flex:1"></span>'+(PCD.cards.filter(function(c){return c.err&&c.file}).length>1?'<button class="btn p" id="pcra">อ่านใหม่ทุกรูปที่พลาด ('+PCD.cards.filter(function(c){return c.err&&c.file}).length+')</button>':'')+'<button class="btn" id="pcx">ล้างทั้งหมด</button>':'')+'</div>';
  var ok=0;
  PCD.cards.forEach(function(c,ci){h+='<div class="card" style="padding:14px;margin-bottom:14px">';
-  if(c.busy){h+='<b>'+esc(c.fn)+'</b> <span class="mute">AI กำลังอ่าน…</span></div>';return}
-  if(c.err){h+='<b>'+esc(c.fn)+'</b> <span class="pill red">อ่านไม่ได้</span> <span class="mute">'+esc(c.err)+'</span> <button class="btn" data-pcd="'+ci+'">ลบ</button></div>';return}
+  if(c.busy){h+='<b>'+esc(c.fn)+'</b> <span class="mute">'+(c.st==='run'?'AI กำลังอ่าน…':c.st==='wait'?'AI ฟรีจำกัดจำนวนต่อนาที รอประมาณ 1 นาทีแล้วลองใหม่เอง (ครั้งที่ '+c.wait+'/3)':'รอคิว ลำดับ '+(PCQ.indexOf(c)+1)+' (อ่านทีละรูป)')+'</span></div>';return}
+  if(c.err){h+='<b>'+esc(c.fn)+'</b> <span class="pill red">อ่านไม่ได้</span> <span class="mute">'+esc(c.err)+'</span> '+(c.file?'<button class="btn p" data-pcr="'+ci+'">อ่านใหม่</button> ':'')+'<button class="btn" data-pcd="'+ci+'">ลบ</button></div>';return}
   var ds=Object.keys(c.days).map(Number).sort(function(a,b){return a-b}),e=PAY.emps.filter(function(x){return x.id===c.eid})[0],cmY=c.cm&&c.cy?(+c.cy>2400?+c.cy-543:+c.cy<100?+c.cy+1957:+c.cy)+'-'+String(c.cm).padStart(2,'0'):'';
   h+='<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px"><b>ชื่อบนบัตร: '+esc(c.nm||'(อ่านไม่ออก)')+'</b><span>→</span><select class="tx" data-pce="'+ci+'" style="width:auto"><option value="">— เลือกพนักงาน —</option>'+emps.map(function(x){return '<option value="'+x.id+'"'+(x.id===c.eid?' selected':'')+'>'+esc(x.name)+(x.nick?' ('+esc(x.nick)+')':'')+'</option>'}).join('')+'</select>'+(c.eid?'':'<span class="pill amber">ยังไม่ได้เลือกคน</span>')+(cmY&&cmY!==ym?'<span class="pill amber">บัตรเขียนเดือน '+zym(cmY)+'</span>':'')+'<span class="mute">'+esc(c.fn)+' · '+ds.length+' วัน'+(c.conf!=null&&c.conf<80?' · <span style="color:var(--red)">AI ไม่ค่อยแน่ใจ ตรวจดีๆ</span>':'')+'</span><span style="flex:1"></span><button class="btn" data-pcd="'+ci+'">ลบบัตรนี้</button></div>';
   if(c.eid&&(c.td!=null||c.to!=null)){var s=pcSum(c.eid),okd=s.td==null||Math.abs(s.td-s.d)<.01,oko=s.to==null||Math.abs(s.to-s.o)<.01;
@@ -1227,8 +1238,10 @@ function pCardPage(){if(!PCD.ym)PCD.ym=ZT.slice(8)<'10'?zadd(ZT.slice(0,7)+'-01'
  $('#pcm').onchange=function(){PCD.ym=this.value;re()};
  var ge=$('#pcge');if(ge)ge.onclick=function(ev){ev.preventDefault();go('pemp')};
  $('#pcf').onchange=function(){if(this.files.length)pcRead(this.files)};
- var x=$('#pcx');if(x)x.onclick=function(){PCD.cards=[];re()};
- document.querySelectorAll('[data-pcd]').forEach(function(b){b.onclick=function(){PCD.cards.splice(+b.dataset.pcd,1);re()}});
+ var x=$('#pcx');if(x)x.onclick=function(){PCD.cards=[];PCQ.length=0;re()};
+ document.querySelectorAll('[data-pcd]').forEach(function(b){b.onclick=function(){var c=PCD.cards.splice(+b.dataset.pcd,1)[0],q=PCQ.indexOf(c);if(q>-1)PCQ.splice(q,1);re()}});
+ document.querySelectorAll('[data-pcr]').forEach(function(b){b.onclick=function(){var c=PCD.cards[+b.dataset.pcr];delete c.err;c.busy=true;c.st='q';PCQ.push(c);pcPump();re()}});
+ var ra=$('#pcra');if(ra)ra.onclick=function(){PCD.cards.forEach(function(c){if(c.err&&c.file){delete c.err;c.busy=true;c.st='q';PCQ.push(c)}});pcPump();re()};
  document.querySelectorAll('[data-pce]').forEach(function(s){s.onchange=function(){var c=PCD.cards[+s.dataset.pce];c.eid=s.value;
   /* จำชื่อบนบัตรเป็นชื่อเล่นให้ ถ้าคนนี้ยังไม่มีชื่อเล่น */
   var e=PAY.emps.filter(function(x){return x.id===s.value})[0];if(e&&!e.nick&&c.nm)e.nick=c.nm.replace(/^[*\s]+/,'').trim();re()}});
@@ -1648,9 +1661,16 @@ function sbBoot(){
   sbPush();draw()})}
 function stSave(){try{localStorage.setItem(STK,JSON.stringify(stGet()))}catch(e){}sbPush()}
 function aiB64(file){return new Promise(function(ok,no){var r=new FileReader();r.onload=function(){ok(String(r.result).split(',')[1]||'')};r.onerror=no;r.readAsDataURL(file)})}
+/* add36c: แปลงข้อผิดพลาดของ AI เป็นภาษาไทย + e.q ('rate' ต่อนาที / 'day' รายวัน) ให้ผู้เรียกตัดสินใจลองใหม่ */
+function aiErr(st,raw){raw=String(raw||'');var m=raw.match(/Gemini (\d{3})/),c=m?+m[1]:+st||0,e;
+ if(c===429&&/per.?day|perday|daily/i.test(raw)){e=new Error('โควตา AI ฟรีของวันนี้หมดแล้ว ลองใหม่พรุ่งนี้');e.q='day'}
+ else if(c===429){e=new Error('AI ฟรีจำกัดจำนวนครั้งต่อนาที รอสักครู่แล้วลองใหม่');e.q='rate'}
+ else if(c===503||c===500||c===504){e=new Error('AI ยุ่งอยู่ ลองใหม่อีกครั้ง');e.q='rate'}
+ else if(c===413)e=new Error('รูปใหญ่เกินไป');else if(c===401)e=new Error('ต้องเข้าสู่ระบบใหม่');
+ else e=new Error(raw?'AI ไม่ตอบ: '+raw.slice(0,120):'AI ไม่ตอบ');e.raw=raw;return e}
 function aiCall(task,opt){opt=opt||{};if(!SB||!SBU)return Promise.reject(new Error('ต้องเข้าสู่ระบบก่อน'));
  return SB.functions.invoke('ai-analyze',{body:{task:task,context:opt.context,file:opt.file}}).then(function(r){
-  if(r.error)throw new Error(r.error.message||'AI ไม่ตอบ');if(!r.data||!r.data.ok)throw new Error((r.data&&r.data.error)||'AI ไม่ตอบ');return r.data.result})}
+  if(r.error){var cx=r.error.context;return (cx&&cx.json?cx.clone().json().catch(function(){return null}):Promise.resolve(null)).then(function(b){throw aiErr(cx&&cx.status,(b&&b.error)||r.error.message)})}if(!r.data||!r.data.ok)throw aiErr(0,(r.data&&r.data.error)||'');return r.data.result})}
 function sbOv(msg,busy){var o=document.getElementById('sbov');if(!o){o=document.createElement('div');o.id='sbov';o.className='noprint';
  o.style.cssText='position:fixed;inset:0;z-index:9999;background:#f4f6fa;display:flex;align-items:center;justify-content:center;padding:16px';
  o.innerHTML='<div style="background:#fff;border:1px solid #dbe1ea;border-radius:14px;padding:26px;width:100%;max-width:360px;box-shadow:0 8px 30px rgba(15,23,42,.08)"><h2 style="margin:0 0 4px;font-size:20px">ไทยทีเอส เอ็นจิเนียริ่ง</h2><p style="margin:0 0 16px;color:#64748b;font-size:14px">เข้าสู่ระบบ ERP</p><input id="sbem" type="email" autocomplete="username" placeholder="อีเมล" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:8px;margin-bottom:8px;font-size:15px"><input id="sbpw" type="password" autocomplete="current-password" placeholder="รหัสผ่าน" style="width:100%;box-sizing:border-box;padding:10px;border:1px solid #cbd5e1;border-radius:8px;margin-bottom:10px;font-size:15px"><div id="sbmsg" style="min-height:20px;font-size:13px;color:#b91c1c;margin-bottom:8px"></div><button id="sbgo" style="width:100%;padding:11px;border:0;border-radius:8px;background:#1d4ed8;color:#fff;font-size:15px;cursor:pointer">เข้าสู่ระบบ</button><button id="sbloc" style="width:100%;margin-top:10px;padding:8px;border:0;background:none;color:#64748b;font-size:13px;cursor:pointer;text-decoration:underline">ใช้แบบเก็บในเครื่องนี้ (ไม่ออนไลน์)</button></div>';
