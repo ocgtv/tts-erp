@@ -21,6 +21,9 @@ const FILE='file://'+path.resolve(__dirname,'..','index.html');
   EM.push({id:9,from:'x',subj:'PO-1',got:'g',at:'a',snip:'s',type:'po',conf:90,why:'w',cust:'ลูกค้า ก',att:'',items:[{n:'A-01',q:2}],done:false,po:'PO-9',files:[]});
   PAY.emps.push({id:'E1',code:'T1',name:'ทดสอบ',nick:'ท',pos:'ช่าง',wage:400,start:'2024-01-01',sso:true,bonus:true,on:true});PAY.emps.push({id:'E2',code:'T2',name:'รายเดือน',nick:'',pos:'',wage:1000,mon:30000,start:'2024-01-01',sso:true,bonus:false,on:true});PAY.att[ym+'-02']={E1:{s:'W',ot:1}};{const dn=pDates(ym).find(function(d){return pType(d)==='N'});(PAY.att[dn]=PAY.att[dn]||{}).E2={s:'A'}}
   {const r=pCalc(PAY.emps[1],ym);if(Math.round(r.L.reg)!==29000)fail.push('เงินเดือนรายเดือนผิด '+r.L.reg);if(r.sso!==875)fail.push('ปกส.รายเดือนผิด '+r.sso)}
+  /* ขึ้นค่าแรงปีหน้า: งวดปีเก่าต้องไม่เปลี่ยน ทั้งก่อนและหลังข้ามปี */
+  {const y=+ZT.slice(0,4),e=PAY.emps[0],z=ZT;pYearSync();const a=pCalc(e,ym).inc;pSetRate(e,y+1,{w:450});if(pCalc(e,ym).inc!==a||e.wage!==400)fail.push('ขึ้นค่าแรงปีหน้าแล้วงวดปีนี้เปลี่ยน');
+   ZT=(y+1)+'-01-02';pYearSync();if(e.wage!==450||pCalc(e,ym).inc!==a||pAt(e,(y+1)+'-01').wage!==450)fail.push('ข้ามปีแล้วค่าแรงผิด');ZT=z;delete e.wy;e.ry=y;e.wage=400}
   MC.bills=[{id:'b1',d:ym+'-04',x:'ค่าไฟ',c:'ค่าไฟ',a:1000}];
   await visitAll('มีข้อมูล');
   /* ทดสอบการรวมข้อมูลสองเครื่อง */
